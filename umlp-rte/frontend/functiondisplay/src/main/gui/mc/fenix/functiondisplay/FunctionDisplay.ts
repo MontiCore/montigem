@@ -1,7 +1,8 @@
 /* (c) https://github.com/MontiCore/monticore */
 
-import {Component, ElementRef, Input, ViewChild} from "@angular/core";
+import {Component, ElementRef, Input, ViewChild, AfterViewInit} from "@angular/core";
 import { CommonModule } from '@angular/common';
+import { GemListUtil } from '@umlp/commonj2ts';
 import { config, FunctionDisplayComponent } from '../../../../../../build/gui2java2ts/mc/fenix/functiondisplay/FunctionDisplayComponent';
 import ELK from 'elkjs/lib/elk.bundled';
 import { Function4Display } from "../../../../../../build/gui2java2ts/mc/fenix/functiondisplay/functionstructure4fenix/Function4Display";
@@ -10,7 +11,6 @@ import { Port4Display } from "../../../../../../build/gui2java2ts/mc/fenix/funct
 import { Channel4Display } from "../../../../../../build/gui2java2ts/mc/fenix/functiondisplay/functionstructure4fenix/Channel4Display";
 import { Port4Elk, Funktion4Elk } from "./FunctionStructure4Fenix";
 import { FunctionAction } from "../../../../../../build/gui2java2ts/mc/fenix/functiondisplay/functionstructure4fenix/FunctionAction";
-import {GemListUtil, AsyncList, IUMLPList} from "@umlp/commonj2ts";
 
 /**
  * Component for displaying and interacting with C&C (Component & Connector) models.
@@ -23,7 +23,7 @@ import {GemListUtil, AsyncList, IUMLPList} from "@umlp/commonj2ts";
   styleUrls: config.styleUrls,
   templateUrl: config.templateUrl,
 })
-export class FunctionDisplay extends FunctionDisplayComponent {
+export class FunctionDisplay extends FunctionDisplayComponent implements AfterViewInit {
   /** The currently displayed function data. */
   public _data: Function4Display;
 
@@ -38,14 +38,27 @@ export class FunctionDisplay extends FunctionDisplayComponent {
   private channelIdMap = new Map<string, Channel4Display>();
   /** Maps CD ports to one or more ELK port representations. */
   private portElkMap = new Map<Port4Display, Port4Elk[]>();
-  /** Maps CD functions to their rendered SVG elements. */
-  private functionSvgMap = new Map<Function4Display, Element>();
+  /** Maps stable function keys to their rendered SVG element and model object. */
+  private functionSvgMap = new Map<string, {element: Element, f: Function4Display}>();
   /** Maps logical channel IDs to their SVG element sets and the original channel. */
-  private channelSvgMap = new Map<string, {elements: Set<Element>, channel: Channel4Display}>();
-  /** Logical channel IDs that are currently hovered. */
-  private hoveredChannelIds = new Set<string>();
-  /** Maps CD ports to their rendered SVG elements. */
-  private portSvgMap = new Map<Port4Display, Element>();
+  private channelSvgMap = new Map<string, {
+    elements: Set<Element>,
+    groups: Set<Element>,
+    channel: Channel4Display,
+    labelBg?: SVGRectElement,
+    labelText?: SVGTextElement,
+    midX?: number,
+    midY?: number,
+    offsetX?: number,
+    offsetY?: number,
+    fontSize?: number
+  }>();
+  /** Maps stable function keys to their state labels SVG group and text elements. */
+  private functionStateLabelsMap = new Map<string, { group: Element, node: any, texts: Element[] }>();
+  /** Topology signature of the currently layouted SVG diagram to detect value-only updates. */
+  private lastTopologySignature: string = '';
+  /** Maps stable port keys to their rendered SVG element and model object. */
+  private portSvgMap = new Map<string, {element: Element, p: Port4Display}>();
 
   /** Current pan/zoom state. */
   private isPanning = false;
@@ -55,6 +68,11 @@ export class FunctionDisplay extends FunctionDisplayComponent {
   private originalViewBox = { x: 0, y: 0, w: 0, h: 0 };
   private hasDragged = false;
   private panListenersAttached = false;
+
+  /** Pending selection values that may arrive before the SVG is rendered. */
+  private pendingSelectedFunctions: Function4Display[] | null = null;
+  private pendingSelectedChannels: Channel4Display[] | null = null;
+  private pendingSelectedPorts: Port4Display[] | null = null;
 
   /** Context menu visibility and position. */
   public contextMenuVisible = false;
@@ -72,30 +90,76 @@ export class FunctionDisplay extends FunctionDisplayComponent {
     super();
   }
 
+  ngAfterViewInit(): void {
+    if (this._data) {
+      this.layoutAndRender(this._data);
+    }
+  }
+
   /** Cache for logical channel identification. */
   private channelIdentityMap: Channel4Display[] = [];
 
   /**
-   * Generates a stable logical ID for a channel based on its ports.
-   * This is necessary because the same channel can be represented by multiple edges in ELK.
+   * Caches the resolved plain-array contents of GemList/AsyncList-backed lists
+   * (Port4Display[], Function4Display[], String[]). These lists never support
+   * synchronous .toArray() (it always throws - see GemList#toArray), so every
+   * list reachable from the currently displayed function tree is resolved once
+   * asynchronously via `preloadLists` before any synchronous ELK/SVG processing
+   * starts. `getCachedList` is then a safe synchronous lookup.
    */
-  private async getLogicalChannelId(channel: Channel4Display): Promise<string> {
+  private listCache = new Map<any, any[]>();
+
+  private async resolveList<T>(list: any): Promise<T[]> {
+    if (list == null) return [];
+    if (Array.isArray(list)) return list;
+    if (this.listCache.has(list)) return this.listCache.get(list) as T[];
+    const arr = await GemListUtil.toArraySync(list);
+    this.listCache.set(list, arr);
+    return arr as T[];
+  }
+
+  private getCachedList<T>(list: any): T[] {
+    if (list == null) return [];
+    if (Array.isArray(list)) return list;
+    return (this.listCache.get(list) as T[]) ?? [];
+  }
+
+  /**
+   * Recursively resolves every Port4Display[]/Function4Display[]/String[] list
+   * reachable from the given function (including channel port lists) into
+   * `listCache`, so that the rest of the (synchronous) layout/render pipeline
+   * can read them via `getCachedList`.
+   */
+  private async preloadLists(funk: Function4Display): Promise<void> {
+    if (!funk) return;
+    const inList = await this.resolveList<Port4Display>(funk.getInList());
+    const outList = await this.resolveList<Port4Display>(funk.getOutList());
+    const subList = await this.resolveList<Function4Display>(funk.getSubFunctionList());
+    await this.resolveList<string>(funk.getStateLabelsList());
+
+    for (const port of [...inList, ...outList]) {
+      const channel = port.getChannel4Display();
+      if (channel) {
+        await this.resolveList<Port4Display>(channel.getPort4DisplayList());
+      }
+    }
+    for (const sub of subList) {
+      await this.preloadLists(sub);
+    }
+  }
+
+  /**
+   * Generates a stable logical ID for a channel based on its ports.
+   * Ports are identified by owner function name + port name so that IDs stay
+   * stable even when the parent component creates fresh Channel4Display objects.
+   */
+  private getLogicalChannelId(channel: Channel4Display): string {
     if (!channel) return "";
+    const key = this.getChannelPortKey(channel);
 
     for (let i = 0; i < this.channelIdentityMap.length; i++) {
-       let existing = this.channelIdentityMap[i];
-       if (existing === channel) return "ch_" + i;
-
-       let ports1 = (await GemListUtil.toArraySync(await existing.getPort4DisplayList())) || [];
-       let ports2 = (await GemListUtil.toArraySync(await channel.getPort4DisplayList())) || [];
-       if (ports1.length === ports2.length && ports1.length > 0) {
-          let allMatch = true;
-          for (let p of ports1) {
-             if (!ports2.includes(p)) { allMatch = false; break; }
-          }
-          if (allMatch) {
-             return "ch_" + i;
-          }
+       if (this.getChannelPortKey(this.channelIdentityMap[i]) === key) {
+         return "ch_" + i;
        }
     }
 
@@ -103,103 +167,266 @@ export class FunctionDisplay extends FunctionDisplayComponent {
     return "ch_" + (this.channelIdentityMap.length - 1);
   }
 
-  /**
-   * Main entry point for the component. When data is set, the entire diagram is
-   * recalculated using ELK and then rendered as SVG.
-   */
-  @Input()
-  public set data(data: Function4Display) {
-    if (data == null) {return;}
+  private getChannelPortKey(channel: Channel4Display): string {
+    const ports: Port4Display[] = this.getCachedList<Port4Display>(channel.getPort4DisplayList());
+    return ports.map(p => this.getPortKey(p)).sort().join('|');
+  }
 
-    // Avoid unnecessary re-layouts if data didn't change
-    if (this._data === data) {
-      return;
+  private getPortKey(port: Port4Display): string {
+    const owner = port.getOwnerIn() || port.getOwnerOut();
+    const ownerName = owner ? owner.getName() : '?';
+    return ownerName + '.' + port.getName();
+  }
+
+  /**
+   * Main entry point for the component. When data is set:
+   * - If the topology (nodes, ports, connections) is identical to what is rendered,
+   *   we update state and channel labels in-place without touching the SVG DOM tree,
+   *   preventing any screen flicker or layout recalculation.
+   * - If the topology changed (e.g. initial render or navigating to a new asset),
+   *   the full ELK layout and SVG render pipeline is executed.
+   */
+  public override setData(data: any): void {
+    super.setData(data);
+    if (data == null) return;
+    this._data = data;
+
+    const containerElement = this.container?.nativeElement;
+    const hasExistingSvg = containerElement && containerElement.firstChild != null;
+
+    this.preloadLists(data).then(() => {
+      const newSignature = this.getTopologySignature(data);
+      if (hasExistingSvg && this.lastTopologySignature === newSignature) {
+        this.updateValuesInPlace(data);
+      } else {
+        this.lastTopologySignature = newSignature;
+        this.layoutAndRender(data);
+      }
+    }).catch(e => {
+      console.error("Error preloading function display data in setData:", e);
+      this.layoutAndRender(data);
+    });
+  }
+
+  @Input()
+  public override set data(data: Function4Display) {
+    this.setData(data);
+  }
+
+  /**
+   * Computes a structural signature of the function hierarchy (names, ports, subfunctions)
+   * to detect whether incoming data represents a topology change or just live telemetry value updates.
+   */
+  private getTopologySignature(funk: Function4Display): string {
+    if (!funk) return '';
+    let sig = funk.getName() || '';
+    const inList = this.getCachedList<Port4Display>(funk.getInList());
+    for (const p of inList) {
+      sig += `|in:${p.getName()}`;
     }
+    const outList = this.getCachedList<Port4Display>(funk.getOutList());
+    for (const p of outList) {
+      sig += `|out:${p.getName()}`;
+    }
+    const subList = this.getCachedList<Function4Display>(funk.getSubFunctionList());
+    for (const s of subList) {
+      sig += `|sub:[${this.getTopologySignature(s)}]`;
+    }
+    return sig;
+  }
+
+  /**
+   * Performs an instant, flicker-free update of state labels and channel edge labels in the DOM.
+   */
+  private updateValuesInPlace(data: Function4Display): void {
+    const updateFunctionRecursive = (funk: Function4Display) => {
+      if (!funk) return;
+      const key = this.getFunctionKey(funk);
+      const stateEntry = this.functionStateLabelsMap.get(key);
+      const stateLabels: string[] = this.getCachedList<string>(funk.getStateLabelsList());
+      if (stateEntry && stateEntry.group) {
+        const svgNS = "http://www.w3.org/2000/svg";
+        stateEntry.group.innerHTML = '';
+        stateEntry.texts = [];
+        if (stateLabels.length > 0) {
+          const lineHeight = 14;
+          const node = stateEntry.node;
+          const nameLabelBottomY = (node && node.labels && node.labels.length > 0)
+            ? (node.labels[0].y ?? 0) + lineHeight + 2
+            : lineHeight + 4;
+          const startY = (node?.height ?? 180) - (stateLabels.length * lineHeight) - 6;
+          const safeStartY = Math.max(startY, nameLabelBottomY);
+          for (let i = 0; i < stateLabels.length; i++) {
+            const y = safeStartY + i * lineHeight;
+            if (node && y + lineHeight > node.height) break;
+            let stateText = document.createElementNS(svgNS, "text") as SVGTextElement;
+            stateText.setAttribute("x", "6");
+            stateText.setAttribute("y", `${y}`);
+            stateText.setAttribute("font-size", "10");
+            stateText.setAttribute("font-family", "Menlo, Monaco, Courier New, monospace");
+            stateText.setAttribute("fill", "#333");
+            stateText.setAttribute("style", "pointer-events: none;");
+            stateText.textContent = stateLabels[i];
+            stateEntry.group.appendChild(stateText);
+            stateEntry.texts.push(stateText);
+          }
+        }
+      }
+
+      // Update channel labels connected to ports
+      const inList = this.getCachedList<Port4Display>(funk.getInList());
+      const outList = this.getCachedList<Port4Display>(funk.getOutList());
+      for (const p of [...inList, ...outList]) {
+        const channel = p.getChannel4Display();
+        if (channel) {
+          const channelId = this.getLogicalChannelId(channel);
+          const chEntry = this.channelSvgMap.get(channelId);
+          if (chEntry && chEntry.labelText && chEntry.labelBg) {
+            const newLabel = channel.getChannelLabel() ?? '';
+            chEntry.labelText.textContent = newLabel;
+            if (newLabel.trim().length > 0) {
+              const bgW = newLabel.length * 6 + 8;
+              const bgH = (chEntry.fontSize ?? 10) + 4;
+              const midX = chEntry.midX ?? 0;
+              const midY = chEntry.midY ?? 0;
+              const offsetX = chEntry.offsetX ?? 0;
+              const offsetY = chEntry.offsetY ?? 0;
+              chEntry.labelBg.setAttribute("x", `${midX - bgW / 2 + offsetX}`);
+              chEntry.labelBg.setAttribute("y", `${midY - bgH / 2 + offsetY}`);
+              chEntry.labelBg.setAttribute("width", `${bgW}`);
+              chEntry.labelBg.setAttribute("height", `${bgH}`);
+              chEntry.labelBg.style.display = 'block';
+              chEntry.labelText.style.display = 'block';
+            } else {
+              chEntry.labelBg.style.display = 'none';
+              chEntry.labelText.style.display = 'none';
+            }
+          }
+        }
+      }
+
+      const subList = this.getCachedList<Function4Display>(funk.getSubFunctionList());
+      for (const sub of subList) {
+        updateFunctionRecursive(sub);
+      }
+    };
+
+    updateFunctionRecursive(data);
+  }
+
+  private layoutAndRender(data: Function4Display): void {
+    if (!data) return;
 
     // Reset internal state for the new model
     this.channelIdentityMap = [];
+    this.listCache = new Map<any, any[]>();
     this.connectionMap = new Map<string, Channel4Display>();
     this.channelIdMap = new Map<string, Channel4Display>();
     this.portElkMap = new Map<Port4Display, Port4Elk[]>();
-    this.functionSvgMap = new Map<Function4Display, Element>();
-    this.channelSvgMap = new Map<string, {elements: Set<Element>, channel: Channel4Display}>();
-    this.hoveredChannelIds = new Set<string>();
-    this.portSvgMap = new Map<Port4Display, Element>();
-    this._data = data;
+    this.functionSvgMap = new Map<string, {element: Element, f: Function4Display}>();
+    this.channelSvgMap = new Map<string, {
+      elements: Set<Element>,
+      groups: Set<Element>,
+      channel: Channel4Display,
+      labelBg?: SVGRectElement,
+      labelText?: SVGTextElement,
+      midX?: number,
+      midY?: number,
+      offsetX?: number,
+      offsetY?: number,
+      fontSize?: number
+    }>();
+    this.functionStateLabelsMap = new Map<string, { group: Element, node: any, texts: Element[] }>();
+    this.portSvgMap = new Map<string, {element: Element, p: Port4Display}>();
 
-    (async () => {
-      // 1. Transform CD model to ELK format (wrapped in a root node)
-      this.elkdata = await this.funk2elkfunk(await this.addWrapper(data), 1);
-      let transformed = this.transform(this.elkdata);
+    const wrapped = this.addWrapper(data);
+    this.preloadLists(wrapped).then(() => {
+      this.renderLayouted(wrapped);
+    }).catch(e => console.error("Error preloading function display lists:", e));
+  }
 
-      // 2. Perform ELK layouting
-      let layouted = this.elk.layout(transformed, {
-        layoutOptions: {
-          'elk.port.borderOffset': "-10",
-          'elk.nodeLabels.placement': "[H_CENTER, V_CENTER, INSIDE]",
-          "elk.layered.spacing.baseValue": "40",
-          "elk.spacing.portPort": "10",
-          "elk.spacing.portsSurrounding": "[top=10,left=10,bottom=10,right=10]",
-          "elk.nodeLabels.padding": "[top=30,left=10,bottom=10,right=10]",
-          "elk.layered.considerModelOrder.portModelOrder": "true",
-          "elk.portLabels.placement": "INSIDE",
-          "elk.portAlignment.west": "BEGIN",
-          "elk.portAlignment.east": "END",
-          "elk.alignment": "AUTOMATIC",
-          "elk.padding": "[top=30,left=30,bottom=30,right=30]",
-          "elk.layered.nodePlacement.strategy": "SIMPLE",
+  private renderLayouted(wrapped: Function4Display): void {
+    // 1. Transform CD model to ELK format (wrapped in a root node)
+    this.elkdata = this.funk2elkfunk(wrapped, 1);
+    let transformed = this.transform(this.elkdata);
+
+    // 2. Perform ELK layouting
+    let layouted = this.elk.layout(transformed, {
+      layoutOptions: {
+        'elk.port.borderOffset': "-10",
+        'elk.nodeLabels.placement': "[H_CENTER, V_CENTER, INSIDE]",
+        "elk.layered.spacing.baseValue": "40",
+        "elk.spacing.portPort": "10",
+        "elk.spacing.portsSurrounding": "[top=10,left=10,bottom=10,right=10]",
+        "elk.nodeLabels.padding": "[top=30,left=10,bottom=10,right=10]",
+        "elk.layered.considerModelOrder.portModelOrder": "true",
+        "elk.portLabels.placement": "INSIDE",
+        "elk.portAlignment.west": "BEGIN",
+        "elk.portAlignment.east": "END",
+        "elk.alignment": "AUTOMATIC",
+        "elk.padding": "[top=30,left=30,bottom=30,right=30]",
+        "elk.layered.nodePlacement.strategy": "SIMPLE",
+      }
+    });
+
+    // 3. Render the resulting layout as SVG
+    layouted.then(v => {
+      if (!this.container || !this.container.nativeElement) {
+        return;
+      }
+      const containerElement = this.container.nativeElement;
+
+      if (containerElement.firstChild) {
+        containerElement.innerHTML = '';
+      }
+
+      containerElement.appendChild(this.renderNode(v));
+
+      // Setup viewbox for pan/zoom
+      this.currentViewBox = { x: 0, y: 0, w: v.width, h: v.height };
+      this.originalViewBox = { x: 0, y: 0, w: v.width, h: v.height };
+      containerElement.setAttribute("viewBox", `${this.currentViewBox.x} ${this.currentViewBox.y} ${this.currentViewBox.w} ${this.currentViewBox.h}`);
+      containerElement.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+
+      // Styling the container
+      containerElement.style.width = `100%`;
+      containerElement.style.height = `100%`;
+      containerElement.style.minHeight = `180px`;
+      containerElement.style.border = `1px solid #ccc`;
+      containerElement.style.borderRadius = `4px`;
+      containerElement.style.backgroundColor = `#fdfdfd`;
+      containerElement.style.cursor = `default`;
+
+      this.attachPanListeners();
+      this.addOutsideClickListener();
+
+      // Apply any selection that arrived before the SVG was ready
+      this.applySelectedFunctions();
+      this.applySelectedChannels();
+      this.applySelectedPorts();
+      setTimeout(() => {
+        this.applySelectedFunctions();
+        this.applySelectedChannels();
+        this.applySelectedPorts();
+      }, 0);
+
+      // Handle Minimap rendering if requested
+      const parent = containerElement.parentElement;
+      if (parent) {
+        if (getComputedStyle(parent).position === 'static') {
+          parent.style.position = 'relative';
         }
-      });
 
-      // 3. Render the resulting layout as SVG
-      layouted.then(async v => {
-        const containerElement = this.container.nativeElement;
-
-        if (containerElement.firstChild) {
-          containerElement.innerHTML = '';
+        const oldMinimap = parent.querySelector('.function-minimap-container');
+        if (oldMinimap) {
+          parent.removeChild(oldMinimap);
         }
 
-        containerElement.appendChild(await this.renderNode(v));
-
-        // Setup viewbox for pan/zoom
-        this.currentViewBox = {x: 0, y: 0, w: v.width, h: v.height};
-        this.originalViewBox = {x: 0, y: 0, w: v.width, h: v.height};
-        containerElement.setAttribute("viewBox", `${this.currentViewBox.x} ${this.currentViewBox.y} ${this.currentViewBox.w} ${this.currentViewBox.h}`);
-        containerElement.setAttribute('preserveAspectRatio', 'xMidYMid meet');
-
-        // Styling the container
-        containerElement.style.width = `100%`;
-        containerElement.style.height = `100%`;
-        containerElement.style.maxHeight = `500px`;
-        containerElement.style.minHeight = `400px`;
-        containerElement.style.border = `1px solid #ccc`;
-        containerElement.style.borderRadius = `4px`;
-        containerElement.style.backgroundColor = `#fdfdfd`;
-        containerElement.style.cursor = `default`;
-
-        this.attachPanListeners();
-        this.addOutsideClickListener();
-
-        // Handle Minimap rendering if requested
-        const parent = containerElement.parentElement;
-        if (parent) {
-          if (getComputedStyle(parent).position === 'static') {
-            parent.style.position = 'relative';
-          }
-
-          const oldMinimap = parent.querySelector('.function-minimap-container');
-          if (oldMinimap) {
-            parent.removeChild(oldMinimap);
-          }
-
-          if (this.isShowMinimap() !== false) {
-            this.initMinimap(containerElement, parent);
-          }
+        if (this.isShowMinimap() !== false) {
+          this.initMinimap(containerElement, parent);
         }
-      });
-
-      layouted.catch(e => console.error(e));
-    })();
+      }
+    }).catch(e => console.error("Error in ELK layout/render:", e));
   }
 
   /**
@@ -333,89 +560,118 @@ export class FunctionDisplay extends FunctionDisplayComponent {
 
 
   /**
-   * Input for programmatically selecting functions. Highlights them in the SVG.
+   * Stores the selected function list and applies highlighting if the SVG already exists.
+   * Overriding the generated TOP setter is necessary because the generated component
+   * calls this setter instead of the Angular input setter below.
    */
   public override setSelectedFunctions(f: Function4Display[]){
-    if (f == null){
+    this.pendingSelectedFunctions = f;
+    super.setSelectedFunctions(f);
+    this.applySelectedFunctions();
+    setTimeout(() => this.applySelectedFunctions(), 0);
+  }
+
+  private applySelectedFunctions() {
+    const f = this.pendingSelectedFunctions;
+    if (f == null || this.functionSvgMap.size === 0){
       return;
     }
+    const selectedKeys = new Set<string>(f.map(fi => this.getFunctionKey(fi).toLowerCase()));
     this.functionSvgMap.forEach((value, key) => {
-      if (f.includes(key)){
-        this.markElement(value, key.getBorderColorHover());
+      if (selectedKeys.has(key.toLowerCase())){
+        this.markElement(value.element, value.f.getBorderColorHover());
       } else {
-        this.unmarkElement(value, key.getBorderColor());
+        this.unmarkElement(value.element, value.f.getBorderColor());
       }
     })
-    super.setSelectedFunctions(f);
+  }
+
+  private getFunctionKey(f: Function4Display): string {
+    return f && f.getName() ? f.getName().trim() : '';
+  }
+
+  private isFunctionSelected(f: Function4Display): boolean {
+    const key = this.getFunctionKey(f).toLowerCase();
+    const selected = this.pendingSelectedFunctions || [];
+    return selected.some(sf => this.getFunctionKey(sf).toLowerCase() === key);
   }
 
   /**
-   * Input for programmatically selecting channels. Highlights them in the SVG.
+   * Stores the selected channel list and applies highlighting if the SVG already exists.
    */
   public override setSelectedChannels(c: Channel4Display[]){
-    (async () => {
-      let selectedIds = new Set<string>();
-      if (c != null) {
-        for (const ch of c) {
-          if (ch) {
-            selectedIds.add(await this.getLogicalChannelId(ch));
-          }
-        }
-      }
-      this.channelSvgMap.forEach((data, id) => {
-        let isHighlighted = selectedIds.has(id) || this.hoveredChannelIds.has(id);
-        data.elements.forEach(el => {
-          if (isHighlighted) {
-            this.markElement(el, data.channel.getLineColorHover());
-          } else {
-            this.unmarkElement(el, data.channel.getLineColor());
-          }
-        });
-      });
-      super.setSelectedChannels(c);
-    })();
+    this.pendingSelectedChannels = c;
+    super.setSelectedChannels(c);
+    if (c != null) {
+      Promise.all(c.map(ch => {
+        if (!ch) return Promise.resolve([]);
+        const portList = ch.getPort4DisplayList();
+        return portList ? this.resolveList(portList) : Promise.resolve([]);
+      })).then(() => {
+        this.applySelectedChannels();
+      }).catch(() => {});
+    }
+    this.applySelectedChannels();
+    setTimeout(() => this.applySelectedChannels(), 0);
   }
 
-  /**
-   * Reconciles temporary hover highlighting with persistent channel selection.
-   */
-  private async refreshChannelHighlight(channelId: string) {
-    let isSelected = false;
-    if (!this.hoveredChannelIds.has(channelId)) {
-      for (const channel of (this.getSelectedChannels() || [])) {
-        if (await this.getLogicalChannelId(channel) === channelId) {
-          isSelected = true;
-          break;
-        }
-      }
+  private isChannelSelected(channel: Channel4Display, channelId: string): boolean {
+    const selected = this.pendingSelectedChannels || [];
+    if (selected.length === 0) return false;
+    const targetKey = this.getChannelPortKey(channel);
+    for (const ch of selected) {
+      if (!ch) continue;
+      if (ch === channel) return true;
+      if (this.getLogicalChannelId(ch) === channelId) return true;
+      const k = this.getChannelPortKey(ch);
+      if (k && targetKey && k === targetKey) return true;
+      if (ch.getChannelLabel() && channel.getChannelLabel() && ch.getChannelLabel() === channel.getChannelLabel()) return true;
     }
+    return false;
+  }
 
-    const data = this.channelSvgMap.get(channelId);
-    const isHighlighted = this.hoveredChannelIds.has(channelId) || isSelected;
-    data?.elements.forEach(element => {
-      if (isHighlighted) {
-        this.markElement(element, data.channel.getLineColorHover());
-      } else {
-        this.unmarkElement(element, data.channel.getLineColor());
-      }
+  private applySelectedChannels() {
+    this.channelSvgMap.forEach((data, id) => {
+      let isSelected = this.isChannelSelected(data.channel, id);
+      data.elements.forEach(el => {
+        if (isSelected) {
+          this.markElement(el, data.channel.getLineColorHover());
+        } else {
+          this.unmarkElement(el, data.channel.getLineColor());
+        }
+      });
     });
   }
 
   /**
-   * Input for programmatically selecting ports. Highlights them in the SVG.
+   * Stores the selected port list and applies highlighting if the SVG already exists.
    */
   public override setSelectedPorts(p: Port4Display[]){
-    if (p == null){
+    this.pendingSelectedPorts = p;
+    super.setSelectedPorts(p);
+    this.applySelectedPorts();
+    setTimeout(() => this.applySelectedPorts(), 0);
+  }
+
+  private applySelectedPorts() {
+    const p = this.pendingSelectedPorts;
+    if (p == null || this.portSvgMap.size === 0){
       return;
     }
+    const selectedKeys = new Set<string>(p.map(pi => this.getPortKey(pi)));
     this.portSvgMap.forEach((value, key) => {
-      if (p.includes(key)){
-        this.markElement(value, key.getBorderColorHover());
+      if (selectedKeys.has(key)){
+        this.markElement(value.element, value.p.getBorderColorHover());
       } else {
-        this.unmarkElement(value, key.getBorderColor());
+        this.unmarkElement(value.element, value.p.getBorderColor());
       }
     })
-    super.setSelectedPorts(p);
+  }
+
+  private isPortSelected(p: Port4Display): boolean {
+    const key = this.getPortKey(p);
+    const selected = this.pendingSelectedPorts || [];
+    return selected.some(sp => this.getPortKey(sp) === key);
   }
 
   /**
@@ -598,20 +854,20 @@ export class FunctionDisplay extends FunctionDisplayComponent {
    * Adds a transparent wrapper around the root function to ensure it is layouted
    * correctly as a child of a containing system.
    */
-  private async addWrapper(funk: Function4Display): Promise<Function4Display> {
-    const builder = (await new Function4DisplayBuilder().__Function4DisplayBuilderConstructor())
-      .name(FunctionDisplay.wrapperId);
-    await builder.subFunction(await new AsyncList<Function4Display>().__AsyncListConstructor([funk]));
-    return builder.build();
+  private addWrapper(funk: Function4Display): Function4Display {
+    const wrapper = new Function4Display();
+    wrapper.setName(FunctionDisplay.wrapperId);
+    (wrapper as any)._subFunction = [funk];
+    return wrapper;
   }
 
   /**
    * Recursively transforms the CD function model into an intermediate ELK-friendly format.
    * Calculates ports and logical connections.
    */
-  private async funk2elkfunk(funk: Function4Display, depth: number): Promise<Funktion4Elk> {
+  private funk2elkfunk(funk: Function4Display, depth: number): Funktion4Elk {
     let ret : Funktion4Elk = {name: funk.getName(), parts: null, connections: null, ports:null, self:funk};
-    let ports: Port4Elk[] = await this.getTransformedPorts(funk, ret);
+    let ports: Port4Elk[] = this.getTransformedPorts(funk, ret);
 
     // Base case for recursion
     if (depth < 0){
@@ -620,11 +876,12 @@ export class FunctionDisplay extends FunctionDisplayComponent {
 
     let subports : Port4Elk[] = [];
     let subfunkElks : Funktion4Elk[] = [];
-    if (await funk.getSubFunctionList() != null) {
-      for await (let sf of await funk.getSubFunctionList()) {
-        let sfelk = await this.funk2elkfunk(sf, depth - 1);
+    if (funk.getSubFunctionList() != null) {
+      const subList: Function4Display[] = this.getCachedList<Function4Display>(funk.getSubFunctionList());
+      for (let sf of subList) {
+        let sfelk = this.funk2elkfunk(sf, depth - 1);
         subfunkElks.push(sfelk);
-        subports.push(...(await this.getTransformedPorts(sf, sfelk)));
+        subports.push(...this.getTransformedPorts(sf, sfelk));
       }
     }
 
@@ -632,7 +889,8 @@ export class FunctionDisplay extends FunctionDisplayComponent {
     let connections : [Port4Elk,Port4Elk][] = [];
     for(let port of ports){
       if (port.self.getChannel4Display()) {
-        for await (let innerPort of await port.self.getChannel4Display().getPort4DisplayList()){
+        const innerPorts: Port4Display[] = this.getCachedList<Port4Display>(port.self.getChannel4Display().getPort4DisplayList());
+        for (let innerPort of innerPorts){
           if (!this.portElkMap.has(innerPort)) continue;
           for (let innerPortElk of this.portElkMap.get(innerPort)) {
             // Check for connections between this function's ports and its children's ports
@@ -650,8 +908,8 @@ export class FunctionDisplay extends FunctionDisplayComponent {
 
       // Connections between ports of the same level (sibling connections)
       for(let toPort of ports){
-        if (toPort != port && port.isIn && !toPort.isIn && toPort.self.getChannel4Display() &&
-          await (await toPort.self.getChannel4Display().getPort4DisplayList()).contains(port.self)){
+        const toPorts: Port4Display[] = toPort.self.getChannel4Display() ? this.getCachedList<Port4Display>(toPort.self.getChannel4Display().getPort4DisplayList()) : [];
+        if (toPort != port && port.isIn && !toPort.isIn && toPort.self.getChannel4Display() && toPorts.includes(port.self)){
           connections.push([port,toPort]);
           this.connectionMap.set(this.portsToString(port, toPort), port.self.getChannel4Display());
         }
@@ -661,7 +919,8 @@ export class FunctionDisplay extends FunctionDisplayComponent {
     // Connections from children's output ports to other sibling children's input ports
     for(let port of subports){
       if (!port.isIn && port.self.getChannel4Display()){
-        for await (let toPort of await port.self.getChannel4Display().getPort4DisplayList()){
+        const toPortList: Port4Display[] = this.getCachedList<Port4Display>(port.self.getChannel4Display().getPort4DisplayList());
+        for (let toPort of toPortList){
           if (!this.portElkMap.has(toPort)){
             continue;
           }
@@ -683,18 +942,20 @@ export class FunctionDisplay extends FunctionDisplayComponent {
   /**
    * Extracts and transforms input/output ports from a CD function.
    */
-  private async getTransformedPorts(funk : Function4Display, elkfunk: Funktion4Elk) : Promise<Port4Elk[]> {
+  private getTransformedPorts(funk : Function4Display, elkfunk: Funktion4Elk) : Port4Elk[] {
     let ports : Port4Elk[] = [];
-    if (await funk.getInList() != null){
-      ports.push(...(await GemListUtil.toArraySync(await funk.getInList())).map(p => {
+    if (funk.getInList() != null){
+      const inList: Port4Display[] = this.getCachedList<Port4Display>(funk.getInList());
+      ports.push(...inList.map(p => {
         let ret = {id:funk.getName() + '.' + p.getName(), isIn: true, funktion:elkfunk, self:p}
         if (!this.portElkMap.has(p)) this.portElkMap.set(p, []);
         this.portElkMap.get(p).push(ret);
         return ret;
       }));
     }
-    if (await funk.getOutList() != null) {
-      ports.push(...(await GemListUtil.toArraySync(await funk.getOutList())).map(p => {
+    if (funk.getOutList() != null) {
+      const outList: Port4Display[] = this.getCachedList<Port4Display>(funk.getOutList());
+      ports.push(...outList.map(p => {
         let ret = {id: funk.getName() + '.' + p.getName(), isIn: false, funktion: elkfunk, self: p}
         if (!this.portElkMap.has(p)) this.portElkMap.set(p, []);
         this.portElkMap.get(p).push(ret);
@@ -734,7 +995,7 @@ export class FunctionDisplay extends FunctionDisplayComponent {
       })),
       children: part.parts.map(p => this.transform(p)),
       width: 240,
-      height: 180,
+      height: Math.max(180, 60 + this.getCachedList<string>(part.self.getStateLabelsList()).length * 14),
       layoutOptions: {
         'org.eclipse.elk.portConstraints': 'FIXED_SIDE',
         "elk.alignment": "TOP",
@@ -748,7 +1009,7 @@ export class FunctionDisplay extends FunctionDisplayComponent {
    * Recursively renders the layouted ELK nodes as SVG elements.
    * This includes the boxes, labels, ports, images, burger menus, and connection lines.
    */
-  public async renderNode(node) {
+  public renderNode(node) {
     let svgNS = "http://www.w3.org/2000/svg";
     let g = document.createElementNS(svgNS, "g");
     if (!node.funktion4display.isVisible()) {
@@ -783,19 +1044,19 @@ export class FunctionDisplay extends FunctionDisplayComponent {
       rect.addEventListener('mouseout', () => this.functionMouseouted(node.funktion4display));
 
       // Handle programmatic and mouse selection highlighting
-      if (this.getSelectedFunctions() && this.getSelectedFunctions().includes(node.funktion4display)){
+      if (this.isFunctionSelected(node.funktion4display)){
         this.markElement(rect, node.funktion4display.getBorderColorHover());
       }
       rect.addEventListener('mouseover', () => {
         this.markElement(rect, node.funktion4display.getBorderColorHover());
       })
       rect.addEventListener('mouseout', () => {
-        if (!this.getSelectedFunctions() || !this.getSelectedFunctions().includes(node.funktion4display)){
+        if (!this.isFunctionSelected(node.funktion4display)){
           this.unmarkElement(rect, node.funktion4display.getBorderColor());
         }
       })
 
-      this.functionSvgMap.set(node.funktion4display, rect);
+      this.functionSvgMap.set(this.getFunctionKey(node.funktion4display), {element: rect, f: node.funktion4display});
       g.appendChild(rect);
 
       // Render optional Image/Icon - Rendered before labels so labels are on top
@@ -862,11 +1123,47 @@ export class FunctionDisplay extends FunctionDisplayComponent {
         text.setAttribute("x", `${label.x}`);
         text.setAttribute("y", `${label.y}`);
         text.setAttribute("font-size", "12");
-        // Add white outline for better readability on images
-        text.setAttribute("style", "paint-order: stroke; stroke: white; stroke-width: 3px; stroke-linecap: round; stroke-linejoin: round; font-weight: bold;");
+        // Add white outline for better readability on images; disable pointer events so clicks reach the node rect
+        text.setAttribute("style", "paint-order: stroke; stroke: white; stroke-width: 3px; stroke-linecap: round; stroke-linejoin: round; font-weight: bold; pointer-events: none;");
         text.textContent = label.text;
         g.appendChild(text);
       }
+
+      // State value labels inside the node (bottom-left area)
+      const stateLabels: string[] = this.getCachedList<string>(node.funktion4display.getStateLabelsList());
+      const stateLabelsGroup = document.createElementNS(svgNS, "g");
+      stateLabelsGroup.setAttribute("class", "state-labels-group");
+      stateLabelsGroup.setAttribute("data-function-key", this.getFunctionKey(node.funktion4display));
+      const stateTexts: SVGTextElement[] = [];
+
+      if (stateLabels.length > 0) {
+        const lineHeight = 14;
+        const nameLabelBottomY = (node.labels && node.labels.length > 0)
+          ? (node.labels[0].y ?? 0) + lineHeight + 2
+          : lineHeight + 4;
+        const startY = node.height - (stateLabels.length * lineHeight) - 6;
+        const safeStartY = Math.max(startY, nameLabelBottomY);
+        for (let i = 0; i < stateLabels.length; i++) {
+          const y = safeStartY + i * lineHeight;
+          if (y + lineHeight > node.height) break;
+          let stateText = document.createElementNS(svgNS, "text") as SVGTextElement;
+          stateText.setAttribute("x", "6");
+          stateText.setAttribute("y", `${y}`);
+          stateText.setAttribute("font-size", "10");
+          stateText.setAttribute("font-family", "Menlo, Monaco, Courier New, monospace");
+          stateText.setAttribute("fill", "#333");
+          stateText.setAttribute("style", "pointer-events: none;");
+          stateText.textContent = stateLabels[i];
+          stateLabelsGroup.appendChild(stateText);
+          stateTexts.push(stateText);
+        }
+      }
+      this.functionStateLabelsMap.set(this.getFunctionKey(node.funktion4display), {
+        group: stateLabelsGroup,
+        node: node,
+        texts: stateTexts
+      });
+      g.appendChild(stateLabelsGroup);
 
       // Port rendering
       let incomingPortsG = document.createElementNS(svgNS, "g");
@@ -891,18 +1188,18 @@ export class FunctionDisplay extends FunctionDisplayComponent {
         portRect.addEventListener('mouseover', () => this.portHovered(port.port4display));
         portRect.addEventListener('mouseout', () => this.portMouseouted(port.port4display));
 
-        if (this.getSelectedPorts() && this.getSelectedPorts().includes(port.port4display)) {
+        if (this.isPortSelected(port.port4display)) {
           this.markElement(portRect, port.port4display.getBorderColorHover());
         }
         portRect.addEventListener('mouseover', () => {
           this.markElement(portRect, port.port4display.getBorderColorHover());
         });
         portRect.addEventListener('mouseout', () => {
-          if (!this.getSelectedPorts() || !this.getSelectedPorts().includes(port.port4display)) {
+          if (!this.isPortSelected(port.port4display)) {
             this.unmarkElement(portRect, port.port4display.getBorderColor());
           }
         });
-        this.portSvgMap.set(port.port4display, portRect);
+        this.portSvgMap.set(this.getPortKey(port.port4display), {element: portRect, p: port.port4display});
         portG.appendChild(portRect);
 
         let title = document.createElementNS(svgNS, "title");
@@ -923,17 +1220,17 @@ export class FunctionDisplay extends FunctionDisplayComponent {
         for (let label of port.labels ?? []) {
           if (!port.port4display.isLabelVisible()) continue;
           let text = document.createElementNS(svgNS, "text");
-          if (port.direction === "OUT") {
-            text.setAttribute("text-anchor", "end");
-            text.setAttribute("x", `${port.x - 235}`);
-          } else {
-            text.setAttribute("text-anchor", "start");
-            text.setAttribute("x", `${port.x + 35}`);
-          }
+          let isOut = port.direction === "OUT";
+          text.setAttribute("text-anchor", isOut ? "end" : "start");
+          text.setAttribute("x", `${isOut ? -10 : port.width + 5}`);
           text.setAttribute("y", `${label.hasChildren ? label.y : 14}`);
           text.setAttribute("font-family", "Menlo, Monaco, Courier New, monospace");
           text.setAttribute("font-size", "12");
+          text.setAttribute("style", "cursor: pointer;");
           text.textContent = label.text;
+          text.addEventListener('click', (e) => { e.stopPropagation(); this.portClicked(port.port4display); });
+          text.addEventListener('mouseover', () => this.portHovered(port.port4display));
+          text.addEventListener('mouseout', () => this.portMouseouted(port.port4display));
           portG.appendChild(text);
         }
         if (port.direction === "OUT") outgoingPortsG.appendChild(portG);
@@ -946,48 +1243,49 @@ export class FunctionDisplay extends FunctionDisplayComponent {
     // Edge (Channel) rendering
     for (let edge of node.edges ?? []) {
       if (!edge.channel4Display.isVisible()) continue;
-      let channelId = await this.getLogicalChannelId(edge.channel4Display);
+      let channelId = this.getLogicalChannelId(edge.channel4Display);
       if (!this.channelSvgMap.has(channelId)) {
-        this.channelSvgMap.set(channelId, { elements: new Set<Element>(), channel: edge.channel4Display });
+        this.channelSvgMap.set(channelId, { elements: new Set<Element>(), groups: new Set<Element>(), channel: edge.channel4Display });
       }
       for (let section of edge.sections) {
         let edgeGroup = document.createElementNS(svgNS, "g");
+        this.channelSvgMap.get(channelId)?.groups.add(edgeGroup);
 
         // Visible line
         let polyline = document.createElementNS(svgNS, "polyline");
-        polyline.setAttribute("class", "channel-line");
         polyline.setAttribute("id", edge.id);
         polyline.setAttribute("points", `${section.startPoint.x},${section.startPoint.y} ${(section.bendPoints ?? []).map(p => `${p.x},${p.y}`).join(" ")} ${section.endPoint.x},${section.endPoint.y}`);
         polyline.setAttribute("stroke", `${edge.channel4Display.getLineColor()}`);
         polyline.setAttribute("stroke-width", "1");
         polyline.setAttribute("fill", "none");
-        polyline.setAttribute("pointer-events", "none");
         this.channelSvgMap.get(channelId)?.elements.add(polyline);
 
         // Transparent thick hit area for easier clicking
         let hiddenPolyline = document.createElementNS(svgNS, "polyline");
-        hiddenPolyline.setAttribute("class", "channel-hit-area");
         hiddenPolyline.setAttribute("points", `${section.startPoint.x},${section.startPoint.y} ${(section.bendPoints ?? []).map(p => `${p.x},${p.y}`).join(" ")} ${section.endPoint.x},${section.endPoint.y}`);
         hiddenPolyline.setAttribute("stroke", "transparent");
         hiddenPolyline.setAttribute("stroke-width", "15");
         hiddenPolyline.setAttribute("fill", "none");
-        hiddenPolyline.setAttribute("pointer-events", "stroke");
-        hiddenPolyline.setAttribute("style", "cursor: pointer;");
 
-        hiddenPolyline.addEventListener('click', (event) => {
-          event.stopPropagation();
-          this.channelClicked(edge.channel4Display);
-        });
-        hiddenPolyline.addEventListener('mouseover', () => {
-          this.hoveredChannelIds.add(channelId);
-          void this.refreshChannelHighlight(channelId);
-          this.channelHovered(edge.channel4Display);
-        });
-        hiddenPolyline.addEventListener('mouseout', () => {
-          this.hoveredChannelIds.delete(channelId);
-          void this.refreshChannelHighlight(channelId);
-          this.channelMouseouted(edge.channel4Display);
-        });
+        const markAll = () => {
+          let mapEntry = this.channelSvgMap.get(channelId);
+          mapEntry?.elements.forEach(el => this.markElement(el, edge.channel4Display.getLineColorHover()));
+          // Move group to the end of parent to bring it to front
+          mapEntry?.groups.forEach(grp => { if (grp.parentNode) grp.parentNode.appendChild(grp); });
+        };
+        const unmarkAll = () => {
+          let selectedIds = (this.getSelectedChannels() || []).map(c => this.getLogicalChannelId(c));
+          if (!selectedIds.includes(channelId)) {
+            this.channelSvgMap.get(channelId)?.elements.forEach(el => this.unmarkElement(el, edge.channel4Display.getLineColor()));
+          }
+        };
+
+        polyline.addEventListener('click', (e) => { e.stopPropagation(); this.channelClicked(edge.channel4Display); });
+        polyline.addEventListener('mouseover', () => { markAll(); this.channelHovered(edge.channel4Display); });
+        polyline.addEventListener('mouseout', () => { unmarkAll(); this.channelMouseouted(edge.channel4Display); });
+        hiddenPolyline.addEventListener('click', (e) => { e.stopPropagation(); this.channelClicked(edge.channel4Display); });
+        hiddenPolyline.addEventListener('mouseover', () => { markAll(); this.channelHovered(edge.channel4Display); });
+        hiddenPolyline.addEventListener('mouseout', () => { unmarkAll(); this.channelMouseouted(edge.channel4Display); });
 
         edgeGroup.appendChild(polyline);
         edgeGroup.appendChild(hiddenPolyline);
@@ -998,8 +1296,77 @@ export class FunctionDisplay extends FunctionDisplayComponent {
         path.setAttribute("transform", `translate(${section.endPoint.x - 1},${section.endPoint.y})`);
         path.setAttribute("fill", `${edge.channel4Display.getLineColor()}`);
         path.setAttribute("stroke", `${edge.channel4Display.getLineColor()}`);
-        path.setAttribute("pointer-events", "none");
+        path.setAttribute("style", "cursor: pointer;");
+        path.addEventListener('click', (e) => { e.stopPropagation(); this.channelClicked(edge.channel4Display); });
+        path.addEventListener('mouseover', () => { markAll(); this.channelHovered(edge.channel4Display); });
+        path.addEventListener('mouseout', () => { unmarkAll(); this.channelMouseouted(edge.channel4Display); });
+        this.channelSvgMap.get(channelId)?.elements.add(path);
         edgeGroup.appendChild(path);
+
+        // Channel value label: placed on the longest segment of the edge
+        const edgeLabel: string = edge.channel4Display.getChannelLabel() ?? '';
+        if (edgeLabel && edgeLabel.trim().length > 0) {
+          const allPoints = [section.startPoint, ...(section.bendPoints ?? []), section.endPoint];
+          // Find the longest segment to place the label on
+          let bestIdx = 0;
+          let bestLen = 0;
+          for (let si = 0; si < allPoints.length - 1; si++) {
+            const dx = allPoints[si + 1].x - allPoints[si].x;
+            const dy = allPoints[si + 1].y - allPoints[si].y;
+            const len = Math.sqrt(dx * dx + dy * dy);
+            if (len > bestLen) { bestLen = len; bestIdx = si; }
+          }
+          const p0 = allPoints[bestIdx];
+          const p1 = allPoints[bestIdx + 1];
+          const midX = (p0.x + p1.x) / 2;
+          const midY = (p0.y + p1.y) / 2;
+          const dx = p1.x - p0.x;
+          const dy = p1.y - p0.y;
+          const isHorizontal = Math.abs(dx) >= Math.abs(dy);
+          const fontSize = 10;
+          const bgH = fontSize + 4;
+          const bgW = edgeLabel.length * 6 + 8;
+          // For horizontal edges: place label above the line; for vertical: place to the right
+          const offsetX = isHorizontal ? 0 : bgW / 2 + 4;
+          const offsetY = isHorizontal ? -(bgH / 2 + 4) : 0;
+          let edgeLabelBg = document.createElementNS(svgNS, "rect");
+          edgeLabelBg.setAttribute("x", `${midX - bgW / 2 + offsetX}`);
+          edgeLabelBg.setAttribute("y", `${midY - bgH / 2 + offsetY}`);
+          edgeLabelBg.setAttribute("width", `${bgW}`);
+          edgeLabelBg.setAttribute("height", `${bgH}`);
+          edgeLabelBg.setAttribute("fill", "white");
+          edgeLabelBg.setAttribute("opacity", "0.85");
+          edgeLabelBg.setAttribute("rx", "2");
+          edgeLabelBg.setAttribute("style", "cursor: pointer;");
+          edgeLabelBg.addEventListener('click', (e) => { e.stopPropagation(); this.channelClicked(edge.channel4Display); });
+          edgeLabelBg.addEventListener('mouseover', () => { markAll(); this.channelHovered(edge.channel4Display); });
+          edgeLabelBg.addEventListener('mouseout', () => { unmarkAll(); this.channelMouseouted(edge.channel4Display); });
+          edgeGroup.appendChild(edgeLabelBg);
+          let edgeLabelText = document.createElementNS(svgNS, "text");
+          edgeLabelText.setAttribute("x", `${midX + offsetX}`);
+          edgeLabelText.setAttribute("y", `${midY + fontSize / 2 - 1 + offsetY}`);
+          edgeLabelText.setAttribute("text-anchor", "middle");
+          edgeLabelText.setAttribute("font-size", `${fontSize}`);
+          edgeLabelText.setAttribute("font-family", "Menlo, Monaco, Courier New, monospace");
+          edgeLabelText.setAttribute("fill", `${edge.channel4Display.getLineColor()}`);
+          edgeLabelText.setAttribute("style", "cursor: pointer;");
+          edgeLabelText.addEventListener('click', (e) => { e.stopPropagation(); this.channelClicked(edge.channel4Display); });
+          edgeLabelText.addEventListener('mouseover', () => { markAll(); this.channelHovered(edge.channel4Display); });
+          edgeLabelText.addEventListener('mouseout', () => { unmarkAll(); this.channelMouseouted(edge.channel4Display); });
+          edgeLabelText.textContent = edgeLabel;
+          edgeGroup.appendChild(edgeLabelText);
+
+          const chEntry = this.channelSvgMap.get(channelId);
+          if (chEntry) {
+            chEntry.labelBg = edgeLabelBg as SVGRectElement;
+            chEntry.labelText = edgeLabelText as SVGTextElement;
+            chEntry.midX = midX;
+            chEntry.midY = midY;
+            chEntry.offsetX = offsetX;
+            chEntry.offsetY = offsetY;
+            chEntry.fontSize = fontSize;
+          }
+        }
 
         g.appendChild(edgeGroup);
       }
@@ -1007,7 +1374,7 @@ export class FunctionDisplay extends FunctionDisplayComponent {
 
     // Recursively render children
     for (let child of node.children ?? []) {
-      g.appendChild(await this.renderNode(child));
+      g.appendChild(this.renderNode(child));
     }
     return g;
   }
@@ -1125,7 +1492,10 @@ export class FunctionDisplay extends FunctionDisplayComponent {
    */
   private markElement(element: Element, markedColor: string) {
     element.setAttribute('stroke', markedColor);
-    element.setAttribute('stroke-width', '5');
+    element.setAttribute('stroke-width', element.tagName.toLowerCase() === 'path' ? '2' : '4');
+    if (element.tagName.toLowerCase() === 'path') {
+      element.setAttribute('fill', markedColor);
+    }
   }
 
   /**
@@ -1134,5 +1504,8 @@ export class FunctionDisplay extends FunctionDisplayComponent {
   private unmarkElement(element: Element, unmarkedColor: string) {
     element.setAttribute('stroke', unmarkedColor);
     element.setAttribute('stroke-width', '1');
+    if (element.tagName.toLowerCase() === 'path') {
+      element.setAttribute('fill', unmarkedColor);
+    }
   }
 }
