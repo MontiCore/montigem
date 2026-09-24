@@ -28,7 +28,7 @@
   </div>
 
   <div class="wholeChartContainer" *ngIf="plotlyData != null && plotlyData.length > 0; else elseBlock">
-    <plotly-plot
+    <plotly-plot *ngIf="plotlyReady"
       [data]="plotlyData"
       [layout]="_layout"
       [config]="_config"

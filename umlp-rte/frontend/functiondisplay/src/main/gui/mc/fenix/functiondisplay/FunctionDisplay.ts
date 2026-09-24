@@ -73,6 +73,7 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
   private pendingSelectedFunctions: Function4Display[] | null = null;
   private pendingSelectedChannels: Channel4Display[] | null = null;
   private pendingSelectedPorts: Port4Display[] | null = null;
+  private renderGeneration = 0;
 
   /** Context menu visibility and position. */
   public contextMenuVisible = false;
@@ -187,22 +188,26 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
    *   the full ELK layout and SVG render pipeline is executed.
    */
   public override setData(data: any): void {
-    super.setData(data);
     if (data == null) return;
+    if (this._data === data) return;
+    super.setData(data);
     this._data = data;
+    const generation = ++this.renderGeneration;
 
     const containerElement = this.container?.nativeElement;
     const hasExistingSvg = containerElement && containerElement.firstChild != null;
 
     this.preloadLists(data).then(() => {
+      if (generation !== this.renderGeneration) return;
       const newSignature = this.getTopologySignature(data);
       if (hasExistingSvg && this.lastTopologySignature === newSignature) {
         this.updateValuesInPlace(data);
       } else {
         this.lastTopologySignature = newSignature;
-        this.layoutAndRender(data);
+        this.layoutAndRender(data, true);
       }
     }).catch(e => {
+      if (generation !== this.renderGeneration) return;
       console.error("Error preloading function display data in setData:", e);
       this.layoutAndRender(data);
     });
@@ -314,12 +319,15 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
     updateFunctionRecursive(data);
   }
 
-  private layoutAndRender(data: Function4Display): void {
+  private layoutAndRender(data: Function4Display, listsPreloaded = false): void {
     if (!data) return;
+    const generation = ++this.renderGeneration;
 
     // Reset internal state for the new model
     this.channelIdentityMap = [];
-    this.listCache = new Map<any, any[]>();
+    if (!listsPreloaded) {
+      this.listCache = new Map<any, any[]>();
+    }
     this.connectionMap = new Map<string, Channel4Display>();
     this.channelIdMap = new Map<string, Channel4Display>();
     this.portElkMap = new Map<Port4Display, Port4Elk[]>();
@@ -340,12 +348,15 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
     this.portSvgMap = new Map<string, {element: Element, p: Port4Display}>();
 
     const wrapped = this.addWrapper(data);
-    this.preloadLists(wrapped).then(() => {
-      this.renderLayouted(wrapped);
+    const preload = listsPreloaded ? Promise.resolve() : this.preloadLists(wrapped);
+    preload.then(() => {
+      if (generation === this.renderGeneration) {
+        this.renderLayouted(wrapped, generation);
+      }
     }).catch(e => console.error("Error preloading function display lists:", e));
   }
 
-  private renderLayouted(wrapped: Function4Display): void {
+  private renderLayouted(wrapped: Function4Display, generation: number): void {
     // 1. Transform CD model to ELK format (wrapped in a root node)
     this.elkdata = this.funk2elkfunk(wrapped, 1);
     let transformed = this.transform(this.elkdata);
@@ -371,6 +382,7 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
 
     // 3. Render the resulting layout as SVG
     layouted.then(v => {
+      if (generation !== this.renderGeneration) return;
       if (!this.container || !this.container.nativeElement) {
         return;
       }

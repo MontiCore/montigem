@@ -19,14 +19,27 @@ import { GemPieChartData } from '../../../../../../build/gui2java2ts/mc/fenix/ch
 import { autoColors } from './colors';
 import { GemChartOptions } from './GemChartOptions';
 import {GemListUtil} from "@umlp/commonj2ts";
-import { PlotlyModule } from 'angular-plotly.js';
-import * as Plotly from 'plotly.js-dist-min';
+import { PlotlyService, PlotlySharedModule } from 'angular-plotly.js';
 import { setupResizeObserver } from './ResizeObserverUtil';
 
-PlotlyModule.plotlyjs = Plotly;
+/**
+ * PlotlySharedModule is used instead of PlotlyModule, because PlotlyModule validates Plotly
+ * eagerly in its constructor (it must already be set when the component is created).
+ * Plotly is loaded lazily (dynamic import) instead of statically. A static import here would
+ * pull the ~3.6 MB Plotly bundle into every page that imports anything from '@umlp/charts'.
+ */
+let plotlyLoading: Promise<void> | undefined;
+function ensurePlotlyLoaded(): Promise<void> {
+  if (!plotlyLoading) {
+    plotlyLoading = import('plotly.js-dist-min').then(m => {
+      PlotlyService.setPlotly((m as any).default || m);
+    });
+  }
+  return plotlyLoading;
+}
 
 @Component({
-  imports: [...config.imports, CommonModule, GemChartOptions, PlotlyModule],
+  imports: [...config.imports, CommonModule, GemChartOptions, PlotlySharedModule],
   selector: config.selector,
   styleUrls: config.styleUrls,
   templateUrl: config.templateUrl,
@@ -69,6 +82,9 @@ export class GemPieChart extends GemPieChartComponent implements OnInit, AfterVi
     displaylogo: false,
     responsive: true
   };
+
+  /** true as soon as Plotly has been loaded lazily */
+  public plotlyReady = false;
 
   private resizeObserver!: ResizeObserver;
 
@@ -182,6 +198,12 @@ export class GemPieChart extends GemPieChartComponent implements OnInit, AfterVi
   public ngOnInit(): void {
     super.ngOnInit();
     this.applyLegendPosition(this.legendSide);
+    ensurePlotlyLoaded()
+      .then(() => {
+        this.plotlyReady = true;
+        this.cdr.markForCheck();
+      })
+      .catch(error => console.error("GemPieChart: Failed to load Plotly lazily:", error));
   }
 
   ngAfterViewInit() {
