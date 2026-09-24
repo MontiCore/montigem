@@ -269,7 +269,7 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
             stateText.setAttribute("y", `${y}`);
             stateText.setAttribute("font-size", "10");
             stateText.setAttribute("font-family", "Menlo, Monaco, Courier New, monospace");
-            stateText.setAttribute("fill", "#333");
+            this.styleStateLabel(stateText, stateLabels[i]);
             stateText.setAttribute("style", "pointer-events: none;");
             stateText.textContent = stateLabels[i];
             stateEntry.group.appendChild(stateText);
@@ -1163,7 +1163,7 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
           stateText.setAttribute("y", `${y}`);
           stateText.setAttribute("font-size", "10");
           stateText.setAttribute("font-family", "Menlo, Monaco, Courier New, monospace");
-          stateText.setAttribute("fill", "#333");
+          this.styleStateLabel(stateText, stateLabels[i]);
           stateText.setAttribute("style", "pointer-events: none;");
           stateText.textContent = stateLabels[i];
           stateLabelsGroup.appendChild(stateText);
@@ -1502,6 +1502,18 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
   /**
    * Visually marks an element (thickness + color).
    */
+  /**
+   * State labels starting with this prefix are rendered highlighted (red, bold), e.g. to point out
+   * the state a page is about. The prefix itself stays visible as a pointer.
+   */
+  public static readonly HIGHLIGHTED_STATE_LABEL_PREFIX = '▶ ';
+
+  private styleStateLabel(text: SVGTextElement, label: string) {
+    const highlighted = label != null && label.startsWith(FunctionDisplay.HIGHLIGHTED_STATE_LABEL_PREFIX);
+    text.setAttribute("fill", highlighted ? "#e30066" : "#333");
+    text.setAttribute("font-weight", highlighted ? "bold" : "normal");
+  }
+
   private markElement(element: Element, markedColor: string) {
     element.setAttribute('stroke', markedColor);
     element.setAttribute('stroke-width', element.tagName.toLowerCase() === 'path' ? '2' : '4');
