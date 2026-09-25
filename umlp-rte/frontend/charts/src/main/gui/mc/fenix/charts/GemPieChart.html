@@ -27,7 +27,8 @@
     </gem-chart-options>
   </div>
 
-  <div class="wholeChartContainer" *ngIf="plotlyData != null && plotlyData.length > 0; else elseBlock">
+  <!-- flex item with min-height 0: gives plotly a definite height (it used 450px, overflowing the card) -->
+  <div class="wholeChartContainer" style="flex: 1 1 auto; min-height: 0; width: 100%; position: relative;" *ngIf="plotlyData != null && plotlyData.length > 0; else elseBlock">
     <plotly-plot *ngIf="plotlyReady"
       [data]="plotlyData"
       [layout]="_layout"

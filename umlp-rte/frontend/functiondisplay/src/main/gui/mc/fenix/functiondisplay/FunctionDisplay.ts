@@ -12,6 +12,25 @@ import { Channel4Display } from "../../../../../../build/gui2java2ts/mc/fenix/fu
 import { Port4Elk, Funktion4Elk } from "./FunctionStructure4Fenix";
 import { FunctionAction } from "../../../../../../build/gui2java2ts/mc/fenix/functiondisplay/functionstructure4fenix/FunctionAction";
 
+/** One rendered label of a channel edge (a forked channel has one label per edge). */
+interface ChannelLabelSvg {
+  bg: SVGRectElement;
+  text: SVGTextElement;
+  midX: number;
+  midY: number;
+  offsetX: number;
+  offsetY: number;
+  fontSize: number;
+}
+
+/** SVG elements rendered for one logical channel. */
+interface ChannelSvgEntry {
+  elements: Set<Element>;
+  groups: Set<Element>;
+  channel: Channel4Display;
+  labels: ChannelLabelSvg[];
+}
+
 /**
  * Component for displaying and interacting with C&C (Component & Connector) models.
  * Supports ELK-based layouting, zooming, panning, and a minimap.
@@ -41,24 +60,19 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
   /** Maps stable function keys to their rendered SVG element and model object. */
   private functionSvgMap = new Map<string, {element: Element, f: Function4Display}>();
   /** Maps logical channel IDs to their SVG element sets and the original channel. */
-  private channelSvgMap = new Map<string, {
-    elements: Set<Element>,
-    groups: Set<Element>,
-    channel: Channel4Display,
-    labelBg?: SVGRectElement,
-    labelText?: SVGTextElement,
-    midX?: number,
-    midY?: number,
-    offsetX?: number,
-    offsetY?: number,
-    fontSize?: number
-  }>();
+  private channelSvgMap = new Map<string, ChannelSvgEntry>();
   /** Maps stable function keys to their state labels SVG group and text elements. */
   private functionStateLabelsMap = new Map<string, { group: Element, node: any, texts: Element[] }>();
   /** Topology signature of the currently layouted SVG diagram to detect value-only updates. */
   private lastTopologySignature: string = '';
   /** Maps stable port keys to their rendered SVG element and model object. */
-  private portSvgMap = new Map<string, {element: Element, p: Port4Display}>();
+  /**
+   * Rendered port boxes by "<owner function>.<port>". The owner is taken from the node the port is
+   * drawn on, because Port4Display objects usually carry no owner (all keys would be "?.<port>" and
+   * equally named ports of different functions, e.g. both targets of a forked channel, would
+   * overwrite each other so only one of them could be highlighted).
+   */
+  private portSvgMap = new Map<string, {element: Element, p: Port4Display}[]>();
 
   /** Current pan/zoom state. */
   private isPanning = false;
@@ -286,25 +300,25 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
         if (channel) {
           const channelId = this.getLogicalChannelId(channel);
           const chEntry = this.channelSvgMap.get(channelId);
-          if (chEntry && chEntry.labelText && chEntry.labelBg) {
+          // A channel with more than two ports (fork) is drawn as several edges, each with its
+          // own label, so every label of the channel has to be updated.
+          if (chEntry) {
             const newLabel = channel.getChannelLabel() ?? '';
-            chEntry.labelText.textContent = newLabel;
-            if (newLabel.trim().length > 0) {
-              const bgW = newLabel.length * 6 + 8;
-              const bgH = (chEntry.fontSize ?? 10) + 4;
-              const midX = chEntry.midX ?? 0;
-              const midY = chEntry.midY ?? 0;
-              const offsetX = chEntry.offsetX ?? 0;
-              const offsetY = chEntry.offsetY ?? 0;
-              chEntry.labelBg.setAttribute("x", `${midX - bgW / 2 + offsetX}`);
-              chEntry.labelBg.setAttribute("y", `${midY - bgH / 2 + offsetY}`);
-              chEntry.labelBg.setAttribute("width", `${bgW}`);
-              chEntry.labelBg.setAttribute("height", `${bgH}`);
-              chEntry.labelBg.style.display = 'block';
-              chEntry.labelText.style.display = 'block';
-            } else {
-              chEntry.labelBg.style.display = 'none';
-              chEntry.labelText.style.display = 'none';
+            for (const label of chEntry.labels) {
+              label.text.textContent = newLabel;
+              if (newLabel.trim().length > 0) {
+                const bgW = newLabel.length * 6 + 8;
+                const bgH = label.fontSize + 4;
+                label.bg.setAttribute("x", `${label.midX - bgW / 2 + label.offsetX}`);
+                label.bg.setAttribute("y", `${label.midY - bgH / 2 + label.offsetY}`);
+                label.bg.setAttribute("width", `${bgW}`);
+                label.bg.setAttribute("height", `${bgH}`);
+                label.bg.style.display = 'block';
+                label.text.style.display = 'block';
+              } else {
+                label.bg.style.display = 'none';
+                label.text.style.display = 'none';
+              }
             }
           }
         }
@@ -332,20 +346,9 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
     this.channelIdMap = new Map<string, Channel4Display>();
     this.portElkMap = new Map<Port4Display, Port4Elk[]>();
     this.functionSvgMap = new Map<string, {element: Element, f: Function4Display}>();
-    this.channelSvgMap = new Map<string, {
-      elements: Set<Element>,
-      groups: Set<Element>,
-      channel: Channel4Display,
-      labelBg?: SVGRectElement,
-      labelText?: SVGTextElement,
-      midX?: number,
-      midY?: number,
-      offsetX?: number,
-      offsetY?: number,
-      fontSize?: number
-    }>();
+    this.channelSvgMap = new Map<string, ChannelSvgEntry>();
     this.functionStateLabelsMap = new Map<string, { group: Element, node: any, texts: Element[] }>();
-    this.portSvgMap = new Map<string, {element: Element, p: Port4Display}>();
+    this.portSvgMap = new Map<string, {element: Element, p: Port4Display}[]>();
 
     const wrapped = this.addWrapper(data);
     const preload = listsPreloaded ? Promise.resolve() : this.preloadLists(wrapped);
@@ -670,20 +673,33 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
     if (p == null || this.portSvgMap.size === 0){
       return;
     }
-    const selectedKeys = new Set<string>(p.map(pi => this.getPortKey(pi)));
-    this.portSvgMap.forEach((value, key) => {
-      if (selectedKeys.has(key)){
-        this.markElement(value.element, value.p.getBorderColorHover());
-      } else {
-        this.unmarkElement(value.element, value.p.getBorderColor());
+    this.portSvgMap.forEach((entries, key) => {
+      for (const value of entries) {
+        if (this.isPortSelected(value.p, key)) {
+          this.markElement(value.element, value.p.getBorderColorHover());
+        } else {
+          this.unmarkElement(value.element, value.p.getBorderColor());
+        }
       }
     })
   }
 
-  private isPortSelected(p: Port4Display): boolean {
-    const key = this.getPortKey(p);
+  /**
+   * Whether the port rendered under renderKey ("<owner>.<port>") is selected. A selected port without
+   * owner ("?.<port>") matches every port of that name, a selected port with owner only that one.
+   */
+  private isPortSelected(p: Port4Display, renderKey: string = this.getPortKey(p)): boolean {
     const selected = this.pendingSelectedPorts || [];
-    return selected.some(sp => this.getPortKey(sp) === key);
+    return selected.some(sp => {
+      if (sp == null) return false;
+      const key = this.getPortKey(sp);
+      if (key === renderKey) return true;
+      return key.startsWith('?.') && sp.getName() === p.getName();
+    });
+  }
+
+  private getRenderedPortKey(owner: Function4Display, port: Port4Display): string {
+    return (owner && owner.getName() ? owner.getName() : '?') + '.' + port.getName();
   }
 
   /**
@@ -1200,18 +1216,22 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
         portRect.addEventListener('mouseover', () => this.portHovered(port.port4display));
         portRect.addEventListener('mouseout', () => this.portMouseouted(port.port4display));
 
-        if (this.isPortSelected(port.port4display)) {
+        const renderKey = this.getRenderedPortKey(node.funktion4display, port.port4display);
+        if (this.isPortSelected(port.port4display, renderKey)) {
           this.markElement(portRect, port.port4display.getBorderColorHover());
         }
         portRect.addEventListener('mouseover', () => {
           this.markElement(portRect, port.port4display.getBorderColorHover());
         });
         portRect.addEventListener('mouseout', () => {
-          if (!this.isPortSelected(port.port4display)) {
+          if (!this.isPortSelected(port.port4display, renderKey)) {
             this.unmarkElement(portRect, port.port4display.getBorderColor());
           }
         });
-        this.portSvgMap.set(this.getPortKey(port.port4display), {element: portRect, p: port.port4display});
+        if (!this.portSvgMap.has(renderKey)) {
+          this.portSvgMap.set(renderKey, []);
+        }
+        this.portSvgMap.get(renderKey).push({element: portRect, p: port.port4display});
         portG.appendChild(portRect);
 
         let title = document.createElementNS(svgNS, "title");
@@ -1257,7 +1277,7 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
       if (!edge.channel4Display.isVisible()) continue;
       let channelId = this.getLogicalChannelId(edge.channel4Display);
       if (!this.channelSvgMap.has(channelId)) {
-        this.channelSvgMap.set(channelId, { elements: new Set<Element>(), groups: new Set<Element>(), channel: edge.channel4Display });
+        this.channelSvgMap.set(channelId, { elements: new Set<Element>(), groups: new Set<Element>(), channel: edge.channel4Display, labels: [] });
       }
       for (let section of edge.sections) {
         let edgeGroup = document.createElementNS(svgNS, "g");
@@ -1370,13 +1390,11 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
 
           const chEntry = this.channelSvgMap.get(channelId);
           if (chEntry) {
-            chEntry.labelBg = edgeLabelBg as SVGRectElement;
-            chEntry.labelText = edgeLabelText as SVGTextElement;
-            chEntry.midX = midX;
-            chEntry.midY = midY;
-            chEntry.offsetX = offsetX;
-            chEntry.offsetY = offsetY;
-            chEntry.fontSize = fontSize;
+            chEntry.labels.push({
+              bg: edgeLabelBg as SVGRectElement,
+              text: edgeLabelText as SVGTextElement,
+              midX, midY, offsetX, offsetY, fontSize
+            });
           }
         }
 

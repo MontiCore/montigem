@@ -86,6 +86,11 @@ export class GemTimeSeriesChart extends GemTimeSeriesChartComponent implements O
     // A style picked in the settings menu survives the re-init on route changes.
     const chartType: 'area' | 'line' = this.chartStyle || ((this as any).getChartType && (this as any).getChartType()) || 'area';
     this.chartStyle = chartType;
+    // The app follows the system color scheme. ApexCharts' defaults are made for light pages: dark
+    // axis labels (unreadable on the dark cards) and a white tooltip whose text inherited the white
+    // page text color in dark mode.
+    const darkMode = typeof window !== 'undefined' && window.matchMedia
+      && window.matchMedia('(prefers-color-scheme: dark)').matches;
 
     this.options = {
       noData: { text: "Loading..." },
@@ -100,6 +105,8 @@ export class GemTimeSeriesChart extends GemTimeSeriesChartComponent implements O
         type: chartType,
         height: '100%',
         width: '100%',
+        // neutral text color for axis labels and legend, readable on light and dark backgrounds
+        foreColor: '#888',
         // no animations: live series update faster than an animation can
         // finish, and ApexCharts leaves ghost paths (a frozen copy of the
         // line) behind when an update interrupts a running animation
@@ -150,6 +157,7 @@ export class GemTimeSeriesChart extends GemTimeSeriesChartComponent implements O
         }
       },
       series: [],
+      tooltip: { theme: darkMode ? 'dark' : 'light' },
       // timestamps come from zone-less LocalDateTime values parsed as local
       // time; rendering them in UTC (ApexCharts default) shifts all labels
       // and tooltips by the timezone offset
