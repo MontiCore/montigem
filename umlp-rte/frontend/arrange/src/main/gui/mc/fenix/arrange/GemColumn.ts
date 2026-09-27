@@ -68,5 +68,11 @@ export class GemColumn extends GemColumnComponent {
     }
   }
 
+  /** Applies `hostStyle`; the single-property bindings above take precedence. */
+  @HostBinding('style')
+  public get hostStyleBinding(): string {
+    return this.getHostStyle() ?? '';
+  }
+
   public ngOnInit(): void { }
 }

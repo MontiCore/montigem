@@ -88,6 +88,12 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
   private pendingSelectedChannels: Channel4Display[] | null = null;
   private pendingSelectedPorts: Port4Display[] | null = null;
   private renderGeneration = 0;
+  /** Generation of incoming data; only the newest data may be applied after its lists are loaded. */
+  private dataGeneration = 0;
+  /** Topology signature of the layout that is currently computed by ELK, null if none. */
+  private layoutInFlightSignature: string | null = null;
+  /** Newest data that arrived for the in-flight layout; applied in place once it is rendered. */
+  private dataForInFlightLayout: Function4Display | null = null;
 
   /** Context menu visibility and position. */
   public contextMenuVisible = false;
@@ -206,23 +212,32 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
     if (this._data === data) return;
     super.setData(data);
     this._data = data;
-    const generation = ++this.renderGeneration;
-
-    const containerElement = this.container?.nativeElement;
-    const hasExistingSvg = containerElement && containerElement.firstChild != null;
+    const generation = ++this.dataGeneration;
 
     this.preloadLists(data).then(() => {
-      if (generation !== this.renderGeneration) return;
+      if (generation !== this.dataGeneration) return;
       const newSignature = this.getTopologySignature(data);
-      if (hasExistingSvg && this.lastTopologySignature === newSignature) {
+      // A value update must not abort a running layout of the same topology (e.g. after a filter
+      // change while live values keep arriving): the layout would never be rendered and the old
+      // SVG would keep receiving in-place updates. The newest values are applied once it is done.
+      if (this.layoutInFlightSignature === newSignature) {
+        this.dataForInFlightLayout = data;
+        return;
+      }
+      const containerElement = this.container?.nativeElement;
+      const hasExistingSvg = containerElement && containerElement.firstChild != null;
+      if (hasExistingSvg && this.layoutInFlightSignature == null && this.lastTopologySignature === newSignature) {
         this.updateValuesInPlace(data);
       } else {
         this.lastTopologySignature = newSignature;
+        this.layoutInFlightSignature = newSignature;
+        this.dataForInFlightLayout = null;
         this.layoutAndRender(data, true);
       }
     }).catch(e => {
-      if (generation !== this.renderGeneration) return;
+      if (generation !== this.dataGeneration) return;
       console.error("Error preloading function display data in setData:", e);
+      this.layoutInFlightSignature = null;
       this.layoutAndRender(data);
     });
   }
@@ -240,12 +255,18 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
     if (!funk) return '';
     let sig = funk.getName() || '';
     const inList = this.getCachedList<Port4Display>(funk.getInList());
+    // visibility and line style of the connected channel belong to the topology: hiding a
+    // channel (e.g. a flow type filter) needs a new layout, not an in-place value update
+    const channelSig = (p: Port4Display) => {
+      const c = p.getChannel4Display();
+      return c ? `:${c.isVisible()}:${c.getLineStyle()}` : '';
+    };
     for (const p of inList) {
-      sig += `|in:${p.getName()}`;
+      sig += `|in:${p.getName()}${channelSig(p)}`;
     }
     const outList = this.getCachedList<Port4Display>(funk.getOutList());
     for (const p of outList) {
-      sig += `|out:${p.getName()}`;
+      sig += `|out:${p.getName()}${channelSig(p)}`;
     }
     const subList = this.getCachedList<Function4Display>(funk.getSubFunctionList());
     for (const s of subList) {
@@ -387,6 +408,8 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
     layouted.then(v => {
       if (generation !== this.renderGeneration) return;
       if (!this.container || !this.container.nativeElement) {
+        // not attached yet: ngAfterViewInit renders again, updates must not wait for this layout
+        this.finishLayout();
         return;
       }
       const containerElement = this.container.nativeElement;
@@ -409,7 +432,7 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
       containerElement.style.minHeight = `180px`;
       containerElement.style.border = `1px solid #ccc`;
       containerElement.style.borderRadius = `4px`;
-      containerElement.style.backgroundColor = `#fdfdfd`;
+      containerElement.style.backgroundColor = FunctionDisplay.canvasColor;
       containerElement.style.cursor = `default`;
 
       this.attachPanListeners();
@@ -441,7 +464,22 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
           this.initMinimap(containerElement, parent);
         }
       }
-    }).catch(e => console.error("Error in ELK layout/render:", e));
+
+      this.finishLayout();
+    }).catch(e => {
+      console.error("Error in ELK layout/render:", e);
+      this.finishLayout();
+    });
+  }
+
+  /** Ends the in-flight layout and applies values that arrived while it was computed. */
+  private finishLayout(): void {
+    this.layoutInFlightSignature = null;
+    const latest = this.dataForInFlightLayout;
+    this.dataForInFlightLayout = null;
+    if (latest) {
+      this.updateValuesInPlace(latest);
+    }
   }
 
   /**
@@ -1064,6 +1102,11 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
     } else {
       rect.setAttribute("fill", `${node.funktion4display.getBackgroundColor()}`);
       rect.setAttribute("stroke", `${node.funktion4display.getBorderColor()}`);
+      // Pahl & Beitz (2007, Fig. 2.4): system boundary dash-dotted, auxiliary function dashed
+      const borderDash = FunctionDisplay.borderDashArray(node.funktion4display.getBorderStyle());
+      if (borderDash) {
+        rect.setAttribute("stroke-dasharray", borderDash);
+      }
 
       // Interaction listeners
       rect.addEventListener('click', () => this.functionClicked(node.funktion4display));
@@ -1283,14 +1326,34 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
         let edgeGroup = document.createElementNS(svgNS, "g");
         this.channelSvgMap.get(channelId)?.groups.add(edgeGroup);
 
-        // Visible line
+        // Visible line. The line style encodes the type of flow as in the function structure
+        // notation of Pahl & Beitz (2007, Fig. 2.4): energy = thin solid line, material = hollow
+        // double line, signals = dashed line. Color then only has to separate individual flows.
+        const lineStyle = edge.channel4Display.getLineStyle() ?? "solid";
+        const baseWidth = lineStyle === "double" ? 4 : 1;
         let polyline = document.createElementNS(svgNS, "polyline");
         polyline.setAttribute("id", edge.id);
         polyline.setAttribute("points", `${section.startPoint.x},${section.startPoint.y} ${(section.bendPoints ?? []).map(p => `${p.x},${p.y}`).join(" ")} ${section.endPoint.x},${section.endPoint.y}`);
         polyline.setAttribute("stroke", `${edge.channel4Display.getLineColor()}`);
-        polyline.setAttribute("stroke-width", "1");
+        polyline.setAttribute("stroke-width", `${baseWidth}`);
+        polyline.setAttribute("data-base-width", `${baseWidth}`);
+        if (lineStyle === "dashed") {
+          polyline.setAttribute("stroke-dasharray", "6 4");
+        }
         polyline.setAttribute("fill", "none");
         this.channelSvgMap.get(channelId)?.elements.add(polyline);
+
+        // Double line: a thin line in the canvas color on top of the thick one leaves two
+        // parallel strokes. Not registered in channelSvgMap, so hovering only recolors the outline.
+        let innerPolyline: Element = null;
+        if (lineStyle === "double") {
+          innerPolyline = document.createElementNS(svgNS, "polyline");
+          innerPolyline.setAttribute("points", polyline.getAttribute("points"));
+          innerPolyline.setAttribute("stroke", FunctionDisplay.canvasColor);
+          innerPolyline.setAttribute("stroke-width", "1.6");
+          innerPolyline.setAttribute("fill", "none");
+          innerPolyline.setAttribute("pointer-events", "none");
+        }
 
         // Transparent thick hit area for easier clicking
         let hiddenPolyline = document.createElementNS(svgNS, "polyline");
@@ -1320,6 +1383,9 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
         hiddenPolyline.addEventListener('mouseout', () => { unmarkAll(); this.channelMouseouted(edge.channel4Display); });
 
         edgeGroup.appendChild(polyline);
+        if (innerPolyline) {
+          edgeGroup.appendChild(innerPolyline);
+        }
         edgeGroup.appendChild(hiddenPolyline);
 
         // Arrow head
@@ -1526,6 +1592,22 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
    */
   public static readonly HIGHLIGHTED_STATE_LABEL_PREFIX = '▶ ';
 
+  /** Background of the diagram canvas; also the gap color of "double" (material) lines. */
+  private static readonly canvasColor = '#fdfdfd';
+
+  /**
+   * SVG dash pattern for a border style of the Pahl & Beitz notation (2007, Fig. 2.4).
+   */
+  private static borderDashArray(style: string): string {
+    if (style === 'dashdot') {
+      return '10 4 2 4';
+    }
+    if (style === 'dashed') {
+      return '6 4';
+    }
+    return null;
+  }
+
   private styleStateLabel(text: SVGTextElement, label: string) {
     const highlighted = label != null && label.startsWith(FunctionDisplay.HIGHLIGHTED_STATE_LABEL_PREFIX);
     text.setAttribute("fill", highlighted ? "#e30066" : "#333");
@@ -1534,7 +1616,8 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
 
   private markElement(element: Element, markedColor: string) {
     element.setAttribute('stroke', markedColor);
-    element.setAttribute('stroke-width', element.tagName.toLowerCase() === 'path' ? '2' : '4');
+    const baseWidth = Number(element.getAttribute('data-base-width') ?? '1');
+    element.setAttribute('stroke-width', element.tagName.toLowerCase() === 'path' ? '2' : `${baseWidth + 3}`);
     if (element.tagName.toLowerCase() === 'path') {
       element.setAttribute('fill', markedColor);
     }
@@ -1545,7 +1628,7 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
    */
   private unmarkElement(element: Element, unmarkedColor: string) {
     element.setAttribute('stroke', unmarkedColor);
-    element.setAttribute('stroke-width', '1');
+    element.setAttribute('stroke-width', element.getAttribute('data-base-width') ?? '1');
     if (element.tagName.toLowerCase() === 'path') {
       element.setAttribute('fill', unmarkedColor);
     }

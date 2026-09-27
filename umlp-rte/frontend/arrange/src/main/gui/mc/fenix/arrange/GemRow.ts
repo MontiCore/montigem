@@ -78,5 +78,11 @@ export class GemRow extends GemRowComponent {
     }
   }
 
+  /** Applies `hostStyle`; the single-property bindings above take precedence. */
+  @HostBinding('style')
+  public get hostStyleBinding(): string {
+    return this.getHostStyle() ?? '';
+  }
+
   public ngOnInit(): void { }
 }
