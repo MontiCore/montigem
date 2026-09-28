@@ -17,6 +17,8 @@ export interface Funktion4Elk {
   connections: [Port4Elk, Port4Elk][];
   /** Sub-functions (children) for hierarchical layouting. */
   parts: Funktion4Elk[];
+  /** Number of sub-functions that exist but are not drawn (below the displayed depth). */
+  hiddenSubFunctions?: number;
 }
 
 /**

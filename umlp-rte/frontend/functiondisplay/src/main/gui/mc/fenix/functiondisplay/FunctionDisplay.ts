@@ -62,7 +62,7 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
   /** Maps logical channel IDs to their SVG element sets and the original channel. */
   private channelSvgMap = new Map<string, ChannelSvgEntry>();
   /** Maps stable function keys to their state labels SVG group and text elements. */
-  private functionStateLabelsMap = new Map<string, { group: Element, node: any, texts: Element[] }>();
+  private functionStateLabelsMap = new Map<string, { group: Element, node: any, texts: Element[], key?: string }>();
   /** Topology signature of the currently layouted SVG diagram to detect value-only updates. */
   private lastTopologySignature: string = '';
   /** Maps stable port keys to their rendered SVG element and model object. */
@@ -90,6 +90,15 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
   private renderGeneration = 0;
   /** Generation of incoming data; only the newest data may be applied after its lists are loaded. */
   private dataGeneration = 0;
+  /** Newest data that has not been processed yet, and the timer that processes it. */
+  private pendingData: any = null;
+  private pendingDataTimer: any = null;
+  private lastDataProcessedMs = 0;
+  /**
+   * Live data can replace the input many times per second (every new stream value produces a
+   * new display object). Values are applied at most this often; the newest data always wins.
+   */
+  private static readonly MIN_UPDATE_INTERVAL_MS = 250;
   /** Topology signature of the layout that is currently computed by ELK, null if none. */
   private layoutInFlightSignature: string | null = null;
   /** Newest data that arrived for the in-flight layout; applied in place once it is rendered. */
@@ -212,6 +221,19 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
     if (this._data === data) return;
     super.setData(data);
     this._data = data;
+    this.pendingData = data;
+    if (this.pendingDataTimer != null) return;
+    const wait = Math.max(0, this.lastDataProcessedMs + FunctionDisplay.MIN_UPDATE_INTERVAL_MS - Date.now());
+    this.pendingDataTimer = setTimeout(() => {
+      this.pendingDataTimer = null;
+      this.lastDataProcessedMs = Date.now();
+      const latest = this.pendingData;
+      this.pendingData = null;
+      if (latest) this.processData(latest);
+    }, wait);
+  }
+
+  private processData(data: any): void {
     const generation = ++this.dataGeneration;
 
     this.preloadLists(data).then(() => {
@@ -268,6 +290,7 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
     for (const p of outList) {
       sig += `|out:${p.getName()}${channelSig(p)}`;
     }
+    sig += `|states:${this.getCachedList<string>(funk.getStateLabelsList()).length}`;
     const subList = this.getCachedList<Function4Display>(funk.getSubFunctionList());
     for (const s of subList) {
       sig += `|sub:[${this.getTopologySignature(s)}]`;
@@ -284,33 +307,13 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
       const key = this.getFunctionKey(funk);
       const stateEntry = this.functionStateLabelsMap.get(key);
       const stateLabels: string[] = this.getCachedList<string>(funk.getStateLabelsList());
-      if (stateEntry && stateEntry.group) {
-        const svgNS = "http://www.w3.org/2000/svg";
+      // unchanged labels are not redrawn (most updates change only a few values)
+      const stateKey = stateLabels.join('|');
+      if (stateEntry && stateEntry.group && stateEntry.key !== stateKey) {
+        stateEntry.key = stateKey;
         stateEntry.group.innerHTML = '';
         stateEntry.texts = [];
-        if (stateLabels.length > 0) {
-          const lineHeight = 14;
-          const node = stateEntry.node;
-          const nameLabelBottomY = (node && node.labels && node.labels.length > 0)
-            ? (node.labels[0].y ?? 0) + lineHeight + 2
-            : lineHeight + 4;
-          const startY = (node?.height ?? 180) - (stateLabels.length * lineHeight) - 6;
-          const safeStartY = Math.max(startY, nameLabelBottomY);
-          for (let i = 0; i < stateLabels.length; i++) {
-            const y = safeStartY + i * lineHeight;
-            if (node && y + lineHeight > node.height) break;
-            let stateText = document.createElementNS(svgNS, "text") as SVGTextElement;
-            stateText.setAttribute("x", "6");
-            stateText.setAttribute("y", `${y}`);
-            stateText.setAttribute("font-size", "10");
-            stateText.setAttribute("font-family", "Menlo, Monaco, Courier New, monospace");
-            this.styleStateLabel(stateText, stateLabels[i]);
-            stateText.setAttribute("style", "pointer-events: none;");
-            stateText.textContent = stateLabels[i];
-            stateEntry.group.appendChild(stateText);
-            stateEntry.texts.push(stateText);
-          }
-        }
+        stateEntry.texts.push(...this.drawStateLabels(stateEntry.group, stateEntry.node, stateLabels));
       }
 
       // Update channel labels connected to ports
@@ -326,6 +329,7 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
           if (chEntry) {
             const newLabel = channel.getChannelLabel() ?? '';
             for (const label of chEntry.labels) {
+              if (label.text.textContent === newLabel) continue;
               label.text.textContent = newLabel;
               if (newLabel.trim().length > 0) {
                 const bgW = newLabel.length * 6 + 8;
@@ -368,7 +372,7 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
     this.portElkMap = new Map<Port4Display, Port4Elk[]>();
     this.functionSvgMap = new Map<string, {element: Element, f: Function4Display}>();
     this.channelSvgMap = new Map<string, ChannelSvgEntry>();
-    this.functionStateLabelsMap = new Map<string, { group: Element, node: any, texts: Element[] }>();
+    this.functionStateLabelsMap = new Map<string, { group: Element, node: any, texts: Element[], key?: string }>();
     this.portSvgMap = new Map<string, {element: Element, p: Port4Display}[]>();
 
     const wrapped = this.addWrapper(data);
@@ -382,7 +386,7 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
 
   private renderLayouted(wrapped: Function4Display, generation: number): void {
     // 1. Transform CD model to ELK format (wrapped in a root node)
-    this.elkdata = this.funk2elkfunk(wrapped, 1);
+    this.elkdata = this.funk2elkfunk(wrapped, this.maxDepthFor(wrapped));
     let transformed = this.transform(this.elkdata);
 
     // 2. Perform ELK layouting
@@ -424,15 +428,20 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
       this.currentViewBox = { x: 0, y: 0, w: v.width, h: v.height };
       this.originalViewBox = { x: 0, y: 0, w: v.width, h: v.height };
       containerElement.setAttribute("viewBox", `${this.currentViewBox.x} ${this.currentViewBox.y} ${this.currentViewBox.w} ${this.currentViewBox.h}`);
-      containerElement.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+      // top-aligned: a wide diagram in a taller container otherwise sits in the middle of an empty
+      // band; the aspect ratio lets a host size the container to the diagram (height: auto)
+      containerElement.setAttribute('preserveAspectRatio', 'xMidYMin meet');
+      containerElement.style.aspectRatio = `${v.width} / ${v.height}`;
 
       // Styling the container
       containerElement.style.width = `100%`;
       containerElement.style.height = `100%`;
       containerElement.style.minHeight = `180px`;
-      containerElement.style.border = `1px solid #ccc`;
+      containerElement.style.border = `1px solid var(--color-border, #ccc)`;
       containerElement.style.borderRadius = `4px`;
       containerElement.style.backgroundColor = FunctionDisplay.canvasColor;
+      // SVG text inherits fill; without it, unstyled texts (port labels) stay black in dark mode
+      containerElement.style.fill = FunctionDisplay.textColor;
       containerElement.style.cursor = `default`;
 
       this.attachPanListeners();
@@ -493,7 +502,7 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
     minimapContainer.style.left = '20px';
     minimapContainer.style.width = '150px';
     minimapContainer.style.height = '100px';
-    minimapContainer.style.backgroundColor = 'rgba(255, 255, 255, 0.9)';
+    minimapContainer.style.backgroundColor = FunctionDisplay.canvasColor;
     minimapContainer.style.border = '1px solid #aaa';
     minimapContainer.style.borderRadius = '4px';
     minimapContainer.style.boxShadow = '0 2px 4px rgba(0,0,0,0.1)';
@@ -807,7 +816,8 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
         resetBtn.style.height = '32px';
         resetBtn.style.borderRadius = '4px';
         resetBtn.style.border = '1px solid #ccc';
-        resetBtn.style.backgroundColor = 'white';
+        resetBtn.style.backgroundColor = FunctionDisplay.canvasColor;
+        resetBtn.style.color = FunctionDisplay.textColor;
         resetBtn.style.cursor = 'pointer';
         resetBtn.style.boxShadow = '0 2px 4px rgba(0,0,0,0.1)';
         resetBtn.style.zIndex = '10';
@@ -927,6 +937,38 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
     return wrapper;
   }
 
+  /** Largest number of function boxes drawn at once before deeper levels are cut off. */
+  private static readonly MAX_BOXES = 24;
+
+  /**
+   * Number of levels below the displayed root that are drawn. Formerly fixed to one level, which
+   * hid every function from the third level on. Now as many complete levels are drawn as fit into
+   * MAX_BOXES boxes (at least one level): small structures are shown completely, large ones stay
+   * readable, and cut-off boxes announce their hidden sub-functions. The argument is the wrapper
+   * node, whose single child is the displayed root.
+   */
+  private maxDepthFor(wrapped: Function4Display): number {
+    let level: Function4Display[] = [wrapped];
+    let boxes = 0;
+    let depth = -1;
+    while (level.length > 0) {
+      const next: Function4Display[] = [];
+      for (const f of level) {
+        if (f && f.getSubFunctionList() != null) {
+          next.push(...this.getCachedList<Function4Display>(f.getSubFunctionList()).filter(s => s != null));
+        }
+      }
+      if (next.length === 0) break;
+      boxes += next.length;
+      // the root itself (depth 0 of the wrapper's children) is always drawn
+      if (depth >= 0 && boxes > FunctionDisplay.MAX_BOXES) break;
+      depth++;
+      level = next;
+    }
+    // funk2elkfunk counts the wrapper as level 0; at least root plus one level
+    return Math.max(1, depth);
+  }
+
   /**
    * Recursively transforms the CD function model into an intermediate ELK-friendly format.
    * Calculates ports and logical connections.
@@ -935,9 +977,11 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
     let ret : Funktion4Elk = {name: funk.getName(), parts: null, connections: null, ports:null, self:funk};
     let ports: Port4Elk[] = this.getTransformedPorts(funk, ret);
 
-    // Base case for recursion
+    // Base case for recursion: the sub-functions below the displayed depth are counted, so that
+    // the box can announce them instead of silently looking like a leaf function
     if (depth < 0){
-      return {name: funk.getName(), parts: [], connections: [], ports:ports, self:funk};
+      const hidden = funk.getSubFunctionList() != null ? this.getCachedList<Function4Display>(funk.getSubFunctionList()).length : 0;
+      return {name: funk.getName(), parts: [], connections: [], ports:ports, self:funk, hiddenSubFunctions: hidden};
     }
 
     let subports : Port4Elk[] = [];
@@ -1036,11 +1080,13 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
    * which includes specific layouting hints.
    */
   public transform(part: Funktion4Elk){
+    const labelLines = this.getCachedList<string>(part.self.getStateLabelsList()).length + ((part.hiddenSubFunctions ?? 0) > 0 ? 1 : 0);
+    const topLabel = part.parts.length > 0 || labelLines > 0;
     return {
       id: part.name,
       labels: [{
         text: part.name, height: 8, width: part.name.length * 7, layoutOptions: {
-          ...(part.parts.length > 0 ? { 'elk.nodeLabels.placement': "[H_CENTER, V_TOP, INSIDE]" } : {})
+          ...(topLabel ? { 'elk.nodeLabels.placement': "[H_CENTER, V_TOP, INSIDE]" } : {})
         },
       }],
       ports: part.ports.map(p => ({
@@ -1061,13 +1107,14 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
       })),
       children: part.parts.map(p => this.transform(p)),
       width: 240,
-      height: Math.max(180, 60 + this.getCachedList<string>(part.self.getStateLabelsList()).length * 14),
+      height: Math.max(180, 60 + labelLines * 14),
       layoutOptions: {
         'org.eclipse.elk.portConstraints': 'FIXED_SIDE',
         "elk.alignment": "TOP",
-        ...(part.parts.length > 0 ? { 'elk.nodeLabels.placement': "[H_CENTER, V_TOP, INSIDE]" } : {})
+        ...(topLabel ? { 'elk.nodeLabels.placement': "[H_CENTER, V_TOP, INSIDE]" } : {})
       },
-      funktion4display: part.self
+      funktion4display: part.self,
+      hiddenSubFunctions: part.hiddenSubFunctions ?? 0
     }
   }
 
@@ -1096,12 +1143,12 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
     rect.setAttribute("height", `${node.height}`);
 
     if (isWrapper) {
-      rect.setAttribute("fill", "transparent");
-      rect.setAttribute("stroke", "transparent");
+      FunctionDisplay.paint(rect, "fill", "transparent");
+      FunctionDisplay.paint(rect, "stroke", "transparent");
       g.appendChild(rect);
     } else {
-      rect.setAttribute("fill", `${node.funktion4display.getBackgroundColor()}`);
-      rect.setAttribute("stroke", `${node.funktion4display.getBorderColor()}`);
+      FunctionDisplay.paint(rect, "fill", `${node.funktion4display.getBackgroundColor()}`);
+      FunctionDisplay.paint(rect, "stroke", `${node.funktion4display.getBorderColor()}`);
       // Pahl & Beitz (2007, Fig. 2.4): system boundary dash-dotted, auxiliary function dashed
       const borderDash = FunctionDisplay.borderDashArray(node.funktion4display.getBorderStyle());
       if (borderDash) {
@@ -1143,7 +1190,7 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
         img.setAttribute("y", `${(node.height - imgSize) / 2 + 15}`);
         img.setAttribute("width", `${imgSize}`);
         img.setAttribute("height", `${imgSize}`);
-        img.setAttribute("style", "pointer-events: none; opacity: 0.9;");
+        (img as SVGElement).style.cssText += "pointer-events: none; opacity: 0.9;";
         g.appendChild(img);
       }
 
@@ -1152,14 +1199,14 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
       if (!isWrapper && this.isShowBurgerMenu() !== false && actions.length > 0) {
         const burgerG = document.createElementNS(svgNS, "g");
         burgerG.setAttribute("class", "burger-menu-icon");
-        burgerG.setAttribute("style", "cursor: pointer;");
+        (burgerG as SVGElement).style.cssText += "cursor: pointer;";
 
         const hitArea = document.createElementNS(svgNS, "rect");
         hitArea.setAttribute("x", `${node.width - 25}`);
         hitArea.setAttribute("y", "5");
         hitArea.setAttribute("width", "20");
         hitArea.setAttribute("height", "20");
-        hitArea.setAttribute("fill", "transparent");
+        FunctionDisplay.paint(hitArea, "fill", "transparent");
         burgerG.appendChild(hitArea);
 
         for (let i = 0; i < 3; i++) {
@@ -1168,7 +1215,7 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
           line.setAttribute("y1", `${10 + i * 5}`);
           line.setAttribute("x2", `${node.width - 8}`);
           line.setAttribute("y2", `${10 + i * 5}`);
-          line.setAttribute("stroke", "#666");
+          FunctionDisplay.paint(line, "stroke", "#666");
           line.setAttribute("stroke-width", "2");
           line.setAttribute("stroke-linecap", "round");
           burgerG.appendChild(line);
@@ -1179,10 +1226,10 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
           this.showContextMenu(e as MouseEvent, node.funktion4display);
         });
         burgerG.addEventListener('mouseover', () => {
-          burgerG.querySelectorAll('line').forEach(l => l.setAttribute('stroke', '#000'));
+          burgerG.querySelectorAll('line').forEach(l => FunctionDisplay.paint(l, "stroke", '#000'));
         });
         burgerG.addEventListener('mouseout', () => {
-          burgerG.querySelectorAll('line').forEach(l => l.setAttribute('stroke', '#666'));
+          burgerG.querySelectorAll('line').forEach(l => FunctionDisplay.paint(l, "stroke", '#666'));
         });
 
         g.appendChild(burgerG);
@@ -1195,7 +1242,7 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
         text.setAttribute("y", `${label.y}`);
         text.setAttribute("font-size", "12");
         // Add white outline for better readability on images; disable pointer events so clicks reach the node rect
-        text.setAttribute("style", "paint-order: stroke; stroke: white; stroke-width: 3px; stroke-linecap: round; stroke-linejoin: round; font-weight: bold; pointer-events: none;");
+        (text as SVGElement).style.cssText += "paint-order: stroke; stroke: var(--color-surface, #fdfdfd); stroke-width: 3px; fill: var(--text-main, #333); stroke-linecap: round; stroke-linejoin: round; font-weight: bold; pointer-events: none;";
         text.textContent = label.text;
         g.appendChild(text);
       }
@@ -1207,28 +1254,7 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
       stateLabelsGroup.setAttribute("data-function-key", this.getFunctionKey(node.funktion4display));
       const stateTexts: SVGTextElement[] = [];
 
-      if (stateLabels.length > 0) {
-        const lineHeight = 14;
-        const nameLabelBottomY = (node.labels && node.labels.length > 0)
-          ? (node.labels[0].y ?? 0) + lineHeight + 2
-          : lineHeight + 4;
-        const startY = node.height - (stateLabels.length * lineHeight) - 6;
-        const safeStartY = Math.max(startY, nameLabelBottomY);
-        for (let i = 0; i < stateLabels.length; i++) {
-          const y = safeStartY + i * lineHeight;
-          if (y + lineHeight > node.height) break;
-          let stateText = document.createElementNS(svgNS, "text") as SVGTextElement;
-          stateText.setAttribute("x", "6");
-          stateText.setAttribute("y", `${y}`);
-          stateText.setAttribute("font-size", "10");
-          stateText.setAttribute("font-family", "Menlo, Monaco, Courier New, monospace");
-          this.styleStateLabel(stateText, stateLabels[i]);
-          stateText.setAttribute("style", "pointer-events: none;");
-          stateText.textContent = stateLabels[i];
-          stateLabelsGroup.appendChild(stateText);
-          stateTexts.push(stateText);
-        }
-      }
+      stateTexts.push(...this.drawStateLabels(stateLabelsGroup, node, stateLabels));
       this.functionStateLabelsMap.set(this.getFunctionKey(node.funktion4display), {
         group: stateLabelsGroup,
         node: node,
@@ -1252,8 +1278,8 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
         portRect.setAttribute("y", "0");
         portRect.setAttribute("width", `${port.width}`);
         portRect.setAttribute("height", `${port.height}`);
-        portRect.setAttribute("fill", `${port.port4display.getBackgroundColor()}`);
-        portRect.setAttribute("stroke", `${port.port4display.getBorderColor()}`);
+        FunctionDisplay.paint(portRect, "fill", `${port.port4display.getBackgroundColor()}`);
+        FunctionDisplay.paint(portRect, "stroke", `${port.port4display.getBorderColor()}`);
 
         portRect.addEventListener('click', () => this.portClicked(port.port4display));
         portRect.addEventListener('mouseover', () => this.portHovered(port.port4display));
@@ -1283,8 +1309,8 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
 
         // Arrow indicator inside port
         let path = document.createElementNS(svgNS, "path");
-        path.setAttribute("fill", "none");
-        path.setAttribute("stroke", `${port.port4display.getBorderColor()}`);
+        FunctionDisplay.paint(path, "fill", "none");
+        FunctionDisplay.paint(path, "stroke", `${port.port4display.getBorderColor()}`);
         path.setAttribute("stroke-miterlimit", "10");
         path.setAttribute("pointer-events", "none");
         path.setAttribute("d", "M 0 -5 L 5 0 L 0 5 M 5 0 L -5 0");
@@ -1301,7 +1327,7 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
           text.setAttribute("y", `${label.hasChildren ? label.y : 14}`);
           text.setAttribute("font-family", "Menlo, Monaco, Courier New, monospace");
           text.setAttribute("font-size", "12");
-          text.setAttribute("style", "cursor: pointer;");
+          (text as SVGElement).style.cssText += "cursor: pointer;";
           text.textContent = label.text;
           text.addEventListener('click', (e) => { e.stopPropagation(); this.portClicked(port.port4display); });
           text.addEventListener('mouseover', () => this.portHovered(port.port4display));
@@ -1334,13 +1360,13 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
         let polyline = document.createElementNS(svgNS, "polyline");
         polyline.setAttribute("id", edge.id);
         polyline.setAttribute("points", `${section.startPoint.x},${section.startPoint.y} ${(section.bendPoints ?? []).map(p => `${p.x},${p.y}`).join(" ")} ${section.endPoint.x},${section.endPoint.y}`);
-        polyline.setAttribute("stroke", `${edge.channel4Display.getLineColor()}`);
+        FunctionDisplay.paint(polyline, "stroke", `${edge.channel4Display.getLineColor()}`);
         polyline.setAttribute("stroke-width", `${baseWidth}`);
         polyline.setAttribute("data-base-width", `${baseWidth}`);
         if (lineStyle === "dashed") {
           polyline.setAttribute("stroke-dasharray", "6 4");
         }
-        polyline.setAttribute("fill", "none");
+        FunctionDisplay.paint(polyline, "fill", "none");
         this.channelSvgMap.get(channelId)?.elements.add(polyline);
 
         // Double line: a thin line in the canvas color on top of the thick one leaves two
@@ -1349,18 +1375,18 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
         if (lineStyle === "double") {
           innerPolyline = document.createElementNS(svgNS, "polyline");
           innerPolyline.setAttribute("points", polyline.getAttribute("points"));
-          innerPolyline.setAttribute("stroke", FunctionDisplay.canvasColor);
+          FunctionDisplay.paint(innerPolyline, "stroke", FunctionDisplay.canvasColor);
           innerPolyline.setAttribute("stroke-width", "1.6");
-          innerPolyline.setAttribute("fill", "none");
+          FunctionDisplay.paint(innerPolyline, "fill", "none");
           innerPolyline.setAttribute("pointer-events", "none");
         }
 
         // Transparent thick hit area for easier clicking
         let hiddenPolyline = document.createElementNS(svgNS, "polyline");
         hiddenPolyline.setAttribute("points", `${section.startPoint.x},${section.startPoint.y} ${(section.bendPoints ?? []).map(p => `${p.x},${p.y}`).join(" ")} ${section.endPoint.x},${section.endPoint.y}`);
-        hiddenPolyline.setAttribute("stroke", "transparent");
+        FunctionDisplay.paint(hiddenPolyline, "stroke", "transparent");
         hiddenPolyline.setAttribute("stroke-width", "15");
-        hiddenPolyline.setAttribute("fill", "none");
+        FunctionDisplay.paint(hiddenPolyline, "fill", "none");
 
         const markAll = () => {
           let mapEntry = this.channelSvgMap.get(channelId);
@@ -1392,9 +1418,9 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
         let path = document.createElementNS(svgNS, "path");
         path.setAttribute("d", "M 0 0 L -7 -3.5 L -5.25 0 L -7 3.5 Z");
         path.setAttribute("transform", `translate(${section.endPoint.x - 1},${section.endPoint.y})`);
-        path.setAttribute("fill", `${edge.channel4Display.getLineColor()}`);
-        path.setAttribute("stroke", `${edge.channel4Display.getLineColor()}`);
-        path.setAttribute("style", "cursor: pointer;");
+        FunctionDisplay.paint(path, "fill", `${edge.channel4Display.getLineColor()}`);
+        FunctionDisplay.paint(path, "stroke", `${edge.channel4Display.getLineColor()}`);
+        (path as SVGElement).style.cssText += "cursor: pointer;";
         path.addEventListener('click', (e) => { e.stopPropagation(); this.channelClicked(edge.channel4Display); });
         path.addEventListener('mouseover', () => { markAll(); this.channelHovered(edge.channel4Display); });
         path.addEventListener('mouseout', () => { unmarkAll(); this.channelMouseouted(edge.channel4Display); });
@@ -1432,10 +1458,10 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
           edgeLabelBg.setAttribute("y", `${midY - bgH / 2 + offsetY}`);
           edgeLabelBg.setAttribute("width", `${bgW}`);
           edgeLabelBg.setAttribute("height", `${bgH}`);
-          edgeLabelBg.setAttribute("fill", "white");
+          FunctionDisplay.paint(edgeLabelBg, "fill", FunctionDisplay.canvasColor);
           edgeLabelBg.setAttribute("opacity", "0.85");
           edgeLabelBg.setAttribute("rx", "2");
-          edgeLabelBg.setAttribute("style", "cursor: pointer;");
+          (edgeLabelBg as SVGElement).style.cssText += "cursor: pointer;";
           edgeLabelBg.addEventListener('click', (e) => { e.stopPropagation(); this.channelClicked(edge.channel4Display); });
           edgeLabelBg.addEventListener('mouseover', () => { markAll(); this.channelHovered(edge.channel4Display); });
           edgeLabelBg.addEventListener('mouseout', () => { unmarkAll(); this.channelMouseouted(edge.channel4Display); });
@@ -1446,8 +1472,8 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
           edgeLabelText.setAttribute("text-anchor", "middle");
           edgeLabelText.setAttribute("font-size", `${fontSize}`);
           edgeLabelText.setAttribute("font-family", "Menlo, Monaco, Courier New, monospace");
-          edgeLabelText.setAttribute("fill", `${edge.channel4Display.getLineColor()}`);
-          edgeLabelText.setAttribute("style", "cursor: pointer;");
+          FunctionDisplay.paint(edgeLabelText, "fill", FunctionDisplay.textColor);
+          (edgeLabelText as SVGElement).style.cssText += "cursor: pointer;";
           edgeLabelText.addEventListener('click', (e) => { e.stopPropagation(); this.channelClicked(edge.channel4Display); });
           edgeLabelText.addEventListener('mouseover', () => { markAll(); this.channelHovered(edge.channel4Display); });
           edgeLabelText.addEventListener('mouseout', () => { unmarkAll(); this.channelMouseouted(edge.channel4Display); });
@@ -1592,8 +1618,21 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
    */
   public static readonly HIGHLIGHTED_STATE_LABEL_PREFIX = '▶ ';
 
-  /** Background of the diagram canvas; also the gap color of "double" (material) lines. */
-  private static readonly canvasColor = '#fdfdfd';
+  /**
+   * Background of the diagram canvas; also the gap color of "double" (material) lines. Theme
+   * variables (with the former fixed colors as fallback) keep text and canvas legible in light and
+   * dark mode (WCAG 2.1, SC 1.4.3); a fixed light canvas in a dark theme was unreadable.
+   */
+  private static readonly canvasColor = 'var(--color-surface, #fdfdfd)';
+  private static readonly textColor = 'var(--text-main, #333)';
+
+  /**
+   * Sets fill or stroke as a CSS property instead of an SVG presentation attribute, so that colors
+   * may be CSS expressions such as var(...) or light-dark(...), which attributes do not accept.
+   */
+  private static paint(element: Element, property: string, value: string): void {
+    (element as SVGElement).style.setProperty(property, value);
+  }
 
   /**
    * SVG dash pattern for a border style of the Pahl & Beitz notation (2007, Fig. 2.4).
@@ -1608,18 +1647,61 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
     return null;
   }
 
+  /**
+   * Draws the state labels of a function box below its name. Labels that do not fit into the box
+   * are not dropped silently: the last line then reads "+k more", so the display never suggests
+   * that a function has fewer states than it has. Hidden sub-functions (see maxDepthFor) are
+   * announced in the last line of the box.
+   */
+  private drawStateLabels(group: Element, node: any, stateLabels: string[]): SVGTextElement[] {
+    const svgNS = "http://www.w3.org/2000/svg";
+    const texts: SVGTextElement[] = [];
+    const lineHeight = 14;
+    const height = node?.height ?? 180;
+    const hidden: number = node?.hiddenSubFunctions ?? 0;
+    const lines: string[] = [...(stateLabels ?? [])];
+    const nameLabelBottomY = (node && node.labels && node.labels.length > 0)
+      ? (node.labels[0].y ?? 0) + lineHeight + 4
+      : lineHeight + 4;
+    const available = Math.max(0, Math.floor((height - 6 - nameLabelBottomY) / lineHeight) - (hidden > 0 ? 1 : 0));
+    if (lines.length > available) {
+      const shown = Math.max(0, available - 1);
+      const rest = lines.length - shown;
+      lines.splice(shown, lines.length - shown, `+${rest} more state${rest === 1 ? '' : 's'}`);
+    }
+    if (hidden > 0) {
+      lines.push(`▸ ${hidden} sub-function${hidden === 1 ? '' : 's'} (zoom in to see)`);
+    }
+    // bottom-left area of the box: in-port labels sit top-left, out-port labels bottom-right
+    const firstY = Math.max(nameLabelBottomY + lineHeight - 4, height - 6 - (lines.length - 1) * lineHeight - 4);
+    for (let i = 0; i < lines.length; i++) {
+      const y = firstY + i * lineHeight;
+      const stateText = document.createElementNS(svgNS, "text") as SVGTextElement;
+      stateText.setAttribute("x", "6");
+      stateText.setAttribute("y", `${y}`);
+      stateText.setAttribute("font-size", "10");
+      stateText.setAttribute("font-family", "Menlo, Monaco, Courier New, monospace");
+      this.styleStateLabel(stateText, lines[i]);
+      (stateText as SVGElement).style.cssText += "pointer-events: none;";
+      stateText.textContent = lines[i];
+      group.appendChild(stateText);
+      texts.push(stateText);
+    }
+    return texts;
+  }
+
   private styleStateLabel(text: SVGTextElement, label: string) {
     const highlighted = label != null && label.startsWith(FunctionDisplay.HIGHLIGHTED_STATE_LABEL_PREFIX);
-    text.setAttribute("fill", highlighted ? "#e30066" : "#333");
+    FunctionDisplay.paint(text, "fill", highlighted ? "light-dark(#c4004f, #ff6fa8)" : FunctionDisplay.textColor);
     text.setAttribute("font-weight", highlighted ? "bold" : "normal");
   }
 
   private markElement(element: Element, markedColor: string) {
-    element.setAttribute('stroke', markedColor);
+    FunctionDisplay.paint(element, "stroke", markedColor);
     const baseWidth = Number(element.getAttribute('data-base-width') ?? '1');
     element.setAttribute('stroke-width', element.tagName.toLowerCase() === 'path' ? '2' : `${baseWidth + 3}`);
     if (element.tagName.toLowerCase() === 'path') {
-      element.setAttribute('fill', markedColor);
+      FunctionDisplay.paint(element, "fill", markedColor);
     }
   }
 
@@ -1627,10 +1709,10 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
    * Resets the visual marking of an element.
    */
   private unmarkElement(element: Element, unmarkedColor: string) {
-    element.setAttribute('stroke', unmarkedColor);
+    FunctionDisplay.paint(element, "stroke", unmarkedColor);
     element.setAttribute('stroke-width', element.getAttribute('data-base-width') ?? '1');
     if (element.tagName.toLowerCase() === 'path') {
-      element.setAttribute('fill', unmarkedColor);
+      FunctionDisplay.paint(element, "fill", unmarkedColor);
     }
   }
 }
