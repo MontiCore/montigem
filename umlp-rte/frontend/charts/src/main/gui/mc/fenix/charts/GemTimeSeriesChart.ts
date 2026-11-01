@@ -33,7 +33,7 @@ export class GemTimeSeriesChart extends GemTimeSeriesChartComponent implements O
   private lastUpdateTimestamp: number = 0;
   private lastRenderedFingerprint: string = '';
 
-  // min. Abstand zwischen zwei ApexCharts-Updates; im Test überschreibbar
+  // minimum interval between two ApexCharts updates, can be overridden in tests
   public static renderMinIntervalMs: number = 500;
   private static warnedPointCap: boolean = false;
   // Fallback-Cap pro Serie, wenn kein viewPort gesetzt ist
@@ -291,7 +291,7 @@ export class GemTimeSeriesChart extends GemTimeSeriesChartComponent implements O
     }
 
     // data is bound via a compute method, so Angular re-sets it on every
-    // change-detection cycle — many times per backend tick. Only touch the
+    // change-detection cycle - many times per backend tick. Only touch the
     // chart when the content actually changed.
     const fingerprint = newSeries.map(s => {
       const n = s.data.length;
@@ -335,10 +335,10 @@ export class GemTimeSeriesChart extends GemTimeSeriesChartComponent implements O
     return latestX;
   }
 
-  // Schneidet die Daten jeder Serie auf das viewPort-Fenster zu (plus 1
-  // Punkt Vorlauf, damit die Linie am linken Rand nicht abreißt). Ohne
-  // viewPort: großzügiges Punkte-Cap, damit ApexCharts nie die volle
-  // Historie rendern muss.
+  // Cuts the data of every series to the viewPort window (plus one leading
+  // point, so that the line does not break off at the left edge). Without a
+  // viewPort: a generous cap on the number of points, so that ApexCharts never
+  // has to render the full history.
   private sliceToViewPort(series: any[]): void {
     const win = this.parseViewPort(this.getViewPort());
     if (!win) {
