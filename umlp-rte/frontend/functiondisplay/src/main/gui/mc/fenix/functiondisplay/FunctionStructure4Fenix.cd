@@ -30,7 +30,7 @@ classdiagram FunctionStructure4Fenix {
       List<String> stateLabels;
       /**
         Line style of the border, following the function structure notation of Pahl & Beitz
-        ("Engineering Design", 3rd ed. 2007, Fig. 2.4): "solid" (main function), "dashed"
+        [PBFG07, Fig. 2.4]: "solid" (main function), "dashed"
         (auxiliary function) or "dashdot" (system boundary).
       */
       String borderStyle = "solid";
@@ -49,9 +49,8 @@ classdiagram FunctionStructure4Fenix {
       /** Optional label shown on the channel line (e.g. current SI-unit value). */
       String channelLabel = "";
       /**
-        Line style encoding the type of flow, following Pahl & Beitz ("Engineering Design",
-        3rd ed. 2007, Fig. 2.4): "solid" (flow of energy, thin line), "double" (flow of material,
-        hollow double line) or "dashed" (flow of signals).
+        Line style encoding the type of flow (DR4), following Pahl & Beitz [PBFG07, Fig. 2.4]:
+        "solid" (flow of energy, thin line), "double" (flow of material, hollow double line) or "dashed" (flow of signals).
       */
       String lineStyle = "solid";
     }

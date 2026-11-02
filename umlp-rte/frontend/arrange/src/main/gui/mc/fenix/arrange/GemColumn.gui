@@ -61,12 +61,10 @@ component GemColumn(
     are defined, `component` is shown first.
   */
   GUIViewElement component,
-  /** **Deprecated.** Ignored, use `hostStyle`. */
+  /** **Deprecated.** Ignored, use `hostClass`. */
   String style = "",
   /**
-    Inline CSS declarations applied to the host element, e.g.
-    "border: 2px dashed #CC79A7; opacity: 0.6". The layout parameters (width, height,
-    alignment, gaps, wrap) take precedence over the same properties given here.
+    Style classes for the host element, separated by spaces. The classes are defined in the stylesheet of the surrounding component. The class of a named instance is always set.
   */
-  String hostStyle = ""
+  String hostClass = ""
 )

@@ -945,7 +945,8 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
    * hid every function from the third level on. Now as many complete levels are drawn as fit into
    * MAX_BOXES boxes (at least one level): small structures are shown completely, large ones stay
    * readable, and cut-off boxes announce their hidden sub-functions. The argument is the wrapper
-   * node, whose single child is the displayed root.
+   * node, whose single child is the displayed root. Design rule DR11 of the thesis (box budget
+   * deeper levels by drill-down [Shn96] [ISA15, cl. 6.3]).
    */
   private maxDepthFor(wrapped: Function4Display): number {
     let level: Function4Display[] = [wrapped];
@@ -1149,7 +1150,7 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
     } else {
       FunctionDisplay.paint(rect, "fill", `${node.funktion4display.getBackgroundColor()}`);
       FunctionDisplay.paint(rect, "stroke", `${node.funktion4display.getBorderColor()}`);
-      // Pahl & Beitz (2007, Fig. 2.4): system boundary dash-dotted, auxiliary function dashed
+      // DR4, Pahl & Beitz [PBFG07, Fig. 2.4]: system boundary dash-dotted, auxiliary function dashed
       const borderDash = FunctionDisplay.borderDashArray(node.funktion4display.getBorderStyle());
       if (borderDash) {
         rect.setAttribute("stroke-dasharray", borderDash);
@@ -1352,8 +1353,8 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
         let edgeGroup = document.createElementNS(svgNS, "g");
         this.channelSvgMap.get(channelId)?.groups.add(edgeGroup);
 
-        // Visible line. The line style encodes the type of flow as in the function structure
-        // notation of Pahl & Beitz (2007, Fig. 2.4): energy = thin solid line, material = hollow
+        // Visible line (DR4). The line style encodes the type of flow as in the function structure
+        // notation of Pahl & Beitz [PBFG07, Fig. 2.4]: energy = thin solid line, material = hollow
         // double line, signals = dashed line. Color then only has to separate individual flows.
         const lineStyle = edge.channel4Display.getLineStyle() ?? "solid";
         const baseWidth = lineStyle === "double" ? 4 : 1;
@@ -1621,7 +1622,7 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
   /**
    * Background of the diagram canvas; also the gap color of "double" (material) lines. Theme
    * variables (with the former fixed colors as fallback) keep text and canvas legible in light and
-   * dark mode (WCAG 2.1, SC 1.4.3); a fixed light canvas in a dark theme was unreadable.
+   * dark mode [WCA18, SC 1.4.3, 1.4.11]; a fixed light canvas in a dark theme was unreadable.
    */
   private static readonly canvasColor = 'var(--color-surface, #fdfdfd)';
   private static readonly textColor = 'var(--text-main, #333)';
@@ -1635,7 +1636,7 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
   }
 
   /**
-   * SVG dash pattern for a border style of the Pahl & Beitz notation (2007, Fig. 2.4).
+   * SVG dash pattern for a border style of the Pahl & Beitz notation [PBFG07, Fig. 2.4].
    */
   private static borderDashArray(style: string): string {
     if (style === 'dashdot') {
