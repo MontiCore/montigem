@@ -54,6 +54,21 @@ public class UmlpAttrHelper {
     }
   }
 
+  /**
+   * java.time types the backend sends as ISO strings.
+   * The CdPyUtilsPrinter prints them as datetime.datetime/datetime.date.
+   */
+  public static boolean isDate(SymTypeExpression symTypeExpression) {
+    String name = symTypeExpression.printFullName();
+    return name.equals("java.time.LocalDateTime") || name.equals("java.time.LocalDate");
+  }
+
+  /** The runtime function turning the ISO string of the backend into the python value */
+  public static String pyDateParser(SymTypeExpression symTypeExpression) {
+    return symTypeExpression.printFullName().equals("java.time.LocalDate")
+        ? "montigem_runtime.gembase.to_date" : "montigem_runtime.gembase.to_datetime";
+  }
+
   public static AttrData getFromSymTypeExpr(SymTypeExpression symTypeExpression) {
     if (MCCollectionSymTypeRelations.isOptional(symTypeExpression)) {
       return createFromGeneric(Multiplicity.OPTIONAL, symTypeExpression, false);
@@ -62,7 +77,7 @@ public class UmlpAttrHelper {
     } else if (MCCollectionSymTypeRelations.isList(symTypeExpression)) {
       return createFromGeneric(Multiplicity.SET, symTypeExpression, true);
     } else if (symTypeExpression.isPrimitive() || SymTypeRelations.isCompatible(symTypeExpression,
-        getString())) {
+        getString()) || isDate(symTypeExpression)) {
       return new AttrData(RealType.BUILD_IN, Multiplicity.MANDATORY, false, symTypeExpression);
     } else if (symTypeExpression.getTypeInfo() instanceof CDTypeSymbol
         && ((CDTypeSymbol) symTypeExpression.getTypeInfo()).isIsEnum()) {
@@ -79,7 +94,7 @@ public class UmlpAttrHelper {
     var inner = MCCollectionSymTypeRelations.getCollectionElementType(
         symTypeExpression);
 
-    if (inner.isPrimitive() || SymTypeRelations.isCompatible(inner, getString())) {
+    if (inner.isPrimitive() || SymTypeRelations.isCompatible(inner, getString()) || isDate(inner)) {
       return new AttrData(RealType.BUILD_IN, multiplicity, ordered, inner);
     } else if (isGem(inner)) {
       return new AttrData(RealType.GEM, multiplicity, ordered, inner);

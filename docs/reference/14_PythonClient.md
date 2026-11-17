@@ -130,6 +130,14 @@ print(person.name)
 await person.setName("Petra")
 ```
 
+**Dates:**
+Attributes of type `java.time.LocalDateTime` and `java.time.LocalDate` (also inside an `Optional`) are generated as `datetime.datetime` and `datetime.date`.
+Use values without a time zone. Lists of dates are not supported.
+
+```python
+await person.setBirthday(datetime.date(2000, 1, 2))
+```
+
 **Following mandatory/optional associations:**
 
 ```python

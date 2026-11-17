@@ -12,6 +12,7 @@ In case your IDE is continuously re-indexing: Congrats on finding `IDEA-381693`:
 Feature Set:
   * [X] domain classes
   * [X] domain attributes
+    * [X] dates (`LocalDateTime`, `LocalDate`, also optional; not in lists)
   * [X] backends with a login (pass the session cookie to `connect`)
   * [ ] Type-System (WIP)
     * right now one has to always pass the GEM_ID

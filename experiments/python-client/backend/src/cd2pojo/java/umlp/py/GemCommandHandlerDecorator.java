@@ -97,10 +97,10 @@ public class GemCommandHandlerDecorator extends AbstractDecorator<AbstractDecora
                 "cd2python.commandconsumer.handleSetGem", node.getName());
             break;
           case BUILD_IN:
-            addCommand(
+            addSetBuiltIn(
                 domainName.toLowerCase() + ".commands." + clazzName + "_set" + StringTransformations.capitalize(
                     node.getName()),
-                "cd2python.commandconsumer.handleSet", node.getName());
+                node, info);
             break;
           case ENUM:
             addCommand(
@@ -181,7 +181,7 @@ public class GemCommandHandlerDecorator extends AbstractDecorator<AbstractDecora
             if (isBidirectional) {
               Log.error("0xTODO: Bidirectional assoc with built-in " + info.getSymTypeExpression().printFullName() + " not supported", node.get_SourcePositionStart());
             }
-            addCommand(cmdName, "cd2python.commandconsumer.handleSet", node.getName());
+            addSetBuiltIn(cmdName, node, info);
             break;
         }
         break;
@@ -189,6 +189,17 @@ public class GemCommandHandlerDecorator extends AbstractDecorator<AbstractDecora
         Log.warn("Unknown multiplicity: " + info.getMultiplicity(), node.get_SourcePositionStart());
     }
 
+  }
+
+  protected void addSetBuiltIn(String command, ASTCDAttribute node, UmlpAttrHelper.AttrData info) {
+    if (UmlpAttrHelper.isDate(info.getSymTypeExpression())) {
+      // dates arrive as ISO strings: handleSetEnum converts the value with the given callable
+      // shortcut: elements added to a list of dates stay strings, add a handleAdd with a type when needed
+      addCommand(command, "cd2python.commandconsumer.handleSetEnum", node.getName(),
+          UmlpAttrHelper.pyDateParser(info.getSymTypeExpression()));
+    } else {
+      addCommand(command, "cd2python.commandconsumer.handleSet", node.getName());
+    }
   }
 
   protected void addCommand(String command, String template, String attr) {

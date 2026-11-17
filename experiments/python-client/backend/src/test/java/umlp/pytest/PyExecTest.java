@@ -11,6 +11,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
 import java.io.IOException;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -130,6 +132,39 @@ public class PyExecTest extends AbstractPyTest {
     assertWait(() -> assertEquals("CAttr", handler.sendCommand("print(await my_a.directB.c.cAttr)").get()));
     assertWait(() -> assertEquals("None", handler.sendCommand("print(await my_a.directB.c.setCAttr('newCVal'))").get()));
     assertWait(() -> assertEquals("newCVal", handler.sendCommand("print(await my_a.directB.c.cAttr)").get()));
+  }
+
+  @Test
+  public void testDates() throws IOException, ExecutionException, InterruptedException {
+    assertEquals("", handler.sendCommand("import datetime\nimport MyDomain.DateTest").get());
+    // python -> java
+    long gemId = Long.parseLong(handler.sendCommand(
+        "my_d = await my_domain_manager.create(MyDomain.DateTest.DateTest(\n" +
+            " gemId=await my_domain_manager.get_free_gem_id(),\n" +
+            " dateTime=datetime.datetime(2026, 1, 2, 3, 4, 5), date=datetime.date(2026, 1, 2)))\n" +
+            "print(my_d.gemId)").get());
+    assertWait(() -> assertEquals(1, MyDomainManager.getDateTestList().size()));
+    var my_d = MyDomainManager.getDateTestSure(gemId);
+    assertEquals(LocalDateTime.of(2026, 1, 2, 3, 4, 5), my_d.getDateTime());
+    assertEquals(LocalDate.of(2026, 1, 2), my_d.getDate());
+    assertEquals(Optional.empty(), my_d.getDateTimeOpt());
+    assertEquals("", handler.sendCommand("await my_d.setDateTime(datetime.datetime(2027, 1, 2, 3, 4, 5))").get());
+    assertWait(() -> assertEquals(LocalDateTime.of(2027, 1, 2, 3, 4, 5), my_d.getDateTime()));
+    assertEquals("", handler.sendCommand("await my_d.setDateTimeOpt(datetime.datetime(2028, 1, 2, 3, 4, 5))").get());
+    assertWait(() -> assertEquals(Optional.of(LocalDateTime.of(2028, 1, 2, 3, 4, 5)), my_d.getDateTimeOpt()));
+
+    // java -> python
+    my_d.setDate(LocalDate.of(2029, 1, 2));
+    assertWait(() -> assertEquals("datetime.date(2029, 1, 2)", handler.sendCommand("print(repr(my_d.date))").get()));
+    my_d.setDateTimeOpt(Optional.of(LocalDateTime.of(2030, 1, 2, 3, 4, 5)));
+    assertWait(() -> assertEquals("datetime.datetime(2030, 1, 2, 3, 4, 5)", handler.sendCommand("print(repr(my_d.dateTimeOpt))").get()));
+
+    // a fresh load parses the dates as well
+    var other = MyDomainManager.dateTestBuilder()
+        .dateTime(LocalDateTime.of(2031, 1, 2, 3, 4, 5)).date(LocalDate.of(2031, 1, 2)).build().orElseThrow();
+    assertEquals("datetime.datetime(2031, 1, 2, 3, 4, 5) datetime.date(2031, 1, 2) None", handler.sendCommand(
+        "other_d = await my_domain_manager.get(MyDomain.DateTest.DateTest, " + other.getGemId() + ")\n" +
+            "print(repr(other_d.dateTime), repr(other_d.date), repr(other_d.dateTimeOpt))").get());
   }
 
   @Test

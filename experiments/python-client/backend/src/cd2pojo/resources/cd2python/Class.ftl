@@ -57,6 +57,7 @@ ${cdPrinter.printImportList(cd4c.getImportList(ast))}
 
 #from __future__ import annotations
 import typing
+import datetime
 import pydantic
 import montigem_runtime
 <#--from montigem_runtime.gembase  import GemBase-->

@@ -1,5 +1,5 @@
 // CD2Pojo only supports "classdiagram", not "umlp"
-// TODO: import java.time.LocalDateTime;
+import java.time.LocalDateTime;
 
 
 <<pygem>>
@@ -14,11 +14,16 @@ classdiagram MyDomain { //b
     double d = 42.42;
     // boolean bool = false; // TODO -> report error
     boolean myBool = true;
-    // TODO: LocalDateTime localDateTimeTest;
 
     // HW: executable: typing.Optional[typing.Any] = None
 
     MyEnum enumState = MyEnum.A;
+  }
+
+  class DateTest {
+    LocalDateTime dateTime;
+    java.time.LocalDate date;
+    java.util.Optional<LocalDateTime> dateTimeOpt;
   }
 
   class B {

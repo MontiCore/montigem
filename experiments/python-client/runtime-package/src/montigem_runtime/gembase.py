@@ -4,9 +4,23 @@ import inspect
 import typing
 from typing import Any
 from montigem_runtime.commandmanager import CommandManager, Command, uncap
-from pydantic import BaseModel, PrivateAttr
+from pydantic import BaseModel, PrivateAttr, TypeAdapter
 from collections.abc import Iterator, AsyncIterator
 import asyncio
+import datetime
+
+# The backend sends java.time.LocalDateTime/LocalDate as ISO strings.
+# The same pydantic parsing as for a `get` is used for single attribute updates.
+_DATETIME = TypeAdapter(typing.Optional[datetime.datetime])
+_DATE = TypeAdapter(typing.Optional[datetime.date])
+
+
+def to_datetime(value: Any) -> typing.Optional[datetime.datetime]:
+  return _DATETIME.validate_python(value)
+
+
+def to_date(value: Any) -> typing.Optional[datetime.date]:
+  return _DATE.validate_python(value)
 
 
 class NotificationScope(enum.Enum):

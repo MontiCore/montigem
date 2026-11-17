@@ -136,8 +136,8 @@ public class GemBaseDecorator extends AbstractDecorator<GemBaseDecorator.Data> i
                 Collections.singletonList(typeArgument)));
         data.attrDataMap.computeIfAbsent(originalNode, x -> new AttrData("str"));
         decNode.setInitial(CD4CodeMill.literalExpressionBuilder().setLiteral(CD4CodeMill.nullLiteralBuilder().build()).build());
-      } else if (inner.isPrimitive()) {
-        // Attribute is a primitive -> turn into typing.Optional[...]
+      } else if (inner.isPrimitive() || UmlpAttrHelper.isDate(inner)) {
+        // Attribute is a primitive or a date -> turn into typing.Optional[...]
         typeArgument = MCTypeFacade.getInstance().createBasicTypeArgumentOf(inner.print());
         decNode.setMCType(MCTypeFacade.getInstance()
             .createBasicGenericTypeOf(Arrays.asList("typing", "Optional"),
