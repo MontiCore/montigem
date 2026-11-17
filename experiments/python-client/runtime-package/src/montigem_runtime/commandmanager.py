@@ -36,7 +36,11 @@ class CommandManager:
     self.wait_for_command_map: {int: Future} = {}
     CommandManager.instance = self
 
-  async def connect(self, host="ws://localhost:8081/umlp/api/command"):
+  async def connect(self, host="ws://localhost:8081/umlp/api/command", **connect_kwargs):
+    """
+    :param connect_kwargs: passed on to websockets' connect, e.g. for a backend with login:
+      additional_headers={"Cookie": "JSESSIONID=..."}
+    """
     print("called connect" + host)
 
     async def receive_messages(websocket):
@@ -68,7 +72,7 @@ class CommandManager:
           print("---> send " + str(message), file=sys.stderr)
         await websocket.send(message)
 
-    async with connect(host) as websocket:
+    async with connect(host, **connect_kwargs) as websocket:
       message = await websocket.recv()
       self.participantId = int(message)
       print(f'Connected at participant %s' % self.participantId)

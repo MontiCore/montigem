@@ -87,6 +87,15 @@ classdiagram MyDomain { // known issue: umlp MyDomain does not work!
 }
 ```
 
+**Backends with a login:**
+`connect` passes all further arguments on to the `connect` of the websockets library.
+A session cookie is sent as a header. How to obtain the cookie depends on the login of the application.
+
+```python
+command_manager.connect(host="ws://localhost:8081/umlp/api/command",
+                        additional_headers={"Cookie": "JSESSIONID=..."})
+```
+
 **Fetching an object:**
 
 ```python
