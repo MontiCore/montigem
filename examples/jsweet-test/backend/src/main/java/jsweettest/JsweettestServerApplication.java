@@ -7,7 +7,10 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 import jakarta.annotation.PostConstruct;
 import java.io.IOException;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 
 @SpringBootApplication(
     scanBasePackages={"umlp.backendrte.service.websocket", "umlp.backendrte.service.rest", "jsweettest.service"}
@@ -32,6 +35,8 @@ public class JsweettestServerApplication extends JsweettestServerApplicationTOP 
 
     JsweettestManager.getGlobalState().setState(JsweettestManager.stateBuilder().name("State A").build().get());
     JsweettestManager.typesBuilder().timestamp(LocalDateTime.now()).build();
+    JsweettestManager.timeValuesBuilder().start(Instant.parse("2026-11-17T08:00:00.123456Z"))
+        .length(Duration.ofMinutes(90)).reminder(LocalTime.of(9, 15)).build();
   }
 
   public static void resetTestData() {
