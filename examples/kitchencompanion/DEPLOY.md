@@ -1,0 +1,204 @@
+# Deploying Kitchen Companion on a VM (IP only, no domain)
+
+This guide deploys the app to a Linux VM that has only an IP address and no domain name.
+Three containers run on the VM with Docker Compose:
+
+| Container  | What it does                                                        |
+|------------|---------------------------------------------------------------------|
+| `db`       | PostgreSQL that stores the data                                     |
+| `backend`  | the Spring Boot backend on port 8081 (reachable only inside Docker) |
+| `frontend` | Caddy: serves the Angular app on port 80 and forwards `/umlp/api` to the backend |
+
+You don't build anything yourself. On every push to `dev`, the CI pipeline builds both app images and
+pushes them to the RWTH GitLab container registry:
+
+- `registry.git.rwth-aachen.de/monticore/umlp/kitchencompanion_backend:latest`
+- `registry.git.rwth-aachen.de/monticore/umlp/kitchencompanion_frontend:latest`
+
+The VM pulls them from there. **These images contain the latest `dev`**, not your local changes or
+unmerged branches. To deploy those, see [Deploying a local build](#appendix-deploying-a-local-build).
+
+> **No HTTPS:** without a domain, Let's Encrypt can't issue a certificate, so the app runs over plain HTTP.
+> Logins and passwords cross the network unencrypted. That's acceptable only on a trusted internal network or VPN.
+
+Placeholders used below:
+
+- `<IP>`: the VM's IP address, e.g. `134.130.1.2`
+- `<user>`: your SSH user on the VM
+- `<GITLAB_DEPLOY_TOKENNAME>` / `<GITLAB_TOKEN>`: a GitLab deploy token for the registry (name and token value),
+  with at least the `read_registry` scope
+Everything the VM needs is in the folder [`deploy/`](deploy):
+
+| File | What it does |
+|---|---|
+| `docker-compose.yml` | defines the three containers; holds no secrets and needs no editing |
+| `setup.sh` | asks for the app's address and the admin password, generates the database password, writes them to `.env` |
+| `start.sh` | pulls the latest images and (re)starts the app |
+
+**Apart from copying the files (step 4), every command runs on the VM**, in an SSH session. Nothing runs in Docker Desktop on your own machine.
+
+---
+
+## 1. Connect to the VM
+
+From any terminal on your machine (PowerShell, VS Code terminal, ...):
+
+```bash
+ssh <user>@<IP>
+```
+
+## 2. Install Docker (once)
+
+These commands are for Ubuntu/Debian; for other distributions see https://docs.docker.com/engine/install/
+
+```bash
+curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker $USER
+exit          # log out and back in so the group change takes effect
+```
+
+Check that it worked:
+
+```bash
+ssh <user>@<IP>
+docker compose version
+```
+
+> This installs the current `docker compose` (with a space). The older standalone `docker-compose`
+> (with a hyphen) takes the same options. If one of them says "command not found", use the other.
+
+Open port **80/tcp** if the VM has a firewall:
+
+```bash
+sudo ufw allow 80/tcp     # only if ufw is active (check with: sudo ufw status)
+```
+
+Port 80 may also be blocked by a firewall outside the VM (e.g. the cloud provider or the university network).
+If you're unsure, ask whoever gave you the VM.
+
+## 3. Log in to the GitLab registry (once)
+
+```bash
+docker login -u gitlab+deploy-token-1592 registry.git.rwth-aachen.de
+```
+
+Paste `<GITLAB_TOKEN>` when it asks for the password. Docker saves the login in `~/.docker/config.json`
+on the VM, so you only do this once.
+
+> Don't pass the token as `-p <GITLAB_TOKEN>` on the command line, because it would end up in the shell history.
+
+## 4. Copy the deployment files to the VM (once)
+
+On **your machine**, from the repository root:
+
+```powershell
+ssh <user>@<IP> mkdir -p kitchencompanion
+scp examples/kitchencompanion/deploy/docker-compose.yml examples/kitchencompanion/deploy/setup.sh examples/kitchencompanion/deploy/start.sh <user>@<IP>:~/kitchencompanion/
+```
+
+## 5. Set up the address and passwords (once)
+
+On the VM:
+
+```bash
+bash ~/kitchencompanion/setup.sh
+```
+
+It asks for two things:
+
+- **Address:** the URL you'll type in the browser. Press Enter to accept the suggested `http://<IP>`.
+  It must match the browser's URL exactly, otherwise the backend rejects the connection.
+- **Admin password:** the password the admin logs in with, typed twice. The input stays hidden and doesn't end up in the shell history.
+
+It then generates a random database password and saves everything in `~/kitchencompanion/.env`,
+readable only by your user. Nobody needs to know the database password; only the backend uses it.
+
+To change the address or the admin password later, run `setup.sh` again and then `start.sh`.
+The database password is kept on purpose: Postgres only reads it when it creates the database.
+
+Optional: if the app should send emails, add the mail settings to the backend's `environment` in `docker-compose.yml`
+(`mailAbsender`, `mailPassword`, and the `mail.*` properties read in `backend/src/main/java/kitchencompanion/MailService.java`).
+
+## 6. Pull the images and start the app
+
+On the VM:
+
+```bash
+bash ~/kitchencompanion/start.sh
+```
+
+It runs these commands in `~/kitchencompanion`, using `docker-compose` if `docker compose` isn't installed:
+
+```bash
+docker pull registry.git.rwth-aachen.de/monticore/umlp/kitchencompanion_backend:latest
+docker pull registry.git.rwth-aachen.de/monticore/umlp/kitchencompanion_frontend:latest
+
+docker compose down
+docker compose create --force-recreate --no-build
+docker compose up --no-recreate --no-build --detach
+```
+
+The registry login (step 3) isn't in the script, so the token isn't stored in a file on the VM.
+
+Check that everything runs:
+
+```bash
+docker compose ps                  # all three should be "running" / "healthy"
+docker compose logs -f backend     # watch the startup, Ctrl+C to stop following
+```
+
+Open **http://\<IP\>** in your browser.
+
+## Updating to a new version
+
+Once the pipeline on `dev` has finished, connect to the VM and run `bash ~/kitchencompanion/start.sh` again.
+The data survives because it's stored in `~/kitchencompanion/db_data`, not in the containers.
+
+## Troubleshooting
+
+| Symptom | Likely cause |
+|---|---|
+| `docker pull` says `unauthorized` / `denied` | Not logged in (step 3), wrong token, or the token lacks `read_registry` |
+| `docker pull` says `manifest unknown` / `not found` | Typo in the image name, or the pipeline hasn't published the image yet |
+| Browser can't connect at all | Port 80 blocked (VM firewall or the network in front of it), or the `frontend` container isn't running (`docker compose ps`) |
+| `start.sh` says `.env not found`, or compose says `missing in .env` | `setup.sh` hasn't run yet (step 5) |
+| Page loads, but no data / spinner forever | Websocket rejected: the address in `.env` doesn't exactly match the browser URL. Run `setup.sh` again with the exact URL, then `start.sh` |
+| Backend can't connect to the database after `.env` was lost or recreated | The database still has the old password. Restore the old `.env`; otherwise only deleting `db_data` helps (**deletes all data**) |
+
+Show the logs of every container: `docker compose logs --tail=200`
+
+## Backup
+
+```bash
+cd ~/kitchencompanion
+docker compose exec db pg_dump -U admin umlpdb > backup_$(date +%F).sql
+```
+
+---
+
+## Appendix: deploying a local build
+
+Use this route only to deploy code that isn't on `dev` yet. It needs Docker Desktop on your own machine.
+
+On your machine, from the repository root:
+
+```powershell
+# -Djib.from.image switches to the public Docker Hub base image: the default base image in build.gradle
+# is in the private RWTH registry and needs a login (otherwise jib hangs with "The base image requires auth").
+gradle :examples:kitchencompanion:backend:jibDockerBuild -Djib.to.image=kitchencompanion/backend -Djib.from.image=eclipse-temurin:21-jre
+gradle :examples:kitchencompanion:frontend:buildImageLocal      # produces image "kitchencompanion/frontend"
+
+docker images | findstr kitchencompanion                        # check the image names
+docker save kitchencompanion/backend kitchencompanion/frontend -o kc-images.tar
+scp kc-images.tar <user>@<IP>:~/
+```
+
+On the VM:
+
+```bash
+docker load -i ~/kc-images.tar
+```
+
+Then change the two `image:` lines in `~/kitchencompanion/docker-compose.yml` to `kitchencompanion/backend` and
+`kitchencompanion/frontend`, and run the three compose commands from step 6 by hand in `~/kitchencompanion`
+(not `start.sh`, which would try to pull the registry images).
