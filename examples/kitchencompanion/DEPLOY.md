@@ -34,6 +34,9 @@ Everything the VM needs is in the folder [`deploy/`](deploy):
 | `docker-compose.yml` | defines the three containers; holds no secrets and needs no editing |
 | `setup.sh` | asks for the app's address and the admin password, generates the database password, writes them to `.env` |
 | `start.sh` | pulls the latest images and (re)starts the app |
+| `users.sql` | adds users (a template to fill in with the real users) |
+| `offers.sql` | adds offers (already contains the current kitchen products) |
+| `run-sql.sh` | runs one of these SQL files against the database, stopping the backend meanwhile |
 
 **Apart from copying the files (step 4), every command runs on the VM**, in an SSH session. Nothing runs in Docker Desktop on your own machine.
 
@@ -93,7 +96,7 @@ On **your machine**, from the repository root:
 
 ```powershell
 ssh <user>@<IP> mkdir -p kitchencompanion
-scp examples/kitchencompanion/deploy/docker-compose.yml examples/kitchencompanion/deploy/setup.sh examples/kitchencompanion/deploy/start.sh <user>@<IP>:~/kitchencompanion/
+scp examples/kitchencompanion/deploy/docker-compose.yml examples/kitchencompanion/deploy/setup.sh examples/kitchencompanion/deploy/start.sh examples/kitchencompanion/deploy/run-sql.sh examples/kitchencompanion/deploy/users.sql examples/kitchencompanion/deploy/offers.sql <user>@<IP>:~/kitchencompanion/
 ```
 
 ## 5. Set up the address and passwords (once)
@@ -143,16 +146,89 @@ The registry login (step 3) isn't in the script, so the token isn't stored in a 
 Check that everything runs:
 
 ```bash
+cd ~/kitchencompanion              # docker compose only works in the folder with docker-compose.yml
 docker compose ps                  # all three should be "running" / "healthy"
 docker compose logs -f backend     # watch the startup, Ctrl+C to stop following
 ```
 
 Open **http://\<IP\>** in your browser.
 
+## 7. Add the initial data (once)
+
+With `deploy=true` the app starts **empty**: no offers and no users. The app has no page to create offers,
+so they come from [`deploy/offers.sql`](deploy/offers.sql). Users come from [`deploy/users.sql`](deploy/users.sql),
+or can be created in the app (Admin > Create user).
+
+Both files are run with `run-sql.sh`. It stops the backend (which keeps the data in memory and wouldn't notice
+changes made in the database), runs the file in one transaction (on an error nothing is changed), and starts the
+backend again.
+
+First wait until the backend has started once (`cd ~/kitchencompanion && docker compose logs backend`);
+it creates the tables on its first start. The order of the two files doesn't matter.
+
+### Offers
+
+`offers.sql` already contains the current kitchen products
+(Kaffee, Wasser, Cola/ Zero, Mate, Erdnüsse, Müsli-/ Fruchtriegel, Instant Nudeln).
+
+1. Optional: adjust names, prices or the list in `nano ~/kitchencompanion/offers.sql`
+   (columns: unique name, price in euros, `true`/`false` in stock, `DRINK`/`SNACK`, image path).
+   A new image must be bundled with the frontend (`frontend/config/src/assets/images/`) or be a full `https://` URL.
+2. Run it:
+
+   ```bash
+   bash ~/kitchencompanion/run-sql.sh offers.sql
+   ```
+
+It rejects unknown product types, negative prices and names listed twice, and skips offers whose name already exists.
+It ends with a summary like `offers_added 7 | skipped_already_existing 0 | offers_total 7 | tallies_added 28`.
+To change an existing offer later (price, in stock), use the admin page in the app.
+
+### Users
+
+1. On the VM, open `nano ~/kitchencompanion/users.sql` and replace the example rows with the real users
+   (name, last name, unique nickname, starting balance, unique email, role `USER`/`VIP`/`HIWI`/`EXTRA`/`ADMIN`).
+   Keep real names and emails out of the repository.
+2. Run it:
+
+   ```bash
+   bash ~/kitchencompanion/run-sql.sh users.sql
+   ```
+
+It refuses to run while the example rows (emails `@example.com`) are still there, rejects unknown roles and
+nicknames or emails listed twice, and skips users whose nickname or email already exists. It ends with a summary
+like `users_added 12 | skipped_already_existing 0 | users_total 12 | tallies_added 168`.
+
+### Tallies
+
+Every user has, per in-stock offer, two tally rows (current and previous count). Both scripts create them:
+`users.sql` for the new users and all existing offers, `offers.sql` for the new offers and all existing users.
+Both files can be run again at any time; to add someone or something later, add a row and run the file again.
+
+> **Don't insert rows by hand with your own IDs.** MontiGem assigns IDs from a counter in the table
+> `__internal_key_value__` (`k = 'gemid'`). The scripts take their IDs from there and move the counter forward;
+> hand-picked IDs would sooner or later clash with IDs the backend assigns. If you write your own SQL, use
+> `users.sql` or `offers.sql` as the template and run it with `bash run-sql.sh yourfile.sql`, so the backend
+> is stopped while the data changes.
+
 ## Updating to a new version
 
 Once the pipeline on `dev` has finished, connect to the VM and run `bash ~/kitchencompanion/start.sh` again.
 The data survives because it's stored in `~/kitchencompanion/db_data`, not in the containers.
+
+> **Data model changes are not migrated.** The backend creates the database tables itself on its first start
+> (from the schema generated out of `models/KitchenCompanion.umlp`) and skips that step on every later start
+> (log: `Skipping initSchema since the database is already initialized`). There's no SQL script to run.
+> But if a new version changes the data model (a new attribute, class or association in `KitchenCompanion.umlp`),
+> the existing tables keep the old structure, and the new backend may fail with SQL errors.
+> Updates that only change code or the GUI are not affected.
+>
+> - **No real data yet:** reset the database. This **deletes all data**:
+>   ```bash
+>   cd ~/kitchencompanion && docker compose down && sudo rm -rf db_data && bash start.sh
+>   ```
+> - **Real data:** make a backup (see [Backup](#backup)), compare the old and new generated schema, and change
+>   the tables by hand with SQL (`ALTER TABLE ...`) before starting the new version.
 
 ## Troubleshooting
 
@@ -164,8 +240,9 @@ The data survives because it's stored in `~/kitchencompanion/db_data`, not in th
 | `start.sh` says `.env not found`, or compose says `missing in .env` | `setup.sh` hasn't run yet (step 5) |
 | Page loads, but no data / spinner forever | Websocket rejected: the address in `.env` doesn't exactly match the browser URL. Run `setup.sh` again with the exact URL, then `start.sh` |
 | Backend can't connect to the database after `.env` was lost or recreated | The database still has the old password. Restore the old `.env`; otherwise only deleting `db_data` helps (**deletes all data**) |
+| `docker compose` says `no configuration file provided: not found` | You're not in `~/kitchencompanion`. Run `cd ~/kitchencompanion` first |
 
-Show the logs of every container: `docker compose logs --tail=200`
+Show the logs of every container: `cd ~/kitchencompanion && docker compose logs --tail=200`
 
 ## Backup
 
