@@ -109,7 +109,7 @@ public class ClientCommandWebsocketCommunication extends TextWebSocketHandler im
     StandardWebSocketClient webSocketClient = new StandardWebSocketClient();
     try {
       this.session = WebSocketSessionManager.register(
-          webSocketClient.doHandshake(this, headers, URI.create(uri)).get());
+          webSocketClient.execute(this, headers, URI.create(uri)).get());
     }
     catch (InterruptedException e) {
       Log.warn(String.format("Could not establish a websocket connection to URI '%s'", uri));

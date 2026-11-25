@@ -230,16 +230,16 @@ public class BEDecorator extends AbstractDecorator {
       ShellAPIClassDecorator shellApiClassDecorator = new ShellAPIClassDecorator(glex, hwPath, supportedDesers);
       shellApiClassDecorator.transform(cdAST, decoratedAST);
       Log.debug("After decorator: ShellAPIClassDecorator", ShellAPIClassDecorator.class.getName());
+
+      ShellApplicationDecorator shellApplicationDecorator = new ShellApplicationDecorator(glex);
+      shellApplicationDecorator.transform(cdAST, decoratedAST);
+      Log.debug("After decorator: ShellApplicationDecorator", BEDecorator.class.getName());
     }
 
     if (spring) {
       ServerApplicationDecorator serverApplicationDecorator = new ServerApplicationDecorator(glex, neo4j_as_default_database);
       serverApplicationDecorator.transform(cdAST, decoratedAST);
       Log.debug("After decorator: ServerApplicationDecorator", BEDecorator.class.getName());
-
-      ShellApplicationDecorator shellApplicationDecorator = new ShellApplicationDecorator(glex);
-      shellApplicationDecorator.transform(cdAST, decoratedAST);
-      Log.debug("After decorator: ShellApplicationDecorator", BEDecorator.class.getName());
     }
 
     glex.replaceTemplate("cd2java.Imports", new TemplateHookPoint("umlp.Imports"));

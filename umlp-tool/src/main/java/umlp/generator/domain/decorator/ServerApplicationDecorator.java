@@ -38,8 +38,6 @@ public class ServerApplicationDecorator extends AbstractDecorator {
     // methods
     getCD4C().addMethod(serverApplicationClass, "umlp.serverapplication.main", name);
     glex.replaceTemplate("cd2java.Annotations", serverApplicationClass, new StringHookPoint("@SpringBootApplication(\n" +
-        "    // We have our own data management\n" +
-        "    exclude={DataSourceAutoConfiguration.class, HibernateJpaAutoConfiguration.class},\n" +
         "    scanBasePackages={\"umlp.frontend\",\"umlp.backendrte.service.websocket\", \"umlp.backendrte.service.rest\", \"" +origCD.getCDDefinition().getName().toLowerCase() +
         ".service\", \"service\"}\n" +
         ")\n@jsweet.lang.Erased\n"));
@@ -78,8 +76,6 @@ public class ServerApplicationDecorator extends AbstractDecorator {
     getCD4C().addImport(clazz, "org.h2.tools.Server");
     getCD4C().addImport(clazz, "org.springframework.boot.SpringApplication");
     getCD4C().addImport(clazz, "org.springframework.boot.autoconfigure.SpringBootApplication");
-    getCD4C().addImport(clazz, "org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration");
-    getCD4C().addImport(clazz, "org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration");
     getCD4C().addImport(clazz, "java.io.IOException");
     getCD4C().addImport(clazz, "java.net.URL");
     getCD4C().addImport(clazz, "java.sql.SQLException");
