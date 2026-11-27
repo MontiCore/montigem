@@ -8,6 +8,7 @@ import org.jsweet.transpiler.extension.PrinterAdapter;
 import org.jsweet.transpiler.model.CompilationUnitElement;
 import umlp.jsweet.extension.util.GUIAdapterUtils;
 
+import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.PackageElement;
 import javax.lang.model.element.TypeElement;
 import java.nio.file.Files;
@@ -36,8 +37,11 @@ public class RelativeImportAdapter extends PrinterAdapter {
     ModuleImportDescriptor res = super.getModuleImportDescriptor(compilationUnit, importedName, importedClass);
 
     // erased classes (e.g., backend-only helpers) and classes excluded from the sources
-    // (e.g., *ServerApplication) are not transpiled, thus there is nothing to import
+    // (e.g., *ServerApplication) are not transpiled, thus there is nothing to import.
+    // Neither are annotations: whether and from where they are imported (e.g., @angular/core
+    // via @AnnotationModule) is decided by the inner adapters
     if (qName != null && util().isSourceElement(importedClass)
+        && importedClass.getKind() != ElementKind.ANNOTATION_TYPE
         && !context.hasAnnotationType(importedClass, JSweetConfig.ANNOTATION_ERASED)) {
       Optional<String> tsPath = getRelativePath(
           compilationUnit.getPackage().getQualifiedName().toString(), qName);

@@ -1,0 +1,11 @@
+{
+  "adapters": [
+    "umlp.jsweet.extension.gui.GUIComponentObserverPatternAdapter",
+    "umlp.jsweet.extension.UMLPAdapter",
+    "domainAdapter.DomainImportAdapter"
+  ],
+  "domainName": "Domain",
+  "srcDirs": [
+    "src/test/resources/java"
+  ]
+}
