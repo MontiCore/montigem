@@ -335,10 +335,6 @@ public class ModuleFrontendPlugin extends ALazyPublishingPlugin implements Plugi
         TaskProvider<UMLPJava2TSTask> umlpJava2ts = subproject.getTasks().register(UMLP_JAVA2TS_TASK, UMLPJava2TSTask.class, task -> {
           task.setGroup(UMLP_GROUP_NAME);
 
-          if (!domainNames.isEmpty()) {
-            task.getDomain().set(domainNames);
-          }
-
           task.getJSweetAdapterDir().set(umlp2jsweetAdapterDir);
           if (srcUMLPJSweet.getAsFile().exists()) {
             task.getHandWrittenJSweetDir().set(srcUMLPJSweet);

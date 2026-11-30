@@ -1,7 +1,6 @@
 /* (c) https://github.com/MontiCore/monticore */
 package umlp.generator.gui;
 
-import de.monticore.generating.GeneratorEngine;
 import de.monticore.generating.GeneratorSetup;
 import de.monticore.generating.templateengine.reporting.Reporting;
 import de.monticore.io.FileReaderWriter;
@@ -13,7 +12,6 @@ import de.monticore.symboltable.serialization.json.JsonElement;
 import de.monticore.symboltable.serialization.json.JsonObject;
 import de.monticore.symboltable.serialization.json.JsonString;
 import de.monticore.symboltable.serialization.json.UserJsonString;
-import de.se_rwth.commons.Names;
 import de.se_rwth.commons.logging.Log;
 
 import java.io.File;
@@ -32,11 +30,9 @@ import java.util.function.Consumer;
 public class JSweetConfigGenerator {
 
   protected GeneratorSetup generatorSetup;
-  protected GeneratorEngine generatorEngine;
 
   public JSweetConfigGenerator(GeneratorSetup generatorSetup) {
     this.generatorSetup = generatorSetup;
-    this.generatorEngine = new GeneratorEngine(generatorSetup);
     generatorSetup.setTracing(false);
   }
 
@@ -48,44 +44,17 @@ public class JSweetConfigGenerator {
     }
   }
 
-  // forDomain differentiates between the config file generated for the Domain JSweet Task and the
-  //   GUI JSweet task
-  public void generate(String outputDir, String domainName, boolean forDomain, List<String> srcDirs) {
+  /**
+   * Generates the config for an application with a domain model. Its domain classes are imported
+   * as declared by the {@code @TSModule} of their package (see TSModuleGenerator).
+   *
+   * @param forDomain whether the config is for the domain JSweet task (or else for the GUI one)
+   */
+  public void generateWithDomain(String outputDir, boolean forDomain, List<String> srcDirs) {
     String defaultConfigPath = forDomain
         ? "umlp/jsweetconfig/JSweetConfigDomainJSON.json"
         : "umlp/jsweetconfig/JSweetConfigGUIJSON.json";
-
-    String adapterQName = "umlp.jsweet.extension.umlp." + domainName + "ImportAdapter";
-
-    createJsweetConfig(defaultConfigPath, outputDir, srcDirs,
-        jsweetconfig -> {
-          jsweetconfig.getAsJsonObject().putMember("domainName", new JsonString(domainName));
-          JsonElement adaptersElement = jsweetconfig.getAsJsonObject().getMember("adapters");
-          if (adaptersElement.isJsonArray()) {
-            JsonArray adapters = adaptersElement.getAsJsonArray();
-            adapters.add(new JsonString(adapterQName));
-          }
-        });
-
-    String adapterNoExt = "jsweet_extension" + File.separator + Names.getPathFromPackage(adapterQName);
-    File adapter = new File(adapterNoExt + ".java");
-    Optional<File> topAdapter = calcTOPFile(adapterNoExt);
-    if (topAdapter.isPresent()) {
-      generatorEngine.generateNoA(
-          "umlp.jsweetconfig.JSweetDomainImportAdapter",
-          topAdapter.get().toPath(),
-          Names.getSimpleName(adapterQName) + "TOP",
-          domainName
-      );
-    }
-    else {
-      generatorEngine.generateNoA(
-          "umlp.jsweetconfig.JSweetDomainImportAdapter",
-          adapter.toPath(),
-          Names.getSimpleName(adapterQName),
-          domainName
-      );
-    }
+    createJsweetConfig(defaultConfigPath, outputDir, srcDirs);
   }
 
   protected void createJsweetConfig(String defaultConfig, String outputDir, List<String> srcDirs) {
@@ -137,15 +106,6 @@ public class JSweetConfigGenerator {
     URLConnection connection = resource.openConnection();
     connection.setUseCaches(false);
     return connection.getInputStream();
-  }
-
-  protected Optional<File> calcTOPFile(String origName) {
-    File f = new File(origName + ".java");
-    Optional<Path> hwc = getHWC(generatorSetup.getHandcodedPath(), f.getPath());
-    if (hwc.isPresent()) {
-      return Optional.of(new File(origName + "TOP" + ".java"));
-    }
-    return Optional.empty();
   }
 
   protected String maybeTOP(JsonElement jsweetconfig) {

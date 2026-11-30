@@ -1,8 +1,5 @@
 {
   "adapters": [
-    "umlp.jsweet.extension.imports.RelativeImportAdapter",
-    "umlp.jsweet.extension.UMLPAdapter",
-    "domainAdapter.CommentModuleDomainImportAdapter"
-  ],
-  "domainName": "CommentModule"
+    "umlp.jsweet.extension.UMLPAdapter"
+  ]
 }

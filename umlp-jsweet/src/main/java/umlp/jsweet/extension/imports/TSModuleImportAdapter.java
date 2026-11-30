@@ -1,6 +1,7 @@
 /* (c) https://github.com/MontiCore/monticore */
 package umlp.jsweet.extension.imports;
 
+import org.jsweet.JSweetConfig;
 import org.jsweet.transpiler.ModuleImportDescriptor;
 import org.jsweet.transpiler.extension.PrinterAdapter;
 import org.jsweet.transpiler.model.CompilationUnitElement;
@@ -8,28 +9,35 @@ import org.jsweet.transpiler.model.ImportElement;
 import umlp.jsweet.extension.common.AbstractAdapter;
 
 import javax.lang.model.element.Element;
+import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.PackageElement;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.type.TypeMirror;
 import java.util.Optional;
 
 import static umlp.jsweet.extension.util.GUIAdapterUtils.AMODULE_ANNOTATION;
-import static umlp.jsweet.extension.util.GUIAdapterUtils.TS_MODULE_ANNOTATION;
 
 /**
- * Imports types from the TypeScript module they are declared to belong to.
- * <p>
- * The module is declared with {@code @TSModule}, either on the type or on one of its enclosing
- * packages (in a {@code package-info.java}), e.g., {@code @TSModule("@umlp/basic")} on
- * {@code mc.fenix.basic}. Annotation types use {@code @AnnotationModule} instead.
+ * Decides from where types are imported. The module of a type is declared by {@code @TSModule},
+ * either on the type or on one of its enclosing packages (in a {@code package-info.java}), e.g.,
+ * {@code @TSModule("@umlp/basic")} on {@code mc.fenix.basic}. In this order:
+ * <ol>
+ *   <li>Annotation types are imported from their {@code @AnnotationModule}.</li>
+ *   <li>Types imported from within their own module, which declares
+ *   {@code internal = ROOT_RELATIVE}, are imported root-relatively.</li>
+ *   <li>Types whose file belongs to the current build (see {@link RelativePaths}) are imported
+ *   file-relatively, also from outside their module: a library never imports from its own npm
+ *   package, even in classes outside its annotated packages.</li>
+ *   <li>Other types with a {@code @TSModule} are imported from the module, or root-relatively if
+ *   the module has no name.</li>
+ *   <li>Otherwise, the other adapters (and JSweet) decide.</li>
+ * </ol>
  */
 public class TSModuleImportAdapter extends AbstractAdapter {
 
-  /**
-   * A TypeScript module and the Java package whose types (including subpackages) belong to it.
-   */
-  protected record TSModuleRef(String module, String javaScope) {
-  }
+  protected final TSModules tsModules = new TSModules(this);
+
+  protected final RelativePaths relativePaths = new RelativePaths(this);
 
   public TSModuleImportAdapter(PrinterAdapter parentAdapter) {
     super(parentAdapter);
@@ -51,7 +59,8 @@ public class TSModuleImportAdapter extends AbstractAdapter {
   @Override
   public String needsImport(ImportElement importElement, String qualifiedName) {
     TypeElement importedType = importElement.getImportedType();
-    if (importedType != null && findExternalTSModule(importedType).isPresent()) {
+    if (importedType != null && tsModules.find(importedType)
+        .filter(ref -> !tsModules.isInternal(ref) || ref.internalRootRelative()).isPresent()) {
       return getRootRelativeName(importedType);
     }
     return super.needsImport(importElement, qualifiedName);
@@ -61,61 +70,75 @@ public class TSModuleImportAdapter extends AbstractAdapter {
   public ModuleImportDescriptor getModuleImportDescriptor(
       CompilationUnitElement currentCompilationUnit, String importedName,
       TypeElement importedClass) {
+    // 1., 2., 4. and 5.
+    ModuleImportDescriptor declared =
+        getDeclaredModuleImportDescriptor(currentCompilationUnit, importedName, importedClass);
+    // 3. (overrides 4. and 5.)
+    if (belongsToThisBuild(importedClass) && !tsModules.isInternalRootRelative(importedClass)) {
+      Optional<String> path = relativePaths.find(
+          currentCompilationUnit.getPackage().getQualifiedName().toString(),
+          importedClass.getQualifiedName().toString());
+      if (path.isPresent()) {
+        return new ModuleImportDescriptor(false,
+            (PackageElement) importedClass.getEnclosingElement(), importedName,
+            path.get(), importedClass);
+      }
+    }
+    return declared;
+  }
+
+  /**
+   * The import as declared by {@code @AnnotationModule} or {@code @TSModule}, else as decided by
+   * the other adapters.
+   */
+  protected ModuleImportDescriptor getDeclaredModuleImportDescriptor(
+      CompilationUnitElement currentCompilationUnit, String importedName,
+      TypeElement importedClass) {
     if (getContext().hasAnnotationType(importedClass, AMODULE_ANNOTATION)) {
       // Similar to @Module, just for annotations
       return new ModuleImportDescriptor(false,
           (PackageElement) importedClass.getEnclosingElement(), importedName,
           getContext().getAnnotationValue(importedClass, AMODULE_ANNOTATION, String.class, "##missing##"), importedClass);
     }
-    Optional<TSModuleRef> tsModule = findExternalTSModule(importedClass);
+    Optional<TSModules.Ref> tsModule = tsModules.find(importedClass);
     if (tsModule.isPresent()) {
-      return new ModuleImportDescriptor(false,
-          (PackageElement) importedClass.getEnclosingElement(), importedName,
-          tsModule.get().module(), importedClass);
+      TSModules.Ref ref = tsModule.get();
+      boolean internal = tsModules.isInternal(ref);
+      if (!internal && !ref.module().isEmpty()) {
+        return new ModuleImportDescriptor(false,
+            (PackageElement) importedClass.getEnclosingElement(), importedName,
+            ref.module(), importedClass);
+      }
+      if (!internal || ref.internalRootRelative()) {
+        // root-relative paths point to the transpiled type itself; types that are not
+        // transpiled (e.g., erased ones) are not imported, as decided by the other adapters
+        if (super.getModuleImportDescriptor(currentCompilationUnit, importedName, importedClass) == null) {
+          return null;
+        }
+        return new ModuleImportDescriptor(false,
+            (PackageElement) importedClass.getEnclosingElement(), importedName,
+            ref.getRootRelativePath(importedClass), importedClass);
+      }
     }
     return super.getModuleImportDescriptor(currentCompilationUnit, importedName, importedClass);
   }
 
   /**
-   * The TypeScript module the given type is imported from, unless the type belongs to the same
-   * module as the compilation unit currently printed (then it is imported like any local type).
+   * Whether the type is transpiled with the current sources. Erased classes (e.g., backend-only
+   * helpers) and classes excluded from the sources (e.g., *ServerApplication) are not transpiled,
+   * thus there is nothing to import. Neither are annotations (see {@code @AnnotationModule}).
    */
-  protected Optional<TSModuleRef> findExternalTSModule(TypeElement type) {
-    String importerPackage = getCompilationUnit().getPackage().getQualifiedName().toString();
-    return findTSModule(type).filter(ref -> !isInScope(importerPackage, ref.javaScope()));
+  protected boolean belongsToThisBuild(TypeElement type) {
+    return util().isSourceElement(type)
+        && type.getKind() != ElementKind.ANNOTATION_TYPE
+        && !getContext().hasAnnotationType(type, JSweetConfig.ANNOTATION_ERASED);
   }
 
   /**
-   * The {@code @TSModule} of the type itself, or else of its nearest enclosing package.
-   * The scope of a module declared on a type is the type's package.
+   * The {@code @TSModule} of the given type, unless the type belongs to the same module as the
+   * compilation unit currently printed.
    */
-  protected Optional<TSModuleRef> findTSModule(TypeElement type) {
-    PackageElement typePackage = util().getParentElement(type, PackageElement.class);
-    Optional<String> typeModule = getTSModule(type);
-    if (typeModule.isPresent() && typePackage != null) {
-      return Optional.of(new TSModuleRef(typeModule.get(), typePackage.getQualifiedName().toString()));
-    }
-    for (PackageElement pkg = typePackage; pkg != null; pkg = util().getParentPackage(pkg)) {
-      Optional<String> packageModule = getTSModule(pkg);
-      if (packageModule.isPresent()) {
-        return Optional.of(new TSModuleRef(packageModule.get(), pkg.getQualifiedName().toString()));
-      }
-    }
-    return Optional.empty();
-  }
-
-  protected Optional<String> getTSModule(Element element) {
-    if (!getContext().hasAnnotationType(element, TS_MODULE_ANNOTATION)) {
-      return Optional.empty();
-    }
-    return Optional.ofNullable(
-        getContext().getAnnotationValue(element, TS_MODULE_ANNOTATION, String.class, null));
-  }
-
-  /**
-   * @return whether the package {@code pkg} is {@code scope} or nested in it
-   */
-  protected static boolean isInScope(String pkg, String scope) {
-    return pkg.equals(scope) || pkg.startsWith(scope + ".");
+  protected Optional<TSModules.Ref> findExternalTSModule(TypeElement type) {
+    return tsModules.find(type).filter(ref -> !tsModules.isInternal(ref));
   }
 }

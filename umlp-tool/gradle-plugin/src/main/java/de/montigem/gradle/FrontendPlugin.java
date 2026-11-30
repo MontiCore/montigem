@@ -246,8 +246,6 @@ public abstract class FrontendPlugin implements Plugin<Project> {
       task.setGroup(UMLP_GROUP_NAME);
       task.dependsOn(mergeUMLP);
 
-      task.getDomain().set(Collections.emptyList());
-      task.getDomain().add(umlpName);
       task.getJSweetAdapterDir().set(umlp2jsweetAdapterDir);
       if (srcUMLPJSweet.getAsFile().exists()) {
         task.getHandWrittenJSweetDir().set(srcUMLPJSweet);

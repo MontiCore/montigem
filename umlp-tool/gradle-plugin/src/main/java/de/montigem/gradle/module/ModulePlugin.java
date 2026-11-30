@@ -1,6 +1,8 @@
 package de.montigem.gradle.module;
 
+import de.montigem.gradle.BackendPlugin;
 import de.montigem.gradle.MGBasePlugin;
+import de.montigem.gradle.specific.UMLP2JavaTask;
 import de.montigem.gradle.specific.UMLP2SymTask;
 import de.se_rwth.commons.logging.Log;
 import org.gradle.api.Plugin;
@@ -67,6 +69,10 @@ public class ModulePlugin extends ALazyPublishingPlugin implements Plugin<Projec
     Project backend = project.findProject(project.getPath() + ":backend");
     if (backend != null) {
       project.getDependencies().add("api", backend);
+      // in modules, the domain classes import each other file-relatively in the TypeScript code,
+      // as the module's npm library is built from them (applications: root-relatively, see BackendPlugin)
+      backend.getTasks().withType(UMLP2JavaTask.class).configureEach(task ->
+          task.getTSModuleInternal().set(BackendPlugin.TS_MODULE_FILE_RELATIVE));
     }
 
     var javaComponent = (AdhocComponentWithVariants) project.getComponents().getByName("java");

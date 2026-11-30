@@ -1,6 +1,0 @@
-{
-  "adapters": [
-    "umlp.jsweet.extension.UMLPAdapter",
-    "umlp.jsweet.extension.umlp.ChatModuleImportAdapter"
-  ]
-}

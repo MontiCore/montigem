@@ -20,8 +20,8 @@ import umlp.jsweet.extension.gui.AnnotationToDecoratorAdapter;
 import umlp.jsweet.extension.imports.PrintImportsAtBottomAdapter;
 import umlp.jsweet.extension.imports.TSModuleImportAdapter;
 import umlp.jsweet.extension.gui.GUIUtilAdapter;
+import umlp.jsweet.extension.gui.ManagerImportAdapter;
 import umlp.jsweet.extension.gui.TSTypesAdapter;
-import umlp.jsweet.extension.imports.RelativeImportAdapter;
 import umlp.jsweet.extension.umlp.BackendOnlyAdapter;
 import umlp.jsweet.extension.util.UMLPAdapterUtils;
 
@@ -31,9 +31,9 @@ import umlp.jsweet.extension.util.UMLPAdapterUtils;
 public class UMLPAdapter extends PrinterAdapter {
   public UMLPAdapter(PrinterAdapter parentAdapter) {
     super(
-        // outside of RelativeImportAdapter, so it sees the relative paths and leaves them alone
+        // outside of TSModuleImportAdapter, so it sees the relative paths and leaves them alone
         new PrintImportsAtBottomAdapter(
-        new RelativeImportAdapter(
+        new ManagerImportAdapter(
         new TSModuleImportAdapter(
         new OptionalAdapter(
         new FutureAdapter(

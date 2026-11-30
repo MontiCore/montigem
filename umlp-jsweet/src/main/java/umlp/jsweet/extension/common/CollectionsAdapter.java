@@ -107,6 +107,10 @@ public class CollectionsAdapter extends AbstractAdapter {
       if (type instanceof DeclaredType
           && "java.util.Map.Entry".equals(this.types().erasure(type).toString())) {
         List<? extends TypeMirror> typeArgs = ((DeclaredType) type).getTypeArguments();
+        if (typeArgs.isEmpty()) {
+          // raw Map.Entry: without this, JSweet prints Map.Entry<any, any> (TS2702)
+          return "[any, any]";
+        }
         if (typeArgs.size() == 2) {
           return "[" + getMappedTypeArgument(typeArgs.get(0)) + ", "
               + getMappedTypeArgument(typeArgs.get(1)) + "]";

@@ -1,7 +1,0 @@
-{
-  "adapters": [
-    "umlp.jsweet.extension.gui.GUIComponentObserverPatternAdapter",
-    "umlp.jsweet.extension.UMLPAdapter",
-    "umlp.jsweet.extension.umlp.ChatModuleImportAdapter"
-  ]
-}

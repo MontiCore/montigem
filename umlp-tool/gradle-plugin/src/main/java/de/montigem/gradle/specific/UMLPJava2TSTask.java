@@ -53,7 +53,7 @@ public abstract class UMLPJava2TSTask extends DefaultTask {
   @IgnoreEmptyDirectories
   public abstract ConfigurableFileCollection getInput();
 
-  // JSweet's RelativeImportAdapter only checks that these files exist, so their content is no input
+  // JSweet's import adapters (RelativePaths) only check that these files exist, so their content is no input
   @Internal
   public abstract ConfigurableFileCollection getInput4RelativePathCalculation();
 
@@ -110,9 +110,6 @@ public abstract class UMLPJava2TSTask extends DefaultTask {
   @Classpath
   public abstract ConfigurableFileCollection getJSweetRuntimeClassPath();
 
-  @Input
-  public abstract ListProperty<String> getDomain();
-
   @OutputDirectory
   public abstract DirectoryProperty getJSweetAdapterDir();
 
@@ -140,7 +137,6 @@ public abstract class UMLPJava2TSTask extends DefaultTask {
     FileCollection filteredSrcDirs = srcDirs.minus(getExcludeTranspileFiles());
 
     workQueue.submit(UMLP2JSweetAdapterAction.class, params -> {
-      params.getDomain().set(getDomain());
       params.getJSweetAdapterDir().set(getJSweetAdapterDir());
       params.getHandWrittenJSweetDir().set(getHandWrittenJSweetDir());
       params.getSrcDirs().from(filteredSrcDirs);

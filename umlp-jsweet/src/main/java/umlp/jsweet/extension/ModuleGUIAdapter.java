@@ -18,9 +18,9 @@ import umlp.jsweet.extension.gui.AnnotationToDecoratorAdapter;
 import umlp.jsweet.extension.gui.GUIComponentObserverPatternAdapter;
 import umlp.jsweet.extension.imports.TSModuleImportAdapter;
 import umlp.jsweet.extension.gui.GUIUtilAdapter;
+import umlp.jsweet.extension.gui.ManagerImportAdapter;
 import umlp.jsweet.extension.gui.TSTypesAdapter;
 import umlp.jsweet.extension.module.JavaCollectionToJSArrayAdapter;
-import umlp.jsweet.extension.imports.RelativeImportAdapter;
 import umlp.jsweet.extension.umlp.BackendOnlyAdapter;
 
 import javax.lang.model.element.Element;
@@ -37,7 +37,7 @@ public class ModuleGUIAdapter extends PrinterAdapter {
         new JavaStreamAdapter(
         new OptionalAdapter(
         new FutureAdapter(
-        new RelativeImportAdapter( // Difference
+        new ManagerImportAdapter( // Difference
         new JavaTimeAdapter(
         new BasicsAdapter(
         new JavaCollectionToJSArrayAdapter(

@@ -54,11 +54,10 @@ public class QNameCastTest {
     idx = 0;
     // should contain import string with this path
     /*
-     Normally translated to @montigem/comment, but since Domain name is
-     CommentModule and no srcDirs are specified in jsweetconfig (used for
-     relative path resolution), the path from root is taken.
+     Imported1 lies in the same package as the Importer and the test sources declare no
+     @TSModule for commentmodule, thus it is imported file-relatively.
      */
-    find = "commentmodule/Imported1";
+    find = "import { Imported1 } from './Imported1';";
 
     while ((idx = transpiledContent.indexOf(find, idx)) != -1) {
       occurrences++;
@@ -68,7 +67,7 @@ public class QNameCastTest {
 
     occurrences = 0;
     idx = 0;
-    find = "commentmodule/Imported2";
+    find = "import { Imported2 } from './Imported2';";
 
     while ((idx = transpiledContent.indexOf(find, idx)) != -1) {
       occurrences++;
