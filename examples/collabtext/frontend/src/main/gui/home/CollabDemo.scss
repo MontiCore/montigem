@@ -12,7 +12,7 @@
 
   .toolbar {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
     flex: 0 0 auto;
     align-items: center;
     justify-content: space-between;
@@ -31,12 +31,13 @@
   }
 
   .brands,
-  .share {
+  .dialogActions {
     flex: 0 0 auto;
   }
 
   .actions {
     flex: 0 0 auto;
+    max-width: 100%;
     margin-left: auto;
   }
 

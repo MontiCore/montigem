@@ -1,5 +1,6 @@
 /* (c) https://github.com/MontiCore/monticore */
 
+import com.github.gradle.node.npm.task.NpxTask
 import de.montigem.gradle.specific.CreateSymlinkTask
 import de.montigem.gradle.specific.GUI2JavaTask
 
@@ -16,6 +17,11 @@ dependencies {
 
 tasks.named("gui2java", GUI2JavaTask) {
   symbolPath.from(configurations.montigemModuleUMLPSymbols)
+}
+
+def demoHost = providers.environmentVariable("COLLABTEXT_HOST").orElse("localhost")
+tasks.named("runApp", NpxTask) {
+  args.set(demoHost.map { host -> ["serve", "--host", host] })
 }
 
 // Compile the example with the current library sources without publishing it first.
