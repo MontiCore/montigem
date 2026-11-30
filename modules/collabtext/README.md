@@ -22,6 +22,16 @@ the component with a shared text and one cursor per browser connection.
 The dependencies are those of the [chat module](../chat/README.md#usage), with
 `umlp.modules:collabtext` and `@montigem/collabtext`.
 Import `CollabTextModule.*` in the domain model of the application.
+Register the cursor cleanup listener in the backend after module initialization and before
+accepting commands.
+
+```java
+import collabtextmodule.CollabTextParticipantLifecycle;
+import umlp.backendrte.command.CommandManager;
+
+CommandManager.getInstance().addParticipantLifecycleListener(new CollabTextParticipantLifecycle());
+```
+
 Create a text in the backend and pass it to the component:
 
 ```java

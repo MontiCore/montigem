@@ -9,10 +9,13 @@ import mc.fenix.basic.GemText;
 page CollabDemo(List<CollabText> texts, String userName = "") {
   pageContent@GemColumn(width = "100%", height = "100%", rowGap = "8px", components = [
     toolbar@GemRow(width = "100%", hAlign = "space-between", vAlign = "center", wrap = "wrap", colGap = "12px", rowGap = "8px", components = [
-      explanation@GemText(value = "Everyone who has this page open edits the same text."),
+      explanation@GemText(value = "Write together and see each other's edits as they happen."),
       currentUser@GemText(value = userName),
-      actions@GemRow(hAlign = "right", vAlign = "center", colGap = "12px", components = [
-        share@ShareDialog(),
+      actions@GemRow(hAlign = "right", vAlign = "center", wrap = "wrap", colGap = "12px", rowGap = "4px", components = [
+        dialogActions@GemRow(vAlign = "center", colGap = "8px", components = [
+          syncDetails@SyncDetails(),
+          share@ShareDialog()
+        ]),
         brands@BrandLinks()
       ])
     ]),

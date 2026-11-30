@@ -2,11 +2,15 @@
 package collabtextmodule;
 
 import collabtextmodule.commands.CollabTextChunk_setContent;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import umlp.backendrte.command.Command;
 import umlp.backendrte.command.CommandManager;
 import umlp.backendrte.command.CommandObjectMapper;
+import umlp.backendrte.command.Participant;
+import umlp.backendrte.command.ParticipantLifecycleListener;
+import umlp.backendrte.command.ServerCommandCommunication;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -14,16 +18,27 @@ import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CollabTextTest {
   CollabText text;
+  private final CollabTextParticipantLifecycle lifecycle = new CollabTextParticipantLifecycle();
+  private CommandManager commandManager;
 
   @BeforeEach
   void init() {
     CollabTextModuleMock.init();
+    commandManager = CommandManager.getInstance();
+    commandManager.addParticipantLifecycleListener(lifecycle);
     text = CollabTextModuleManager.collabTextBuilder().build().get();
     text.setContent("hello");
+  }
+
+  @AfterEach
+  void removeLifecycleListener() {
+    commandManager.removeParticipantLifecycleListener(lifecycle);
   }
 
   @Test
@@ -35,6 +50,65 @@ class CollabTextTest {
     assertTrue(CommandManager.executeCommand(received).isSuccessful());
     assertEquals(content, text.getContent());
     assertEquals(content.length(), text.getLength());
+  }
+
+  @Test
+  void registrationNotifiesListenersAfterAssigningAndStoringTheParticipant() {
+    Participant participant = new Participant(new ServerCommandCommunication() {});
+    List<Long> registrations = new ArrayList<>();
+    ParticipantLifecycleListener listener = new ParticipantLifecycleListener() {
+      @Override
+      public void participantRegistered(long participantId) {
+        assertEquals(participantId, participant.getParticipantId());
+        assertSame(participant, commandManager.getParticipant(participantId));
+        registrations.add(participantId);
+      }
+    };
+    commandManager.addParticipantLifecycleListener(listener);
+    try {
+      long participantId = CommandManager.register(participant);
+      try {
+        assertEquals(List.of(participantId), registrations);
+      } finally {
+        CommandManager.deregister(participantId);
+      }
+    } finally {
+      commandManager.removeParticipantLifecycleListener(listener);
+    }
+  }
+
+  @Test
+  void directDeregistrationRemovesOnlyTheDepartingParticipantsCursors() {
+    ServerCommandCommunication transport = new ServerCommandCommunication() {};
+    long departing = CommandManager.register(new Participant(transport));
+    long remaining = CommandManager.register(new Participant(transport));
+    CollabTextCursor linked = cursorFor(departing);
+    CollabTextCursor orphaned = cursorFor(departing);
+    CollabTextCursor retained = cursorFor(remaining);
+    text.addCursors(linked);
+    text.addCursors(retained);
+
+    try {
+      CommandManager.deregister(departing);
+      CommandManager.deregister(departing);
+
+      assertNull(CommandManager.getInstance().getParticipant(departing));
+      assertEquals(List.of(retained), text.getCursorsList());
+      assertTrue(CollabTextModuleManager.collabTextCursorOpt(linked.getGemId()).isEmpty());
+      assertTrue(CollabTextModuleManager.collabTextCursorOpt(orphaned.getGemId()).isEmpty());
+      assertTrue(CollabTextModuleManager.collabTextCursorOpt(retained.getGemId()).isPresent());
+    } finally {
+      CommandManager.deregister(departing);
+      CommandManager.deregister(remaining);
+    }
+  }
+
+  private CollabTextCursor cursorFor(long participantId) {
+    return CollabTextModuleManager.collabTextCursorBuilder()
+        .userName("User " + participantId)
+        .color("#1976d2")
+        .participant(participantId)
+        .build().get();
   }
 
   @Test
