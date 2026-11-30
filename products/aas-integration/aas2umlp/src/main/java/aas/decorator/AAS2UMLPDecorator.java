@@ -279,6 +279,9 @@ public class AAS2UMLPDecorator {
         String fullIdSme = fullIdParent + "/" + submodelElement.getIdShort();
 
         for (SubmodelElement child : ((DefaultSubmodelElementList) submodelElement).getValue()) {
+          if (child == null) {
+            continue;
+          }
           if (child.getIdShort() == null) {
             child.setIdShort(submodelElement.getIdShort() + "_Element");
           }
@@ -288,6 +291,9 @@ public class AAS2UMLPDecorator {
         namespaces.add(elements);
 
         for (SubmodelElement child : ((DefaultSubmodelElementList) submodelElement).getValue()) {
+          if (child==null) {
+            continue;
+          }
           getAllAASNamespaces(namespaces, child, submodelElement, fullIdSme);
         }
       }
