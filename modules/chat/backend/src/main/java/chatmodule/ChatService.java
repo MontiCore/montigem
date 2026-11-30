@@ -21,11 +21,17 @@ public class ChatService {
   private static final Logger LOG = Logger.getLogger(ChatService.class.getName());
   private final ChatModel model;
   private final String systemMessage;
+  private final String errorReply;
 
   /** The application supplies its model and the already composed system instructions. */
   public ChatService(ChatModel model, String systemMessage) {
+    this(model, systemMessage, "Serverfehler. Bitte erneut versuchen.");
+  }
+
+  public ChatService(ChatModel model, String systemMessage, String errorReply) {
     this.model = Objects.requireNonNull(model);
     this.systemMessage = Objects.requireNonNull(systemMessage);
+    this.errorReply = Objects.requireNonNull(errorReply);
   }
 
   /** Tools are scoped to this request, allowing the application to supply its current context. */
@@ -35,7 +41,7 @@ public class ChatService {
         send(chat, new PersistedChatMemory(chat), tools);
       } catch (Exception e) {
         LOG.log(Level.WARNING, "Chat conversation persistence failed", e);
-        addReply(chat, "Serverfehler. Bitte erneut versuchen.");
+        addReply(chat, errorReply);
       }
     }
   }
@@ -88,9 +94,8 @@ public class ChatService {
       addReply(chat, answer);
     } catch (Exception e) {
       LOG.log(Level.WARNING, "Chat model request failed", e);
-      String error = "Serverfehler. Bitte erneut versuchen.";
-      memory.add(AiMessage.from(error));
-      addReply(chat, error);
+      memory.add(AiMessage.from(errorReply));
+      addReply(chat, errorReply);
     } finally {
       memory.historySize = chat.getMessagesList().size();
       memory.saveHistoryPosition();

@@ -69,9 +69,11 @@ component Dashboard(
           backdrop@GemText();
        }
        @guard(checkIfTutorialDialogIsTop()) {
-          tutorialDialog@TutorialDialog(tutorialStep = tutorialStep, tutorialSteps = getTutorialSteps(), changeTutorialStep = changeTutorialStep());
+          tutorialDialog@TutorialDialog(tutorialStep = tutorialStep, tutorialSteps = getTutorialSteps(),
+            changeTutorialStep = changeTutorialStep(), exitTutorial = switchTutorial());
        } else {
-          tutorialDialogBottom@TutorialDialog(tutorialStep = tutorialStep, tutorialSteps = getTutorialSteps(), changeTutorialStep = changeTutorialStep());
+          tutorialDialogBottom@TutorialDialog(tutorialStep = tutorialStep, tutorialSteps = getTutorialSteps(),
+            changeTutorialStep = changeTutorialStep(), exitTutorial = switchTutorial());
        }
     };
     @GemRow(hAlign = "space-between", vAlign = "bottom", components = [

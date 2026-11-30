@@ -221,7 +221,7 @@ class ChatServiceTest extends DashboardMockTestSetup {
     ArgumentCaptor<ChatRequest> requests = ArgumentCaptor.forClass(ChatRequest.class);
     verify(model, times(3)).chat(requests.capture());
     List<ChatMessage> expected = new ArrayList<>(requests.getAllValues().get(1).messages());
-    expected.add(AiMessage.from("Serverfehler. Bitte erneut versuchen."));
+    expected.add(AiMessage.from("The dashboard assistant could not respond. Please try again."));
     expected.add(UserMessage.from("Try again"));
     assertEquals(expected, requests.getAllValues().get(2).messages());
     assertEquals("Recovered", history.getMessages(3).getContent());
@@ -294,6 +294,6 @@ class ChatServiceTest extends DashboardMockTestSetup {
   private void assertErrorReply() {
     assertEquals(2, history.getMessagesList().size());
     assertFalse(history.getMessages(1).isUser());
-    assertEquals("Serverfehler. Bitte erneut versuchen.", history.getMessages(1).getContent());
+    assertEquals("The dashboard assistant could not respond. Please try again.", history.getMessages(1).getContent());
   }
 }
