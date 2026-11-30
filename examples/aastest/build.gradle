@@ -1,0 +1,23 @@
+plugins {
+  id 'java'
+}
+
+group = 'org.extra'
+version = '7.9.0-SNAPSHOT'
+
+repositories {
+  mavenCentral()
+}
+
+dependencies {
+  testImplementation platform('org.junit:junit-bom:5.10.0')
+  testImplementation 'org.junit.jupiter:junit-jupiter'
+  implementation "org.eclipse.digitaltwin.aas4j:aas4j-model:1.0.4"
+  implementation "org.eclipse.digitaltwin.aas4j:aas4j-dataformat-json:1.0.4"
+  implementation "org.eclipse.digitaltwin.aas4j:aas4j-dataformat-xml:1.0.4"
+  implementation "org.eclipse.digitaltwin.aas4j:aas4j-dataformat-aasx:1.0.4"
+}
+
+test {
+  useJUnitPlatform()
+}

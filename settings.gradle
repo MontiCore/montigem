@@ -112,3 +112,7 @@ include ':modules:dashboard:lang'
 include 'products:aas-integration:aas2umlp'
 include 'products:aas-integration'
 
+include 'examples:aastest:backend'
+
+include 'examples:aastest'
+
