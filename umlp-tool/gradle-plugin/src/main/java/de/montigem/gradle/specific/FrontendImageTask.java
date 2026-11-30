@@ -2,7 +2,6 @@ package de.montigem.gradle.specific;
 
 import com.google.cloud.tools.jib.api.CacheDirectoryCreationException;
 import com.google.cloud.tools.jib.api.Containerizer;
-import com.google.cloud.tools.jib.api.DockerDaemonImage;
 import com.google.cloud.tools.jib.api.InvalidImageReferenceException;
 import com.google.cloud.tools.jib.api.Jib;
 import com.google.cloud.tools.jib.api.JibContainer;
@@ -10,6 +9,7 @@ import com.google.cloud.tools.jib.api.JibContainerBuilder;
 import com.google.cloud.tools.jib.api.LogEvent;
 import com.google.cloud.tools.jib.api.RegistryException;
 import com.google.cloud.tools.jib.api.RegistryImage;
+import com.google.cloud.tools.jib.api.TarImage;
 import com.google.cloud.tools.jib.api.buildplan.AbsoluteUnixPath;
 import com.google.cloud.tools.jib.api.buildplan.FileEntriesLayer;
 import org.gradle.api.DefaultTask;
@@ -22,11 +22,15 @@ import org.gradle.api.tasks.InputFile;
 import org.gradle.api.tasks.InputFiles;
 import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.Optional;
+import org.gradle.api.tasks.OutputFile;
 import org.gradle.api.tasks.PathSensitive;
 import org.gradle.api.tasks.PathSensitivity;
 import org.gradle.api.tasks.TaskAction;
+import org.gradle.process.ExecOperations;
 
+import javax.inject.Inject;
 import java.io.IOException;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
 
@@ -55,29 +59,44 @@ public abstract class FrontendImageTask extends DefaultTask {
   @Optional
   public abstract Property<String> getRegistryPassword();
 
+  @OutputFile
+  @Optional
+  public abstract RegularFileProperty getArchiveFile();
+
+  @Inject
+  protected abstract ExecOperations getExecOperations();
+
   public FrontendImageTask() {
     getCaddyfile().convention(getProject().getLayout().file(getProject().provider(() -> getProject()
         .getBuildDir().toPath().resolve("app").resolve("configs").resolve("Caddyfile").toFile())));
     getServedFiles().convention(
         getProject().getLayout().getBuildDirectory().dir("app/dist/client/browser")
     );
+    var defaultArchive = getProject().getLayout().getBuildDirectory().file("jib-image.tar");
+    getArchiveFile().convention(getUseRegistry().flatMap(useRegistry -> useRegistry ? null : defaultArchive));
+    // Docker and registry state can change independently of the archive.
+    getOutputs().upToDateWhen(task -> false);
   }
 
   @TaskAction
   public void run() throws InvalidImageReferenceException, IOException, CacheDirectoryCreationException, ExecutionException, InterruptedException, RegistryException {
-    Logger logger = getProject().getLogger();
-
-    JibContainerBuilder b = getBuilder();
-    Containerizer containerizer;
-    if(getUseRegistry().get()){
+    if (getUseRegistry().get()) {
       RegistryImage registryImage = RegistryImage.named(getFullImageName().get());
-      if(getRegistryUser().isPresent() && getRegistryPassword().isPresent()){
+      if (getRegistryUser().isPresent() && getRegistryPassword().isPresent()) {
         registryImage.addCredential(getRegistryUser().get(), getRegistryPassword().get());
       }
-      containerizer = Containerizer.to(registryImage);
-    }else{
-      containerizer = Containerizer.to(DockerDaemonImage.named(getFullImageName().get()));
+      buildImage(Containerizer.to(registryImage));
+      return;
     }
+
+    // Load the archive through the CLI so Jib does not need to query the engine platform.
+    Path archive = getArchiveFile().get().getAsFile().toPath();
+    buildImage(Containerizer.to(TarImage.at(archive).named(getFullImageName().get())));
+    getExecOperations().exec(spec -> spec.commandLine("docker", "load", "--input", archive.toString()));
+  }
+
+  private void buildImage(Containerizer containerizer) throws InvalidImageReferenceException, IOException, CacheDirectoryCreationException, ExecutionException, InterruptedException, RegistryException {
+    Logger logger = getLogger();
     containerizer.addEventHandler(LogEvent.class, le -> {
       switch (le.getLevel()){
         case ERROR:
@@ -100,7 +119,7 @@ public abstract class FrontendImageTask extends DefaultTask {
           break;
       }
     });
-    JibContainer image = b.containerize(containerizer);
+    JibContainer image = getBuilder().containerize(containerizer);
     logger.info("Build image " + image.getTargetImage());
   }
 
