@@ -25,6 +25,8 @@ component CellDialog(
   //error
   String message = "Error",
   boolean error = false,
+  //set while the data is interpreted to check it (Save/Next), shown in the preview
+  boolean interpreting = false,
   //
   //tutorial
   int tutorialStep,
@@ -87,25 +89,25 @@ component CellDialog(
         ]);
       };
       //error
-      @GemRow(hAlign = "center", components = [
+      validationRow@GemRow(hAlign = "center", components = [
         @guard(error) {
             errorMessage@GemText(weight = "bold", color = "red", value = message);
         }
       ]);
       //content
-      @GemRow(components = [
+      dialogBody@GemRow(components = [
           @guard(first) {
             @MainCellOptions(cell = cellForEdit, tutorialStep = tutorialStep, changeTutorialStep = changeTutorialStep);
           }else{
-            @ExtraCellOptions(cell = cellForEdit, tutorialStep = tutorialStep, changeTutorialStep = changeTutorialStep);
+            @ExtraCellOptions(cell = cellForEdit, tutorialStep = tutorialStep, changeTutorialStep = changeTutorialStep, interpreting = interpreting);
           }
       ]);
       //footer buttons
       @guard(edit) {
-        @GemRow(hAlign = "center", colGap = "10px", components = [
+        editActions@GemRow(hAlign = "center", colGap = "10px", components = [
           abortButton1@GemButton(height = "48px", width = "70px", disabled = alwaysDisabledByTutorial(), leftClick = abortEdit(cell, cellForEdit, close), content = [
            @GemRow(vAlign = "center", components = [
-            @GemIcon(size = "15px", color = "white", name = "delete"),
+            @GemIcon(size = "15px", color = "white", name = "close"),
             @GemText(value = "Abort")
            ])
           ]),
@@ -127,10 +129,10 @@ component CellDialog(
         ]);
       } else {
         @guard(first) {
-          @GemRow(hAlign = "center", colGap = "10px", components = [
+          createMainActions@GemRow(hAlign = "center", colGap = "10px", components = [
              abortButton2@GemButton(height = "48px", width = "70px", disabled = alwaysDisabledByTutorial(), leftClick = abortCreate(close), content = [
               @GemRow(vAlign = "center", components = [
-               @GemIcon(size = "15px", color = "white", name = "delete"),
+               @GemIcon(size = "15px", color = "white", name = "close"),
                @GemText(value = "Abort")
               ])
              ]),
@@ -151,10 +153,10 @@ component CellDialog(
              }
           ]);
         } else {
-         @GemRow(hAlign = "center", colGap = "10px", components = [
+         createExtraActions@GemRow(hAlign = "center", colGap = "10px", components = [
             abortButton3@GemButton(height = "48px", width = "70px", disabled = alwaysDisabledByTutorial(), leftClick = abortCreate(close), content = [
              @GemRow(vAlign = "center", components = [
-              @GemIcon(size = "15px", color = "white", name = "delete"),
+              @GemIcon(size = "15px", color = "white", name = "close"),
               @GemText(value = "Abort")
              ])
             ]),

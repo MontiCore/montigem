@@ -5,6 +5,65 @@
   @include meta.load-css("gridstack/dist/gridstack.min");
 }
 
+:host {
+  position: relative;
+}
+
+.chartViewport {
+  --scroll-thumb: color-mix(in srgb, var(--text-color) 48%, var(--view-background));
+  --scroll-track: color-mix(in srgb, var(--text-color) 9%, var(--view-background));
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+
+  &::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: var(--scroll-track);
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: var(--scroll-thumb);
+    border: 2px solid var(--scroll-track);
+    border-radius: 6px;
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+  }
+}
+
+.scrollHint {
+  display: none;
+  position: absolute;
+  inset: auto 16px 0 0;
+  z-index: 1;
+  padding: 14px 0 6px;
+  text-align: center;
+  background: linear-gradient(transparent, var(--view-background));
+  pointer-events: none;
+
+  span {
+    display: inline-block;
+    padding: 4px 10px;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    background: var(--background-color);
+    color: var(--blue-text);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+}
+
+:host([data-content-below]) .scrollHint {
+  display: block;
+}
+
 :host ::ng-deep .grid-stack {
   text-align: center;
   background-color: var(--view-background);
