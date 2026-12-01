@@ -283,9 +283,9 @@ body.dark-theme :host ::ng-deep .darkModeSwitch .gem-dark-mode-switch {
 
 // while a tutorial step is shown at the bottom, move the cell dialogs (View.scss) up below the top bar,
 // so that the tutorial dialog does not cover their footer buttons on smaller screens
-:host:has(> .tutorialDialogBottom) ::ng-deep :is(.createDialog, .editDialog) {
-  top: 56px;
-  transform: translateX(-50%);
+:host:has(> .tutorialDialogBottom) {
+  --cell-dialog-top: 64px;
+  --cell-dialog-bottom: min(250px, 35dvh);
 }
 
 // The MontiGem default theme gives .gem-button min-width: 8rem, padding and margin, and the
