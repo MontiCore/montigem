@@ -33,7 +33,7 @@ public class UMLPAdapter extends PrinterAdapter {
     super(
         // outside of TSModuleImportAdapter, so it sees the relative paths and leaves them alone
         new PrintImportsAtBottomAdapter(
-        new ManagerImportAdapter(
+       // new ManagerImportAdapter(
         new TSModuleImportAdapter(
         new OptionalAdapter(
         new FutureAdapter(
@@ -51,7 +51,7 @@ public class UMLPAdapter extends PrinterAdapter {
         new UMLPEnumAdapter(
         new AnnotationToDecoratorAdapter(
         parentAdapter
-    )))))))))))))))))));
+    ))))))))))))))))));
   }
 
   @Override
