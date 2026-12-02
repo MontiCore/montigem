@@ -1,0 +1,20 @@
+/* (c) https://github.com/MontiCore/monticore */
+package example_navigation;
+import mc.fenix.basic.GemText;
+import mc.fenix.arrange.GemColumn;
+import mc.fenix.editor.GemBreadcrumbList;
+import mc.fenix.editor.GemBreadcrumbItem;
+import common.ExamplePage;
+
+page GemBreadcrumbListExample() {
+  @ExamplePage(
+    component = @GemColumn(width = "100%", components = [
+      @BreadCrumbs(content = [
+             @GemBreadcrumbItem(element = @GemButton(label = "First"),
+             @GemBreadcrumbItem(element = @GemButton(label = "Second"))
+             ]),
+    ]),
+    basePath = "example_navigation",
+    componentName = "GemBreadcrumbListExample"
+  );
+}

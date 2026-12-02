@@ -1,0 +1,19 @@
+<!-- (c) https://github.com/MontiCore/monticore -->
+
+<nav class="gem-breadcrumb-list" aria-label="Brotkrumennavigation">
+  <ol class="gem-breadcrumb-list-items">
+    <li
+      class="gem-breadcrumb-list-item"
+      *ngFor="let element of components; let last = last"
+    >
+      <ng-container *ngTemplateOutlet="element"></ng-container>
+
+      <mat-icon
+        *ngIf="!last"
+        class="gem-breadcrumb-item-icon"
+        fontIcon="arrow_forward_ios"
+        aria-hidden="true"
+      ></mat-icon>
+    </li>
+  </ol>
+</nav>
