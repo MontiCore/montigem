@@ -76,14 +76,14 @@
   .offerCard {
     object-fit: contain;
   }
-  .offerImage{
+  .offerImage, .offerImageOut{
     width: 100%!important;
     height: 12rem!important;
   }
-  .offerImage img{
+  .offerImage img, .offerImageOut img{
     object-fit: contain;
   }
-  .tallyColumn{
+  .tallyColumn, .tallyColumnOut{
     height: fit-content!important;
     justify-content: center!important;
   }
@@ -115,7 +115,7 @@
       overflow-wrap: anywhere;
     }
 
-    .offerImage {
+    .offerImage, .offerImageOut {
       height: 7rem !important;
     }
   }

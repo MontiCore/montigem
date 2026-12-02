@@ -1,4 +1,5 @@
 package gui.admin;
+import gui.base.Header;
 
 import mc.fenix.arrange.GemCard;
 import mc.fenix.arrange.GemColumn;
@@ -12,6 +13,7 @@ import gui.base.Footer;
 import gui.admin.create.CreateUser;
 
 page Admin() {
+  adminHeader@Header(headline = "Admin");
   adminColumn@GemColumn(hAlign = "center",width = "auto", components = [
     managementText@GemText(value = "Data Management"),
     dataRow@GemRow(colGap="1rem", rowGap="1rem", wrap = "wrap", components = [

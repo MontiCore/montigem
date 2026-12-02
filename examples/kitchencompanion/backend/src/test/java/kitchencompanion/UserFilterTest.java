@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import umlp.test_rte.ClientSetup;
 
 import static kitchencompanion.KitchenCompanionTestData.offer;
+import static kitchencompanion.KitchenCompanionTestData.tally;
 import static kitchencompanion.KitchenCompanionTestData.user;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -87,5 +88,44 @@ public class UserFilterTest extends KitchenCompanionMockTestSetup {
     assertFalse(UserFilter.noOfferFor("K"));
     assertTrue(UserFilter.noOfferFor("M"));
     assertTrue(UserFilter.noOfferFor("Z"));
+  }
+
+  @Test
+  public void offerOutOfStockIsOnlyVisibleToUsersWhoTookItThisMonth() {
+    Offer kaffee = offer("Kaffee", 0.25, true, ProductType.DRINK);
+    Offer mate = offer("Mate", 1.0, false, ProductType.DRINK);
+    User took = user("Tom", "Hanks", "THa", KitchenCompanionRole.USER);
+    took.addPrevTallies(tally(mate, 2));
+    User didNot = user("Chris", "Evans", "CEv", KitchenCompanionRole.USER);
+    didNot.addPrevTallies(tally(mate, 0));
+
+    assertTrue(took.isOfferVisible(kaffee));
+    assertTrue(took.isOfferVisible(mate));
+    assertTrue(didNot.isOfferVisible(kaffee));
+    assertFalse(didNot.isOfferVisible(mate));
+  }
+
+  @Test
+  public void tallyFromTheCurrentPurchaseAlsoKeepsTheOfferVisible() {
+    Offer mate = offer("Mate", 1.0, false, ProductType.DRINK);
+    User u = user("Tom", "Hanks", "THa", KitchenCompanionRole.USER);
+    u.addTallies(tally(mate, 1));
+    u.addPrevTallies(tally(mate, 0));
+
+    assertTrue(u.isOfferVisible(mate));
+  }
+
+  @Test
+  public void letterSearchEnablesALetterOnlyForOffersTheUserCanSee() {
+    offer("Kaffee", 0.25, true, ProductType.DRINK);
+    Offer mate = offer("Mate", 1.0, false, ProductType.DRINK);
+    User took = user("Tom", "Hanks", "THa", KitchenCompanionRole.USER);
+    took.addPrevTallies(tally(mate, 1));
+    User didNot = user("Chris", "Evans", "CEv", KitchenCompanionRole.USER);
+
+    assertFalse(UserFilter.noVisibleOfferFor("M", took));
+    assertTrue(UserFilter.noVisibleOfferFor("M", didNot));
+    assertFalse(UserFilter.noVisibleOfferFor("K", didNot));
+    assertTrue(UserFilter.noVisibleOfferFor("Z", took));
   }
 }
