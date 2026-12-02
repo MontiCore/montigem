@@ -9,27 +9,12 @@ import {CommandResultReceiveObserver} from "../../command/CommandResultReceiveOb
 import {SimpleResult} from "../../command/SimpleResult";
 import {LoadingState} from "../../common/LoadingState";
 import {webSocket, WebSocketSubject} from 'rxjs/webSocket';
-import {
-  first,
-  firstValueFrom,
-  from,
-  retry,
-  Subject,
-  take,
-  timer,
-  BehaviorSubject,
-  tap,
-  filter,
-  bufferWhen,
-  catchError,
-  ObservableInput, merge, of
-} from "rxjs";
+import {BehaviorSubject, defer, filter, firstValueFrom, merge, pairwise, retry, Subject, timer} from "rxjs";
 import {Log} from "../../logging";
 
 export class ClientCommandWebsocketCommunication implements ClientCommandCommunication {
   public static MAX_TRIES: number = 10;
   private maxWaitingTime: number = 6000; // 6 seconds
-  private participantId: number = -1;
   // TODO AGe: any
   private session: WebSocketSubject<any>;
   // TODO AGe: URI
@@ -45,9 +30,7 @@ export class ClientCommandWebsocketCommunication implements ClientCommandCommuni
   private commandResultObserver: Array<CommandResultReceiveObserver> = [];
 
   private socket: WebSocketSubject<any>;
-  private outgoingMessages = new Subject<any>();
-  private connectionStatus = new BehaviorSubject<boolean>(false);
-  private established: boolean = false;
+  private readonly registration = new BehaviorSubject<{ participantId: number } | null>(null);
 
   private immediateRetry: Subject<any> = new Subject();
   private retryCount: number = 0;
@@ -61,144 +44,112 @@ export class ClientCommandWebsocketCommunication implements ClientCommandCommuni
     this.uri = uri;
   }
 
-  private static warnCouldNotReceive<T>(command: Command<T>): void {
-    Log.warn("Could not receive response from server for command id: " + command.getId());
-  }
-
   public async sendCommandToServerAndReceiveResult<T>(command: Command<T>): Promise<CommandResult<T>> {
-    command.setParticipantId(this.participantId);
-    // let result: CommandResult<T>;
-    // try {
-    let payload: string = await CommandObjectMapper.serializeCommand(command);
-    Log.info(`Sending message to server: ${payload}`, this.constructor.name);
-    let sendingSuccessful: boolean = this.sendMessage(payload);
-    if (!sendingSuccessful) {
-      ClientCommandWebsocketCommunication.warnCouldNotReceive(command);
-      return Promise.resolve(new SimpleResult<T>().createFromLoadingState(command.getId(), LoadingState.FAILED_TO_LOAD, command.getCommandType()));
+    while (true) {
+      const registration = await this.waitForRegistration();
+      if (registration === null) {
+        break;
+      }
+      command.setParticipantId(registration.participantId);
+      const payload = await CommandObjectMapper.serializeCommand(command);
+      if (registration !== this.registration.value) {
+        // The socket closed during serialization. Stamp the command again for the next socket.
+        continue;
+      }
+      if (payload === null) {
+        break;
+      }
+
+      const commandId = command.getId();
+      const resultSubject = new Subject<CommandResult<T>>();
+      this.messages.set(commandId, resultSubject);
+      const result = firstValueFrom(resultSubject, {defaultValue: null});
+      try {
+        Log.info(`Sending message to server: ${payload}`, this.constructor.name);
+        if (this.sendMessage(payload)) {
+          const response = await result;
+          if (response !== null) {
+            return response;
+          }
+        }
+      } finally {
+        if (this.messages.get(commandId) === resultSubject) {
+          this.messages.delete(commandId);
+        }
+        resultSubject.complete();
+      }
+      // A sent command may have run before the socket closed. Leave retry decisions to the caller.
+      break;
     }
-    const resultSubject = new Subject<CommandResult<T>>();
-    this.messages.set(command.getId(), resultSubject);
-    const result = new Promise<CommandResult<T>>((resolve, reject) => {
-      from(resultSubject).pipe(first(), take(1)).subscribe(v => {
-        resolve(v);
-        /*
-        resolve(new SimpleResult<T>().SimpleResult1(
-            command.getId(), v, command.getCommandType()
-        ));
-        /**/
-      });
-      // TODO AGe when reject?
-    });
-    result.then(() => this.messages.delete(command.getId()));
 
-    return result;
-
-    /*
-
-    if (this.messages.has(command.getId())) {
-      let response: Promise<CommandResult<any>> = this.messages.get(command.getId());
-      response
-      .then(value => {
-        this.messages.delete(command.getId());
-        result = <CommandResult<T>>value;
-        console.info(`
-          Received answer from server for command with id
-          ${command.getId()}: ${CommandObjectMapper.serializeResponse(result)}
-        `, this.constructor.name);
-      })
-      .catch(() => {
-        ClientCommandWebsocketCommunication.warnCouldNotReceive(command);
-        return new SimpleResult<T>().SimpleResult2(
-          command.getId(), LoadingState.FAILED_TO_LOAD, command.getCommandType()
-        );
-      });
-    }
-  }
-  catch (e: any) {
-    ClientCommandWebsocketCommunication.warnCouldNotReceive(command);
-    // e.printStackTrace();
-    return new SimpleResult<T>().SimpleResult2(
+    Log.warn("Could not receive response from server for command id: " + command.getId());
+    return new SimpleResult<T>().createFromLoadingState(
       command.getId(), LoadingState.FAILED_TO_LOAD, command.getCommandType()
     );
   }
-  return result;
-  /**/
+
+  private waitForRegistration(): Promise<{ participantId: number } | null> {
+    return firstValueFrom(this.registration.pipe(filter(value => value !== null)), {defaultValue: null});
   }
 
-  public init(): Promise<number> {
-    this.onCommandResultReceived(
-      (result : CommandResult<any>) => {
-        result.isSuccessful().then(
-          success => {
-            if(!success) {
-              Log.debug("Command with id "+result.getCommandId()+ " was not successful.", "ClientCommandWebsocketCommunication");
-            }
-          }
-        )
-      }
-    );
+  public onParticipantRegistration(observer: (participantId: number) => void): void {
+    this.registration.pipe(filter(value => value !== null))
+      .subscribe(value => observer(value.participantId));
+  }
 
-    this.socket = webSocket({
-      url: this.uri,
-      openObserver: {
-        next: () => this.connectionStatus.next(true)
-      },
-      closeObserver: {
-        next: () => this.connectionStatus.next(false)
-      }
-    });
-    const retrySocket = this.socket.pipe(
-      retry({ // retry, but with back off of 2^n * backoffInterval (and at most 10s)
-        delay: (_, retryCount:number) => {
-          if (this.retryCount == -2) {
-            // disabled
-            return this.immediateRetry;
-          }
-          this.retryCount++;
-          if (retryCount < this.retryCount)
-            this.retryCount = retryCount;
-          const backoffInterval = 400;
-          return merge(this.immediateRetry, timer(Math.min(10*1000, Math.pow(2, this.retryCount - 1) * backoffInterval)));
-        },
-        resetOnSuccess: true,
-      })
-    );
+  public onDisconnected(observer: () => void): void {
+    this.registration.pipe(pairwise(), filter(([previous, current]) => previous !== null && current === null))
+      .subscribe(() => observer());
+  }
 
-    // Outgoing message queue
-    // Buffer messages when WebSocket is not connected, flushed when it reconnects
-    const bufferedMessages$ = this.outgoingMessages.pipe(
-      filter( () => !this.connectionStatus.value), // only if not connected
-      bufferWhen(() => this.connectionStatus.pipe(filter(isOpen => isOpen))) // flush them when it reconnects
-    );
-
-    // Subscription to send messages through the directly WebSocket only if it's open
-    this.outgoingMessages.pipe(
-      filter(() => this.connectionStatus.value), // Only if open
-      tap(message => {
-        this.socket.next(message);
-      })
-    ).subscribe();
-    // Subscribe to flush buffered messages when connection is re-established
-    bufferedMessages$.subscribe(messages => {
-      messages.forEach(message => {
-        this.socket.next(message);
+  public async init(): Promise<number> {
+    this.onCommandResultReceived(result => {
+      result.isSuccessful().then(success => {
+        if (!success) {
+          Log.debug("Command with id " + result.getCommandId() + " was not successful.", this.constructor.name);
+        }
       });
     });
 
-
-    retrySocket.subscribe({
-      next: msg => this.handleTextMessage(msg),
-      error: err => Log.error(err),
+    const firstRegistration = this.waitForRegistration();
+    defer(() => {
+      this.socket = webSocket({url: this.uri});
+      return this.socket;
+    }).pipe(
+      retry({
+        delay: (_, retryCount: number) => {
+          this.clearRegistration();
+          if (this.retryCount === -2) {
+            return this.immediateRetry;
+          }
+          this.retryCount = Math.min(this.retryCount + 1, retryCount);
+          const backoffInterval = 400;
+          return merge(this.immediateRetry, timer(Math.min(10_000, Math.pow(2, this.retryCount - 1) * backoffInterval)));
+        },
+        resetOnSuccess: true,
+      })
+    ).subscribe({
+      next: message => this.handleTextMessage(message),
+      error: err => {
+        Log.error(err);
+        this.afterConnectionClosed();
+      },
       complete: () => this.afterConnectionClosed()
     });
 
-    return firstValueFrom(retrySocket.pipe(
-      catchError(err => {
-        Log.error('Error on retrySocket: ' + err);
-        // Return a fallback value or empty observable, so it doesn't reject
-        return of(null);
-      })
-    ));
+    const registration = await firstRegistration;
+    if (registration === null) {
+      throw new Error("WebSocket closed before participant registration");
+    }
+    return registration.participantId;
+  }
+
+  private clearRegistration(): void {
+    this.registration.next(null);
+    for (const result of this.messages.values()) {
+      result.complete();
+    }
+    this.messages.clear();
   }
 
   public onCommandReceived(observer: CommandReceiveObserver): ClientCommandWebsocketCommunication {
@@ -217,7 +168,10 @@ export class ClientCommandWebsocketCommunication implements ClientCommandCommuni
 
   public afterConnectionClosed(): void {
     Log.warn(`Websocket connection closed`);
-    this.socket.unsubscribe();
+    this.clearRegistration();
+    this.registration.complete();
+    this.socket?.unsubscribe();
+    this.socket = null;
   }
 
   public handleTransportError(exception: any): void {
@@ -225,31 +179,21 @@ export class ClientCommandWebsocketCommunication implements ClientCommandCommuni
   }
 
   public sendMessage(message: string): boolean {
-    let lastException: string = null;
-    let tries: number = 0;
-
-    // while (tries < ClientCommandWebsocketCommunication.MAX_TRIES) {
-    // TODO AGe: what?
-    let payload = JSON.parse(message);
-    this.outgoingMessages.next(payload);
-    // }
-
+    if (this.registration.value === null) {
+      return false;
+    }
+    this.socket.next(JSON.parse(message));
     return true;
-    // TODO: identify unsuccessful
-    /*
-    console.error("0xWS001 An error occured on sending a websocket message", lastException);
-    return false;
-    /**/
   }
 
   // TODO AGe: any message
   protected async handleTextMessage(message: any): Promise<void> {
     if (this.expectInitMessage()) {
-      this.established = true;
-      // Fall initialisierung der Verbindung
-      this.participantId = JSON.parse(message);
-      if (Number.isNaN(this.participantId)) {
-        this.participantId = null;
+      // RxJS has already parsed the server's JSON frame.
+      if (Number.isSafeInteger(message) && message > 0) {
+        this.registration.next({participantId: message});
+      } else {
+        Log.warn("Ignoring WebSocket message before participant registration");
       }
     } else {
       // Fall Antwort eines Requests, oder Erhalt eines weitergeleiteten Commands zur
@@ -293,8 +237,7 @@ export class ClientCommandWebsocketCommunication implements ClientCommandCommuni
   }
 
   protected expectInitMessage(): boolean {
-    return !this.established;
-    // return this.initLatch.getCount() > 0;
+    return this.registration.value === null;
   }
 
   public retryImmediate() {

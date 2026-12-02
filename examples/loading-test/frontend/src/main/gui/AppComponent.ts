@@ -26,10 +26,11 @@ export class AppComponent {
     const ws_protocol = document.location.protocol == "https:" ? "wss" : "ws";
     const cmdManager = new ClientCommandManager(new ClientCommandWebsocketCommunication(
         ws_protocol + '://' + document.location.host + '/umlp/api/command'
-    ));
+    ), connected => {
+      (<any>window).websocket_connected = connected;
+    });
     CommandManager.initMe(cmdManager);
     (<any>window).LoadingTestsManager = LoadingTestsManager;
-    (<any>window).websocket_connected = true;
     LoadingTestsComponentObserverManager.init();
   }
 }
