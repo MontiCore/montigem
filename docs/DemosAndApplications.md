@@ -1,5 +1,10 @@
 # Demos & Applications
 ## Demos
+[Collaborative Text Editing](https://collabtext.se.rwth-aachen.de/home/CollabDemo):
+Shows MontiGem's synchronization mechanism with a collaborative text editor, where several people can edit the same plain text at once.
+Edits appear live, along with each participant’s cursor and text selection.
+Open the demo in two browser windows to see changes made in one window appear in the other.
+
 [Digital Twin of an injection molding machine](https://dtdemo.se.rwth-aachen.de/home/Home):
 Shows a [Digital Twin](https://www.se-rwth.de/essay/Digital-Twin-Definition/) for an injection molding machine(IMM) build in MontiGem.
 The IMM produces plastic figures based on orders coming in from a webshop.
