@@ -23,6 +23,8 @@ import static umlp.jsweet.extension.util.GUIAdapterUtils.AMODULE_ANNOTATION;
  * {@code @TSModule("@umlp/basic")} on {@code mc.fenix.basic}. In this order:
  * <ol>
  *   <li>Annotation types are imported from their {@code @AnnotationModule}.</li>
+ *   <li>{@code @Erased} types are transpiled by no build, so the other adapters (and JSweet)
+ *   decide, i.e., they are not imported.</li>
  *   <li>Types imported from within their own module, which declares
  *   {@code internal = ROOT_RELATIVE}, are imported root-relatively.</li>
  *   <li>Types whose file belongs to the current build (see {@link RelativePaths}) are imported
@@ -72,10 +74,10 @@ public class TSModuleImportAdapter extends AbstractAdapter {
   public ModuleImportDescriptor getModuleImportDescriptor(
       CompilationUnitElement currentCompilationUnit, String importedName,
       TypeElement importedClass) {
-    // 1., 2., 4. and 5.
+    // 1., 2., 3., 5. and 6.
     ModuleImportDescriptor declared =
         getDeclaredModuleImportDescriptor(currentCompilationUnit, importedName, importedClass);
-    // 3. (overrides 4. and 5.)
+    // 4. (overrides 5. and 6.)
     if ((belongsToThisBuild(importedClass) || isInternalFileRelative(importedClass))
         && !tsModules.isInternalRootRelative(importedClass)) {
       Optional<String> path = relativePaths.find(
@@ -104,7 +106,7 @@ public class TSModuleImportAdapter extends AbstractAdapter {
           getContext().getAnnotationValue(importedClass, AMODULE_ANNOTATION, String.class, "##missing##"), importedClass);
     }
     Optional<TSModules.Ref> tsModule = tsModules.find(importedClass);
-    if (tsModule.isPresent()) {
+    if (tsModule.isPresent() && !isErased(importedClass)) {
       TSModules.Ref ref = tsModule.get();
       boolean internal = tsModules.isInternal(ref);
       if (!internal && !ref.module().isEmpty()) {
@@ -137,18 +139,26 @@ public class TSModuleImportAdapter extends AbstractAdapter {
     return util().isSourceElement(type)
         && !getContext().isExcludedSourcePath(util().getSourceFilePath(type))
         && type.getKind() != ElementKind.ANNOTATION_TYPE
-        && !getContext().hasAnnotationType(type, JSweetConfig.ANNOTATION_ERASED);
+        && !isErased(type);
   }
 
   /**
    * Whether the type belongs to the module of the compilation unit currently printed, whose types
    * import each other file-relatively, also if the type is transpiled by another build of the
-   * module (e.g., the domain of a library, imported by its GUI components).
+   * module (e.g., the domain of a library, imported by its GUI components). Erased types are
+   * transpiled by no build of the module.
    */
   protected boolean isInternalFileRelative(TypeElement type) {
-    return tsModules.find(type)
+    return !isErased(type) && tsModules.find(type)
         .filter(ref -> !ref.internalRootRelative() && tsModules.isInternal(ref))
         .isPresent();
+  }
+
+  /**
+   * Whether the type is {@code @Erased}, i.e., not transpiled at all.
+   */
+  protected boolean isErased(TypeElement type) {
+    return getContext().hasAnnotationType(type, JSweetConfig.ANNOTATION_ERASED);
   }
 
   /**
