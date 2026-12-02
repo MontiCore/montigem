@@ -27,7 +27,9 @@ import static umlp.jsweet.extension.util.GUIAdapterUtils.AMODULE_ANNOTATION;
  *   {@code internal = ROOT_RELATIVE}, are imported root-relatively.</li>
  *   <li>Types whose file belongs to the current build (see {@link RelativePaths}) are imported
  *   file-relatively, also from outside their module: a library never imports from its own npm
- *   package, even in classes outside its annotated packages.</li>
+ *   package, even in classes outside its annotated packages. So are types of the importer's own
+ *   module, also if another build of the module transpiles them (e.g., the domain of a library,
+ *   imported by its GUI components). A module comprises the packages that declare its name.</li>
  *   <li>Other types with a {@code @TSModule} are imported from the module, or root-relatively if
  *   the module has no name.</li>
  *   <li>Otherwise, the other adapters (and JSweet) decide.</li>
@@ -74,7 +76,8 @@ public class TSModuleImportAdapter extends AbstractAdapter {
     ModuleImportDescriptor declared =
         getDeclaredModuleImportDescriptor(currentCompilationUnit, importedName, importedClass);
     // 3. (overrides 4. and 5.)
-    if (belongsToThisBuild(importedClass) && !tsModules.isInternalRootRelative(importedClass)) {
+    if ((belongsToThisBuild(importedClass) || isInternalFileRelative(importedClass))
+        && !tsModules.isInternalRootRelative(importedClass)) {
       Optional<String> path = relativePaths.find(
           currentCompilationUnit.getPackage().getQualifiedName().toString(),
           importedClass.getQualifiedName().toString());
@@ -135,6 +138,17 @@ public class TSModuleImportAdapter extends AbstractAdapter {
         && !getContext().isExcludedSourcePath(util().getSourceFilePath(type))
         && type.getKind() != ElementKind.ANNOTATION_TYPE
         && !getContext().hasAnnotationType(type, JSweetConfig.ANNOTATION_ERASED);
+  }
+
+  /**
+   * Whether the type belongs to the module of the compilation unit currently printed, whose types
+   * import each other file-relatively, also if the type is transpiled by another build of the
+   * module (e.g., the domain of a library, imported by its GUI components).
+   */
+  protected boolean isInternalFileRelative(TypeElement type) {
+    return tsModules.find(type)
+        .filter(ref -> !ref.internalRootRelative() && tsModules.isInternal(ref))
+        .isPresent();
   }
 
   /**

@@ -62,6 +62,13 @@ public class TSModules {
     if (adapter.getContext().hasAnnotationType(type, TS_MODULE_ANNOTATION)) {
       return Optional.of(createRef(type, typePackage.getQualifiedName().toString()));
     }
+    return find(typePackage);
+  }
+
+  /**
+   * The {@code @TSModule} of the package or of its nearest enclosing package.
+   */
+  public Optional<Ref> find(PackageElement typePackage) {
     for (PackageElement pkg = typePackage; pkg != null; pkg = adapter.util().getParentPackage(pkg)) {
       if (adapter.getContext().hasAnnotationType(pkg, TS_MODULE_ANNOTATION)) {
         return Optional.of(createRef(pkg, pkg.getQualifiedName().toString()));
@@ -71,11 +78,17 @@ public class TSModules {
   }
 
   /**
-   * @return whether the compilation unit currently printed belongs to the given module
+   * @return whether the compilation unit currently printed belongs to the given module, i.e., its
+   * package is in the scope of the module, or its package declares the same named module (e.g.,
+   * the domain and the GUI components of a library both declare {@code @montigem/dashboard})
    */
   public boolean isInternal(Ref ref) {
-    String importerPackage = adapter.getCompilationUnit().getPackage().getQualifiedName().toString();
-    return isInScope(importerPackage, ref.javaScope());
+    PackageElement importer = adapter.getCompilationUnit().getPackage();
+    if (isInScope(importer.getQualifiedName().toString(), ref.javaScope())) {
+      return true;
+    }
+    return !ref.module().isEmpty()
+        && find(importer).filter(own -> own.module().equals(ref.module())).isPresent();
   }
 
   /**
