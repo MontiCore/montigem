@@ -61,22 +61,22 @@ public class MailContentServiceTest extends KitchenCompanionMockTestSetup {
   public void invoiceShowsPurchasesAndTotalWithLocaleFormatting() {
     String mail = MailContentService.getMailContent(userWithReceipt(1.5, 0.0, 0.0));
 
-    assertTrue(mail.contains("Diesen Monat gekauft: <strong>1,5€"), mail);
-    assertTrue(mail.contains("Gesamtbetrag: <strong>1,5€"), mail);
-    assertTrue(mail.contains("Purchased this month: <strong>1.5€"), mail);
-    assertTrue(mail.contains("Total amount: <strong>1.5€"), mail);
+    assertTrue(mail.contains("Diesen Monat gekauft: <strong>1,50 €"), mail);
+    assertTrue(mail.contains("Gesamtbetrag: <strong>1,50 €"), mail);
+    assertTrue(mail.contains("Purchased this month: <strong>1.50 €"), mail);
+    assertTrue(mail.contains("Total amount: <strong>1.50 €"), mail);
     assertFalse(mail.contains("Guthaben"), mail);
     assertFalse(mail.contains("Schulden"), mail);
   }
 
   @Test
-  public void invoiceMentionsTheCreditBalanceAndANegativeTotal() {
+  public void invoiceMentionsTheCreditBalanceAndTheRemainingCredit() {
     String mail = MailContentService.getMailContent(userWithReceipt(1.5, 0.0, 10.0));
 
-    assertTrue(mail.contains("Guthaben: <strong>-10€"), mail);
-    assertTrue(mail.contains("Credit balance: <strong>-10€"), mail);
-    assertTrue(mail.contains("Gesamtbetrag: <strong>-8,5€"), mail);
-    assertTrue(mail.contains("Total amount: <strong>-8.5€"), mail);
+    assertTrue(mail.contains("Abzüglich Guthaben: <strong>10,00 €"), mail);
+    assertTrue(mail.contains("Less credit balance: <strong>10.00 €"), mail);
+    assertTrue(mail.contains("Restguthaben: <strong>8,50 €"), mail);
+    assertTrue(mail.contains("remaining credit: <strong>8.50 €"), mail);
     assertFalse(mail.contains("Schulden"), mail);
   }
 
@@ -84,10 +84,10 @@ public class MailContentServiceTest extends KitchenCompanionMockTestSetup {
   public void invoiceMentionsOutstandingDebtAndAddsItToTheTotal() {
     String mail = MailContentService.getMailContent(userWithReceipt(1.5, 2.0, 0.0));
 
-    assertTrue(mail.contains("Noch nicht getilgte Schulden"), mail);
-    assertTrue(mail.contains("Outstanding debt"), mail);
-    assertTrue(mail.contains("Gesamtbetrag: <strong>3,5€"), mail);
-    assertTrue(mail.contains("Total amount: <strong>3.5€"), mail);
+    assertTrue(mail.contains("Offene Schulden aus dem Vormonat: <strong>2,00 €"), mail);
+    assertTrue(mail.contains("Outstanding debt from last month: <strong>2.00 €"), mail);
+    assertTrue(mail.contains("Gesamtbetrag: <strong>3,50 €"), mail);
+    assertTrue(mail.contains("Total amount: <strong>3.50 €"), mail);
     assertFalse(mail.contains("Guthaben"), mail);
   }
 
@@ -99,8 +99,8 @@ public class MailContentServiceTest extends KitchenCompanionMockTestSetup {
 
     String mail = MailContentService.getAdminMailContent();
 
-    assertTrue(mail.contains("<th>Betrag</th>"), mail);
-    assertTrue(mail.contains("<th>Value</th>"), mail);
+    assertTrue(mail.contains("<th>Gekauft</th>"), mail);
+    assertTrue(mail.contains("<th>Purchased</th>"), mail);
     // German table: VIP first, then alphabetically by last name
     int streep = mail.indexOf("<td>Meryl Streep</td>");
     int evans = mail.indexOf("<td>Chris Evans</td>");
@@ -108,8 +108,8 @@ public class MailContentServiceTest extends KitchenCompanionMockTestSetup {
     assertTrue(streep >= 0 && evans >= 0 && hanks >= 0, mail);
     assertTrue(streep < evans && evans < hanks, mail);
     // the user with a receipt shows its sum, the others zero
-    assertTrue(mail.contains("<td>Tom Hanks</td><td>1,5 €</td>"), mail);
-    assertTrue(mail.contains("<td>Chris Evans</td><td>0 €</td>"), mail);
-    assertTrue(mail.contains("<td>Tom Hanks</td><td>1.5 €</td>"), mail);
+    assertTrue(mail.contains("<td>Tom Hanks</td><td>1,50 €</td>"), mail);
+    assertTrue(mail.contains("<td>Chris Evans</td><td>0,00 €</td>"), mail);
+    assertTrue(mail.contains("<td>Tom Hanks</td><td>1.50 €</td>"), mail);
   }
 }
