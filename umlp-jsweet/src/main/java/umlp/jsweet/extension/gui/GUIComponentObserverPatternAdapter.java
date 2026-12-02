@@ -32,7 +32,6 @@ import javax.lang.model.element.Element;
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.element.VariableElement;
-import javax.lang.model.type.DeclaredType;
 import javax.lang.model.type.TypeKind;
 import javax.lang.model.type.TypeMirror;
 import java.util.ArrayList;
@@ -40,6 +39,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.Stack;
 
@@ -791,56 +791,30 @@ public class GUIComponentObserverPatternAdapter extends PrinterAdapter {
     };
   }
 
+  /**
+   * Only reached in adapter chains without the CollectionsAdapter, which prints its for await loops with the same
+   * observer registration.
+   */
   @Override
   public boolean substituteForEachLoop(ForeachLoopElement foreachLoop, boolean targetHasLength, String indexVarName) {
     EnhancedForLoopTree loop = ExtendedElementFactory.toTree(foreachLoop);
-    TypeMirror expressionType = Util.getType(loop.getExpression());
-
-    // Must be subtype of List
-    if (!types().isSubtype(expressionType, types().erasure(util().getType(List.class)))) {
+    if (!types().isSubtype(Util.getType(loop.getExpression()), types().erasure(util().getType(List.class)))) {
       return false;
     }
-
-    // Must be a declared generic type
-    if (expressionType.getKind() != TypeKind.DECLARED) {
+    Optional<String> registration =
+        adapterUtils.getLoopVariableObserverRegistration(loop, getPrinter().getParent(MethodTree.class));
+    if (registration.isEmpty()) {
       return false;
     }
-
-    List<? extends TypeMirror> typeArguments = ((DeclaredType) expressionType).getTypeArguments();
-    if (typeArguments.size() != 1) {
-      return false;
-    }
-
-    TypeMirror innerType = typeArguments.get(0);
-
-    // Must be Domain type = subtype of GemIdentifiable
-    if (!adapterUtils.isSubTypeOf(Util.getElement(innerType),
-        RTEPathUtil.getBackendRTECommonPath("GemIdentifiable"))) {
-      return false;
-    }
-
-    // Check for Domain observer param availability
-    MethodTree surroundingMethodTree = getPrinter().getParent(MethodTree.class);
-    if (surroundingMethodTree == null) {
-      return false;
-    }
-    boolean hasDomainObserverParam = surroundingMethodTree.getParameters().stream()
-        .anyMatch(param -> param.getName().toString().equals(DOMAIN_OBSERVER_FUNCTION_NAME));
-    if (!hasDomainObserverParam) {
-      return false;
-    }
-
-    // Print with additional sync logic
-    printForEachLoopWithObserver(loop);
+    printForEachLoopWithObserver(loop, registration.get());
     return true;
   }
 
   /**
-   * Prints the for each loop and adds line __regObsToDomainObj(${loopVar}); before the actual statement.
+   * Prints the for each loop and adds the observer registration before the actual statement.
    * This activates the jsweet -> angular sync if on of the iterated elements changes
-   * @param loop
    */
-  protected void printForEachLoopWithObserver(EnhancedForLoopTree loop){
+  protected void printForEachLoopWithObserver(EnhancedForLoopTree loop, String registration) {
     String loopVarName = avoidJSKeyword(loop.getVariable().getName().toString());
     print("for (" + Java2TypeScriptTranslator.VAR_DECL_KEYWORD + " ")
         .print(loopVarName + " of ");
@@ -854,7 +828,7 @@ public class GUIComponentObserverPatternAdapter extends PrinterAdapter {
       print(")");
     }
     getPrinter().print(") {").println().startIndent()
-        .printIndent().println(DOMAIN_OBSERVER_FUNCTION_NAME + "(" + loopVarName + ");")
+        .printIndent().println(registration)
         .printIndent().print(loop.getStatement())
         .endIndent().println().printIndent().print("}");
   }

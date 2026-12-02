@@ -7,6 +7,9 @@ import org.jsweet.transpiler.OverloadScanner;
 import org.jsweet.transpiler.extension.PrinterAdapter;
 import org.jsweet.transpiler.model.MethodInvocationElement;
 import org.jsweet.transpiler.util.Util;
+import standalone.com.sun.source.tree.EnhancedForLoopTree;
+import standalone.com.sun.source.tree.MethodTree;
+import standalone.com.sun.tools.javac.tree.JCTree;
 import umlp.jsweet.extension.gui.GUIComponentObserverPatternAdapter;
 
 import javax.lang.model.element.Element;
@@ -17,6 +20,7 @@ import javax.lang.model.type.ExecutableType;
 import javax.lang.model.util.Types;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 public class GUIAdapterUtils extends UMLPAdapterUtils {
   public static final String COMPONENT_ANNOTATION = "umlp.jsweet.extension.annotation.Component";
@@ -213,6 +217,22 @@ public class GUIAdapterUtils extends UMLPAdapterUtils {
   public boolean isInitMethod(ExecutableElement executable, TypeElement classElement) {
     return isDirectiveMethod(executable, classElement) &&
         executable.getSimpleName().toString().equals("init");
+  }
+
+  /**
+   * The statement that registers the domain observer on the variable of a for-each loop over domain objects, so the
+   * cached result of a method with observer registration parameters refreshes when one of these objects changes.
+   * Empty if the loop variable is no domain object or the surrounding method has no such parameters.
+   */
+  public Optional<String> getLoopVariableObserverRegistration(EnhancedForLoopTree loop, MethodTree surroundingMethod) {
+    String observer = GUIComponentObserverPatternAdapter.DOMAIN_OBSERVER_FUNCTION_NAME;
+    boolean hasObserverParam = surroundingMethod != null && surroundingMethod.getParameters().stream()
+        .anyMatch(param -> param.getName().contentEquals(observer));
+    if (!hasObserverParam || !isSubTypeOfTypeMirror(((JCTree.JCVariableDecl) loop.getVariable()).sym.asType(),
+        RTEPathUtil.getBackendRTECommonPath("GemIdentifiable"))) {
+      return Optional.empty();
+    }
+    return Optional.of(observer + "(" + getJSweetVariableName(loop.getVariable().getName().toString()) + ");");
   }
 
   SunTypesHelper sunTypesHelper = new SunTypesHelper();

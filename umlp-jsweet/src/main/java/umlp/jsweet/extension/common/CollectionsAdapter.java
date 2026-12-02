@@ -22,7 +22,6 @@ import standalone.com.sun.tools.javac.tree.JCTree;
 import umlp.jsweet.extension.AbstractAdapter;
 import umlp.jsweet.extension.util.GUIAdapterUtils;
 import umlp.jsweet.extension.util.RTEPathUtil;
-import umlp.jsweet.extension.util.UMLPAdapterUtils;
 
 import javax.lang.model.element.Element;
 import javax.lang.model.element.ExecutableElement;
@@ -82,7 +81,7 @@ public class CollectionsAdapter extends AbstractAdapter {
   public static final String COLLECTORS = "Collectors";
   public static final String STREAM = "AsyncStream";
 
-  UMLPAdapterUtils adapterUtils;
+  GUIAdapterUtils adapterUtils;
 
   public CollectionsAdapter(PrinterAdapter parentAdapter) {
     super(parentAdapter);
@@ -541,9 +540,10 @@ public class CollectionsAdapter extends AbstractAdapter {
     ensureTypeModulesUsed(variableType);
     print(getMappedTypeArgument(variableType)).print(">>(");
     print(loop.getExpression()).print(" ?? (async function* () {})())");
-    getPrinter().print(") {").println().startIndent().printIndent()
-        .printIndent().print(loop.getStatement())
-        .endIndent().println().printIndent().print("}");
+    getPrinter().print(") {").println().startIndent().printIndent();
+    adapterUtils.getLoopVariableObserverRegistration(loop, getPrinter().getParent(MethodTree.class))
+        .ifPresent(registration -> print(registration).println().printIndent());
+    print(loop.getStatement()).endIndent().println().printIndent().print("}");
   }
 
   private void ensureTypeModulesUsed(TypeMirror type) {
