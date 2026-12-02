@@ -401,6 +401,11 @@ public class ModuleFrontendPlugin extends ALazyPublishingPlugin implements Plugi
           task.getOutputDir().set(subproject.getLayout().getBuildDirectory().dir("gui2sym"));
 
           task.getTSlib().set(libQName);
+          // as gui2java: calls of domain methods are generated as command executions of the main domain
+          if (!domainNames.isEmpty()) {
+            task.getDomain().set(Collections.emptyList());
+            task.getDomain().addAll(domainNames);
+          }
           task.dependsOn(cd2sym);
           task.onlyIf(t -> guiPresent);
         });

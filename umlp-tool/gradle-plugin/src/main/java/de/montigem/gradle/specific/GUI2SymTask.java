@@ -3,6 +3,7 @@ package de.montigem.gradle.specific;
 
 import de.montigem.gradle.common.MGAllFilesTask;
 import org.gradle.api.file.DirectoryProperty;
+import org.gradle.api.provider.ListProperty;
 import org.gradle.api.provider.Property;
 import org.gradle.api.tasks.CacheableTask;
 import org.gradle.api.tasks.Input;
@@ -39,6 +40,14 @@ public abstract class GUI2SymTask extends MGAllFilesTask {
   @org.gradle.api.tasks.Optional
   public abstract Property<String> getTSlib();
 
+  /**
+   * The domain models (option {@code -dm}), as for gui2java: components that call domain methods
+   * (e.g., {@code app.getTechDebt(roots, date)}) execute them as commands of the main domain model
+   */
+  @Input
+  @org.gradle.api.tasks.Optional
+  public abstract ListProperty<String> getDomain();
+
   @Override
   protected List<String> createArgList(Function<Path, String> handlePath) {
     List<String> result = super.createArgList(handlePath);
@@ -60,6 +69,11 @@ public abstract class GUI2SymTask extends MGAllFilesTask {
         result.add("-" + UMLPToolOptions.PATH.getCMD());
         result.add(handlePath.apply(file.toPath()));
       }
+    }
+
+    if (this.getDomain().isPresent() && !this.getDomain().get().isEmpty()) {
+      result.add("-" + UMLPToolOptions.DOMAIN.getCMD());
+      result.addAll(this.getDomain().get());
     }
 
     if (this.getTSlib().isPresent()) {
