@@ -127,9 +127,12 @@ public class TSModuleImportAdapter extends AbstractAdapter {
    * Whether the type is transpiled with the current sources. Erased classes (e.g., backend-only
    * helpers) and classes excluded from the sources (e.g., *ServerApplication) are not transpiled,
    * thus there is nothing to import. Neither are annotations (see {@code @AnnotationModule}).
+   * Sources excluded from transpilation (e.g., the domain sources in the GUI build, which only
+   * resolve the types) are transpiled by another build.
    */
   protected boolean belongsToThisBuild(TypeElement type) {
     return util().isSourceElement(type)
+        && !getContext().isExcludedSourcePath(util().getSourceFilePath(type))
         && type.getKind() != ElementKind.ANNOTATION_TYPE
         && !getContext().hasAnnotationType(type, JSweetConfig.ANNOTATION_ERASED);
   }
