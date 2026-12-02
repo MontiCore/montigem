@@ -10,7 +10,7 @@ Open the demo in two browser windows to see changes made in one window appear in
 
 ### [Digital Twin of an injection molding machine](https://dtdemo.se.rwth-aachen.de/home/Home) { .project-link }
 
-Shows a [Digital Twin](https://www.se-rwth.de/essay/Digital-Twin-Definition/) for an injection molding machine(IMM) build in MontiGem.
+Shows a [Digital Twin](https://www.se-rwth.de/essay/Digital-Twin-Definition/) for an injection molding machine (IMM) build in MontiGem.
 The IMM produces plastic figures based on orders coming in from a webshop.
 The digital twin allows the operator to monitor the production, run simulations to optimize production parameters, and analyze collected data from the digital shadows.
 
