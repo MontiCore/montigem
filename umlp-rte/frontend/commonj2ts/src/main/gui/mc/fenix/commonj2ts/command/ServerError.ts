@@ -23,7 +23,7 @@ export class ServerError extends Command<void> {
    * @return {StatusResult}
    */
   public async doAction(): Promise<StatusResult> {
-    GeneralErrorCollector.reportServerError(this.t);
+    await GeneralErrorCollector.reportServerError(this.t);
     return Promise.resolve(StatusResult.ok(this.getId()));
   }
 
