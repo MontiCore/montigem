@@ -47,13 +47,14 @@ component GemRadarChart(
     */
     Boolean showConfig = false,
     /**
-      Width of the chart container as a valid CSS length (e.g., "500px", "100%").
+      Width of the chart as a valid CSS length (e.g., "500px"). The default fills the surrounding container.
     */
-    String width = "500px",
+    String width = "100%",
     /**
-      Height of the chart container as a valid CSS length (e.g., "auto", "400px").
+      Height of the chart as a valid CSS length (e.g., "400px"). The default fills the surrounding container,
+      so set a height when the container grows with its content.
     */
-    String height = "auto",
+    String height = "100%",
     /**
       If true, the legend is displayed.
     */

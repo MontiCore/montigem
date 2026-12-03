@@ -42,12 +42,18 @@ export class GemRadarChart extends GemRadarChartComponent implements OnInit, Aft
 
   @HostBinding('style.width')
   get hostWidth() {
-    return '100%';
+    return this.width;
   }
 
   @HostBinding('style.height')
   get hostHeight() {
-    return '100%';
+    return this.height;
+  }
+
+  /** A fixed height must not be squeezed by a flex column (e.g. inside a GemCard). */
+  @HostBinding('style.min-height')
+  get hostMinHeight() {
+    return this.height?.endsWith('%') ? null : this.height;
   }
 
   /** Labels displayed on the angular axis. */

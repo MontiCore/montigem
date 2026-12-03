@@ -14,6 +14,11 @@
     list-style-type: none;
   }
 
+  /* A node with content is an <li>; at the top level no list wraps it, so it would show a bullet */
+  li:has(> .gem-tree-node) {
+    list-style-type: none;
+  }
+
   .gem-tree-node {
     display: flex;
     align-items: center;
