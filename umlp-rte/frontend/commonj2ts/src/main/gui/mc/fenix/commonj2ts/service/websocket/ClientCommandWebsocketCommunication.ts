@@ -9,12 +9,11 @@ import {CommandResultReceiveObserver} from "../../command/CommandResultReceiveOb
 import {SimpleResult} from "../../command/SimpleResult";
 import {LoadingState} from "../../common/LoadingState";
 import {webSocket, WebSocketSubject} from 'rxjs/webSocket';
-import {BehaviorSubject, defer, filter, firstValueFrom, merge, pairwise, retry, Subject, timer} from "rxjs";
+import {BehaviorSubject, defer, filter, firstValueFrom, merge, of, pairwise, retry, Subject, timeout, timer} from "rxjs";
 import {Log} from "../../logging";
 
 export class ClientCommandWebsocketCommunication implements ClientCommandCommunication {
   public static MAX_TRIES: number = 10;
-  private maxWaitingTime: number = 6000; // 6 seconds
   // TODO AGe: any
   private session: WebSocketSubject<any>;
   // TODO AGe: URI
@@ -26,7 +25,7 @@ export class ClientCommandWebsocketCommunication implements ClientCommandCommuni
   private messages: Map<number, Subject<CommandResult<any>>> = new Map();
 
   private commandObserver: Array<CommandReceiveObserver> = [];
-  private commandObserverChain: Promise<any> = Promise.resolve();
+  private commandObserverChain: Promise<void> = Promise.resolve();
   private commandResultObserver: Array<CommandResultReceiveObserver> = [];
 
   private socket: WebSocketSubject<any>;
@@ -40,7 +39,7 @@ export class ClientCommandWebsocketCommunication implements ClientCommandCommuni
   private initLatch: number;
   /**/
 
-  public constructor(uri: string) {
+  public constructor(uri: string, private readonly responseTimeoutMs: number = 60_000) {
     this.uri = uri;
   }
 
@@ -63,7 +62,10 @@ export class ClientCommandWebsocketCommunication implements ClientCommandCommuni
       const commandId = command.getId();
       const resultSubject = new Subject<CommandResult<T>>();
       this.messages.set(commandId, resultSubject);
-      const result = firstValueFrom(resultSubject, {defaultValue: null});
+      const result = firstValueFrom(
+        resultSubject.pipe(timeout({first: this.responseTimeoutMs, with: () => of(null)})),
+        {defaultValue: null}
+      );
       try {
         Log.info(`Sending message to server: ${payload}`, this.constructor.name);
         if (this.sendMessage(payload)) {
@@ -129,7 +131,9 @@ export class ClientCommandWebsocketCommunication implements ClientCommandCommuni
         resetOnSuccess: true,
       })
     ).subscribe({
-      next: message => this.handleTextMessage(message),
+      next: message => {
+        void this.handleTextMessage(message).catch(error => Log.error(`WebSocket message handling failed: ${error}`));
+      },
       error: err => {
         Log.error(err);
         this.afterConnectionClosed();
@@ -186,7 +190,6 @@ export class ClientCommandWebsocketCommunication implements ClientCommandCommuni
     return true;
   }
 
-  // TODO AGe: any message
   protected async handleTextMessage(message: any): Promise<void> {
     if (this.expectInitMessage()) {
       // RxJS has already parsed the server's JSON frame.
@@ -195,44 +198,56 @@ export class ClientCommandWebsocketCommunication implements ClientCommandCommuni
       } else {
         Log.warn("Ignoring WebSocket message before participant registration");
       }
-    } else {
-      // Fall Antwort eines Requests, oder Erhalt eines weitergeleiteten Commands zur
-      // Datensynchronisierung.
-      // TODO AHe, MH: Wasteful way of distinguishing commands and results
-      // TODO AGe: what?
-      const payload = JSON.stringify(message);
-      let commandResultOptional: CommandResult<any> = null;
-      commandResultOptional = await CommandObjectMapper.deserializeResponse(payload);
+      return;
+    }
 
-      if (commandResultOptional != null) { // TODO MH: Need to check for participantId
-        // Fall Antwort eines Requests
-        let commandResult: CommandResult<any> = commandResultOptional;
-        if (this.messages.has(commandResult.getCommandId())) {
-          this.messages.get(commandResult.getCommandId()).next(commandResult);
-        } else {
-          // TODO AGe: received some rogue command?
+    if (message === null || typeof message !== "object") {
+      Log.warn("Ignoring unrecognized WebSocket message");
+      return;
+    }
+
+    if (typeof message.commandType === "string") {
+      this.commandObserverChain = this.commandObserverChain.then(async () => {
+        const command = await CommandObjectMapper.deserializeCommand(JSON.stringify(message));
+        if (command != null) {
+          Log.trace(`Received command ${command.getId()}`, this.constructor.name);
+          for (const observer of this.commandObserver) {
+            await observer(command);
+          }
         }
-        // this.messages.set(commandResult.getCommandId(), commandResult);
-        for (const observer of this.commandResultObserver) {
-          observer(commandResult);
-        }
-      } else {
-        let commandOptional: Command<Object> = null;
-        commandOptional = await CommandObjectMapper.deserializeCommand(payload);
-        if (commandOptional != null) {
-          //Fall Antwort eines Erhalt eines weitergeleiteten Commands zur Datensynchronisierung
-          Log.trace("Received command "+commandOptional.getId(),"ClientCommandWebsocketCommunication")
-          let finalCommandOptional: Command<Object> = commandOptional;
-          // Mutex
-          this.commandObserverChain = this.commandObserverChain.then(() => {
-            return this.commandObserver.reduce((prevPromise, consumer) => {
-              return prevPromise.then(() => {
-                return consumer(finalCommandOptional);
-              });
-            }, Promise.resolve());
-          });
-        }
+      }).catch(error => Log.warn(`Received command ${message.commandType} (${message.id}) failed: ${error}`));
+    } else if (Number.isSafeInteger(message.commandId) && typeof message.typeParameter === "string") {
+      // A pushed command can send a request while the command queue is waiting for it.
+      await this.handleResponse(message.commandId, message.typeParameter, JSON.stringify(message));
+    } else {
+      Log.warn("Ignoring unrecognized WebSocket message");
+    }
+  }
+
+  private async handleResponse(commandId: number, typeParameter: string, payload: string): Promise<void> {
+    const pending = this.messages.get(commandId);
+    if (pending === undefined) {
+      return;
+    }
+
+    let response: CommandResult<unknown>;
+    try {
+      response = await CommandObjectMapper.deserializeResponse(payload);
+      if (response?.getCommandId() !== commandId) {
+        throw new Error("Missing or mismatched command result");
       }
+    } catch (error) {
+      Log.warn(`Could not decode WebSocket response for command ${commandId} (${typeParameter}): ${error}`);
+      response = new SimpleResult<unknown>().createFromLoadingState(commandId, LoadingState.FAILED_TO_LOAD, typeParameter);
+    }
+
+    // The request may have timed out or disconnected during deserialization.
+    if (this.messages.get(commandId) !== pending) {
+      return;
+    }
+    pending.next(response);
+    for (const observer of this.commandResultObserver) {
+      observer(response);
     }
   }
 

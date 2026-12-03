@@ -1,5 +1,6 @@
 package loadingtests.e2e;
 
+import com.microsoft.playwright.Page;
 import loadingtests.Animal;
 import loadingtests.Food;
 import loadingtests.LoadingTestsManager;
@@ -15,6 +16,21 @@ public class E2EUtil {
   public static final String isLoadedPersonFunction = "arg => window.LoadingTestsManager.isLoadedPerson(arg)";
   public static final String isLoadedPlayerFunction = "arg => window.LoadingTestsManager.isLoadedPlayer(arg)";
   public static final String isLoadedGameFunction = "arg => window.LoadingTestsManager.isLoadedGame(arg)";
+
+  /** Waits for the resolved cache checks for all requested objects in one browser evaluation per poll. */
+  public static void waitUntilLoaded(Page page, String isLoadedFunction, List<Long> gemIds) {
+    var ids = gemIds.stream().map(Long::intValue).toList();
+    String allLoaded = """
+        async ids => {
+          const isLoaded = %s;
+          for (const id of ids) {
+            if (!(await isLoaded(id))) return false;
+          }
+          return true;
+        }
+        """.formatted(isLoadedFunction);
+    page.waitForCondition(() -> Boolean.TRUE.equals(page.evaluate(allLoaded, ids)));
+  }
 
   public static void createDummyData(List<Long> personGemIds, List<Long> animalGemIds, List<Long> foodGemIds) {
 

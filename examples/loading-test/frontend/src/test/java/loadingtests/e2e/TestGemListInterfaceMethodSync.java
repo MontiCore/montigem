@@ -12,8 +12,6 @@ import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static umlp.test_rte.playwright.ComponentKind.GemButton;
 
 public class TestGemListInterfaceMethodSync extends AbstractLoadingTestsE2ETest {
@@ -41,8 +39,7 @@ public class TestGemListInterfaceMethodSync extends AbstractLoadingTestsE2ETest 
     Locator l = page.locator(GemButton.selector() + ":text-is(\"Test List Interface Add\")");
     l.click();
 
-    waitRdy(page);
-    assertEquals(1, leftSide.getConnectedRightListList().size());
+    page.waitForCondition(() -> leftSide.getConnectedRightListList().size() == 1);
     assertEquals(rightSide.getGemId(), leftSide.getConnectedRightListList().get(0).getGemId());
   }
 
@@ -55,8 +52,7 @@ public class TestGemListInterfaceMethodSync extends AbstractLoadingTestsE2ETest 
 
     page.locator(GemButton.selector() + ":text-is(\"Test List Interface Remove\")").click();
 
-    waitRdy(page);
-    assertTrue(leftSide.getConnectedRightListList().isEmpty());
+    page.waitForCondition(() -> leftSide.getConnectedRightListList().isEmpty());
   }
 
   @Disabled

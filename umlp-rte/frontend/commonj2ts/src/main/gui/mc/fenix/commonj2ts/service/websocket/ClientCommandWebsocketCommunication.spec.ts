@@ -6,6 +6,7 @@ import {Command} from "../../command/Command";
 import {CommandManager} from "../../command/CommandManager";
 import {CommandObjectMapper} from "../../command/CommandObjectMapper";
 import {SimpleResult} from "../../command/SimpleResult";
+import {LoadingState} from "../../common/LoadingState";
 import {ClientCommandWebsocketCommunication} from "./ClientCommandWebsocketCommunication";
 
 class TestSocket {
@@ -53,7 +54,15 @@ const serialize = (command: Command<unknown>) => JSON.stringify({
   participantId: command.getParticipantId()
 });
 
-describe("WebSocket participant registration", () => {
+const reply = (commandId: number) => ({
+  commandId,
+  typeParameter: "Test",
+  simpleResult: true,
+  successful: true,
+  value: "ok"
+});
+
+describe("WebSocket command communication", () => {
   let manager: ClientCommandManager;
   let readiness: boolean[];
   let participantIds: number[];
@@ -65,13 +74,13 @@ describe("WebSocket participant registration", () => {
     TestSocket.instances = [];
     vi.spyOn(CommandObjectMapper, "serializeCommand").mockImplementation(async command => serialize(command));
     vi.spyOn(CommandObjectMapper, "deserializeResponse").mockImplementation(async payload =>
-      new SimpleResult<string>().createFromObject(JSON.parse(payload).id, "ok", "Test")
+      new SimpleResult<string>().createFromObject(JSON.parse(payload).commandId, "ok", "Test")
     );
 
     readiness = [];
     participantIds = [];
     disconnectCount = 0;
-    const communication = new ClientCommandWebsocketCommunication("ws://localhost");
+    const communication = new ClientCommandWebsocketCommunication("ws://localhost", 1_000);
     communication.onParticipantRegistration(id => participantIds.push(id));
     communication.onDisconnected(() => disconnectCount++);
     manager = new ClientCommandManager(communication, connected => readiness.push(connected));
@@ -106,7 +115,7 @@ describe("WebSocket participant registration", () => {
     expect(participantIds).toEqual([42]);
     expect(CommandManager.getParticipantId()).toBe(42);
     expect(socket.send).toHaveBeenCalledExactlyOnceWith('{"id":1,"participantId":42}');
-    socket.receive({id: 1});
+    socket.receive(reply(1));
     expect(await (await result).isSuccessful()).toBe(true);
   });
 
@@ -153,7 +162,101 @@ describe("WebSocket participant registration", () => {
     expect(disconnectCount).toBe(1);
     expect(CommandManager.getParticipantId()).toBe(43);
     expect(newSocket.send).toHaveBeenCalledExactlyOnceWith('{"id":2,"participantId":43}');
-    newSocket.receive({id: 2});
+    newSocket.receive(reply(2));
     expect(await (await queuedResult).isSuccessful()).toBe(true);
+  });
+
+  it("applies pushed commands in wire order and continues after one rejects", async () => {
+    const socket = TestSocket.instances[0];
+    socket.open();
+    socket.receive(42);
+
+    const received = new TestCommand();
+    received.setId(1);
+    const runReceived = vi.spyOn(received, "doRun").mockRejectedValue(new Error("command failed"));
+    const following = new TestCommand();
+    following.setId(2);
+    const runFollowing = vi.spyOn(following, "doRun");
+    let finishDecoding!: (command: TestCommand) => void;
+    vi.spyOn(CommandObjectMapper, "deserializeCommand")
+      .mockImplementationOnce(() => new Promise(resolve => { finishDecoding = resolve; }))
+      .mockResolvedValueOnce(following);
+
+    socket.receive({id: 1, commandType: "FailingCommand"});
+    socket.receive({id: 2, commandType: "FollowingCommand"});
+    await vi.advanceTimersByTimeAsync(0);
+    expect(runFollowing).not.toHaveBeenCalled();
+
+    finishDecoding(received);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(runReceived).toHaveBeenCalledTimes(1);
+    expect(runFollowing).toHaveBeenCalledTimes(1);
+    expect(CommandObjectMapper.deserializeResponse).not.toHaveBeenCalled();
+  });
+
+  it.each(["returns null", "rejects"])("settles a request and resumes the push queue when reply decoding %s", async failure => {
+    const socket = TestSocket.instances[0];
+    socket.open();
+    socket.receive(42);
+
+    const load = new TestCommand();
+    load.setId(3);
+    const received = new TestCommand();
+    const runReceived = vi.spyOn(received, "doRun").mockImplementation(() => CommandManager.executeCommand(load));
+    const following = new TestCommand();
+    const runFollowing = vi.spyOn(following, "doRun");
+    const deserializeCommand = vi.spyOn(CommandObjectMapper, "deserializeCommand")
+      .mockResolvedValueOnce(received)
+      .mockResolvedValueOnce(following);
+    const deserializeResponse = vi.mocked(CommandObjectMapper.deserializeResponse);
+    if (failure === "returns null") {
+      deserializeResponse.mockResolvedValueOnce(null);
+    } else {
+      deserializeResponse.mockRejectedValueOnce(new Error("invalid object"));
+    }
+
+    socket.receive({id: 1, commandType: "LoadFromPush"});
+    socket.receive({id: 2, commandType: "FollowingCommand"});
+    await vi.advanceTimersByTimeAsync(0);
+    expect(socket.send).toHaveBeenCalledExactlyOnceWith('{"id":3,"participantId":42}');
+    expect(runFollowing).not.toHaveBeenCalled();
+
+    socket.receive(reply(3));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(runFollowing).toHaveBeenCalledTimes(1);
+    expect(deserializeCommand).toHaveBeenCalledTimes(2);
+    const result = await runReceived.mock.results[0].value;
+    expect(result.getCommandId()).toBe(3);
+    expect(result.getTypeParameter()).toBe("Test");
+    expect(result.asSimpleResult().getLoadingState()).toBe(LoadingState.FAILED_TO_LOAD);
+  });
+
+  it("times out a missing reply, ignores a late reply, and allows later requests", async () => {
+    const socket = TestSocket.instances[0];
+    socket.open();
+    socket.receive(42);
+
+    const command = new TestCommand();
+    command.setId(1);
+    const result = CommandManager.executeCommand(command);
+    const settled = vi.fn();
+    void result.then(settled);
+    await vi.advanceTimersByTimeAsync(999);
+    expect(settled).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect((await result).asSimpleResult().getLoadingState()).toBe(LoadingState.FAILED_TO_LOAD);
+    expect(socket.send).toHaveBeenCalledTimes(1);
+
+    socket.receive(reply(1));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(CommandObjectMapper.deserializeResponse).not.toHaveBeenCalled();
+
+    const next = new TestCommand();
+    next.setId(2);
+    const nextResult = CommandManager.executeCommand(next);
+    await vi.advanceTimersByTimeAsync(0);
+    socket.receive(reply(2));
+    expect(await (await nextResult).isSuccessful()).toBe(true);
+    expect(socket.send).toHaveBeenCalledTimes(2);
   });
 });
