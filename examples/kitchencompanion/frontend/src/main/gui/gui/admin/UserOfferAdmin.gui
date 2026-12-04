@@ -21,8 +21,8 @@ import gui.management.OfferCard;
 component UserOfferAdmin(User user, List<Offer> offers){
   row@GemRow(hAlign = "center",vAlign = "center", colGap="1rem", rowGap="1rem", wrap="wrap", components = [
     @iterate(Offer offer : offers){
-      @guard(offer.inStock){
-        @OfferCard(offer = offer, user = user, count = getTallyCount(offer), adminRights = true);
+      @guard(isOfferVisible(offer)){
+        @OfferCard(offer = offer, user = user, count = getTallyCount(offer), adminRights = true, canRemoveTally = isRemovable(offer));
       }
     }
   ]);

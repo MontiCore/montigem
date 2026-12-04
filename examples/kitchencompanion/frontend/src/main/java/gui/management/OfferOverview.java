@@ -20,7 +20,7 @@ public class OfferOverview extends OfferOverviewTOP {
 
   @Override
   public Boolean search(Offer offer) {
-    return UserFilter.matchesOffer(getSearchLetter(), offer);
+    return UserFilter.matchesOffer(getSearchLetter(), offer) && getUser().isOfferVisible(offer);
   }
   
   @Override
@@ -31,9 +31,9 @@ public class OfferOverview extends OfferOverviewTOP {
   @Override
   public List<Offer> getOfferList(User user) {
     if (user.hasOrderedTallies() || user.getReceiptsList().isEmpty()) {
-      return Tally.offersOf(user.getPrevTalliesList());
+      return Tally.offersInStockFirst(user.getPrevTalliesList());
     }
-    return Tally.offersOf(user.getReceiptsList().get(0).getPastTalliesList());
+    return Tally.offersInStockFirst(user.getReceiptsList().get(0).getPastTalliesList());
   }
 
   @Override
@@ -48,6 +48,11 @@ public class OfferOverview extends OfferOverviewTOP {
   @Override
   public void destroy() {
     super.destroy();
+  }
+
+  @Override
+  public Boolean isRemovable(Offer offer) {
+    return getUser() != null && getUser().canRemoveTally(false, offer);
   }
 
   @Override

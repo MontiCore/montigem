@@ -1,4 +1,5 @@
 package gui.admin;
+import gui.base.Header;
 import mc.fenix.arrange.GemColumn;
 import gui.kitchen.UserPanel;
 import KitchenCompanion.User;
@@ -7,6 +8,7 @@ import KitchenCompanion.KitchenCompanionRole;
 import gui.management.AlphabetSearch;
 
 page UserPage(List<User> userList, String searchLetter = "") {
+    userPageHeader@Header(headline = "Users", backBtnNeeded = true);
     @GemColumn(hAlign = "center", vAlign = "center", rowGap="1rem",
       components = [
         @AlphabetSearch(selectedLetter = searchLetter, userOrOffer = true, onSelect = selectLetter()),

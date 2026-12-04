@@ -8,8 +8,8 @@ import mc.fenix.input.GemDropdownInputTypes.Option;
 import mc.fenix.arrange.GemRow;
 
 component UserForm(User u, String formName, GUIViewElement confirm, GUIViewElement back){
-  @GemCard(title = formName, component =
-    @GemColumn(width = "min(40ch, calc(100vw - 4rem))", rowGap = "5px", components = [
+  userFormCard@GemCard(title = formName, component =
+    userFormColumn@GemColumn(width = "100%", rowGap = "5px", components = [
 
       name@GemTextInput(
         labelText = "Name: ",
@@ -36,7 +36,7 @@ component UserForm(User u, String formName, GUIViewElement confirm, GUIViewEleme
         validity = null,
         keyRelease = entryToLower(u)
       ),
-      @GemTextInput(
+      balance@GemTextInput(
         inputType = "number",
         labelText = "Balance",
         placeholder = "0",
@@ -48,7 +48,7 @@ component UserForm(User u, String formName, GUIViewElement confirm, GUIViewEleme
         entry = u.role,
         options = null
       ),
-      @GemRow(components = [
+      userFormButtons@GemRow(colGap = "0.5rem", height = "fit-content", components = [
         confirm,
         back
       ])

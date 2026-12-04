@@ -1,0 +1,29 @@
+@import "variables";
+
+:host {
+  display: block;
+  padding: 1.5rem 1rem 0;
+  box-sizing: border-box;
+}
+
+:host ::ng-deep {
+  .userFormCard {
+    display: block;
+    width: min(100%, 32rem) !important;
+    margin: 0 auto;
+  }
+
+  .userFormButtons {
+    padding-top: 0.75rem;
+  }
+
+  .userFormButtons .gem-button {
+    margin: 0;
+  }
+}
+
+@include phone {
+  :host {
+    padding: 1rem 0.75rem 0;
+  }
+}

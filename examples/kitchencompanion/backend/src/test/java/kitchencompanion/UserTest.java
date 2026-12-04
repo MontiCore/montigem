@@ -78,12 +78,26 @@ public class UserTest extends KitchenCompanionMockTestSetup {
   public void adminCanRemoveTallyBelowZeroToCorrectAlreadyBookedOrders() {
     Offer coffee = offer("Kaffee", 0.25);
     User u = user("Tom", "Hanks", "THa", KitchenCompanionRole.USER);
-    stock(u, coffee);
+    u.addTallies(tally(coffee, 0));
+    u.addPrevTallies(tally(coffee, 1));
 
     assertTrue(u.canRemoveTally(true, coffee));
     u.removeTally(true, coffee);
 
     assertEquals(-1, Tally.countFor(u.getTalliesList(), coffee));
+  }
+
+  @Test
+  public void adminCannotRemoveTallyOnceNothingIsBookedAnyMore() {
+    Offer coffee = offer("Kaffee", 0.25);
+    User u = user("Tom", "Hanks", "THa", KitchenCompanionRole.USER);
+    stock(u, coffee);
+
+    // nothing booked this month: removing would make the bill negative
+    assertFalse(u.canRemoveTally(true, coffee));
+    u.removeTally(true, coffee);
+
+    assertEquals(0, Tally.countFor(u.getTalliesList(), coffee));
   }
 
   @Test

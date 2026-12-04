@@ -1,23 +1,31 @@
 package gui.admin;
+import gui.base.Header;
 import mc.fenix.basic.GemButton;
+import mc.fenix.arrange.GemRow;
+import mc.fenix.arrange.GemColumn;
 import gui.admin.UserForm;
 import gui.admin.UserOfferAdmin;
 import KitchenCompanion.User;
 
 page UserEdit(User user){
-  @UserForm(
-      u = user,
-      formName = "Edit User",
-      confirm =
-        @GemButton(
-          label = "confirm",
-          leftClick = confirm(user)
-        ),
-      back =
-        @GemButton(
-          label = "delete",
-          leftClick = deleteAndNavigate(user)
-        )
-  );
-  @UserOfferAdmin(user = user);
+  userEditPage@GemColumn(components = [
+    userEditHeader@Header(headline = user.formattedName, backBtnNeeded = true),
+    userEditLayout@GemRow(components = [
+      userEditForm@UserForm(
+          u = user,
+          formName = "Edit User",
+          confirm =
+            confirmBtn@GemButton(
+              label = "confirm",
+              leftClick = confirm(user)
+            ),
+          back =
+            deleteBtn@GemButton(
+              label = "delete",
+              leftClick = deleteAndNavigate(user)
+            )
+      ),
+      userEditTallies@UserOfferAdmin(user = user)
+    ])
+  ]);
 }
