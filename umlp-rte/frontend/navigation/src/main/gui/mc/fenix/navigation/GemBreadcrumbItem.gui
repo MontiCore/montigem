@@ -1,0 +1,23 @@
+
+/* (c) https://github.com/MontiCore/monticore */
+package mc.fenix.navigation;
+
+/**
+ * GemBreadcrumbItem represents a single entry within a breadcrumb trail.
+ * It displays a hierarchical navigation element that indicates a specific
+ * position within the application's navigation path.
+ */
+component GemBreadcrumbItem(
+
+  /** Route associated with the breadcrumb entry. */
+  String title,
+
+  /** Name of the icon displayed alongside the breadcrumb entry. */
+  String iconName = null,
+
+  /** Change the color of the GemBreadcrumbItem. */
+  String color = "blue",
+
+  /** Callback executed when the breadcrumb entry is clicked. */
+  Event<Void> leftClick
+)
