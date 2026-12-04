@@ -22,6 +22,6 @@ export class GemBreadcrumbList extends GemBreadcrumbListComponent {
 
   @HostBinding('style.height')
   get _hostHeight(): string {
-    return this.height || '100%';
+    return this.height || 'auto';
   }
 }

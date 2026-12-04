@@ -1,16 +1,19 @@
+
 /* (c) https://github.com/MontiCore/monticore */
 package mc.fenix.navigation;
 
 /**
-  GemNavList renders a vertical navigation list, e.g. for a sidebar menu. It arranges
-  navigation entries such as `GemNavItem` between an optional header and footer.
-*/
+ * GemBreadcrumbList renders a breadcrumb trail that represents the current
+ * location within an application's hierarchical structure. It arranges
+ * breadcrumb entries in the order of the navigation path.
+ */
 component GemBreadcrumbList(
-  /** Navigation entries displayed in the list, e.g. `GemNavItem` instances. */
+  /** Breadcrumb entries displayed in the breadcrumb trail. */
   List<GUIViewElement> components,
 
-  /** Width of the list. */
+  /** Specifies the width of the breadcrumb trail. Defaults to "auto". */
   String width = "auto",
-  /** Height of the list. */
-  String height = "100%"
+
+  /** Specifies the height of the breadcrumb trail. Defaults to "auto". */
+  String height = "auto"
 )
