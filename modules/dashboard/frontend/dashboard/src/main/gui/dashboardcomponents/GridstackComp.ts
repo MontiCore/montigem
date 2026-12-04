@@ -54,6 +54,15 @@ export class GridstackComp extends GridstackCompComponent implements OnDestroy {
   @ViewChild(GridstackComponent)
   gridComp!: GridstackComponent;
 
+  @ViewChild('chartViewport', { static: true })
+  private chartViewport!: ElementRef<HTMLElement>;
+
+  private updateScrollHint = (): void => {
+    const viewport = this.chartViewport.nativeElement;
+    const remainingHeight = viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop;
+    this.host.nativeElement.toggleAttribute('data-content-below',
+        this.currentWidgets.size > 0 && remainingHeight > 2);
+  };
 
   // We use this method instead of ngOnInit which is handled in a extended class
   public override async init() {
@@ -312,14 +321,20 @@ export class GridstackComp extends GridstackCompComponent implements OnDestroy {
         this.scheduleGeometryUpdate();
       }).catch(e => console.error('GridstackComp layout save failed', e));
     });
-    this.hostResizeObserver = new ResizeObserver(() => this.fitCellHeightToPage());
+    this.chartViewport.nativeElement.addEventListener('scroll', this.updateScrollHint, { passive: true });
+    this.hostResizeObserver = new ResizeObserver(() => {
+      this.fitCellHeightToPage();
+      this.updateScrollHint();
+    });
     this.hostResizeObserver.observe(this.host.nativeElement);
+    this.hostResizeObserver.observe(this.gridComp.grid.el);
   }
 
   override ngOnDestroy() {
     this.destroyed = true;
     window.clearTimeout(this.geometryUpdateTimer);
     ComponentObserverManager.removeObservers(this.geometryObserverOwner);
+    this.chartViewport.nativeElement.removeEventListener('scroll', this.updateScrollHint);
     this.hostResizeObserver?.disconnect();
     super.ngOnDestroy();
   }
@@ -418,6 +433,7 @@ export class GridstackComp extends GridstackCompComponent implements OnDestroy {
     }
     // the first resize notification can arrive before the page layout is final
     this.fitCellHeightToPage();
+    this.updateScrollHint();
   }
 }
 

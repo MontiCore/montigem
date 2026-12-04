@@ -1,0 +1,74 @@
+@import "variables";
+
+:host ::ng-deep {
+  .userEditPage {
+    height: 100dvh !important;
+    overflow: hidden;
+  }
+
+  .userEditHeader {
+    flex: 0 0 auto;
+  }
+
+  .userEditHeader .grid {
+    max-height: none !important;
+  }
+
+  .userEditLayout {
+    flex: 1 1 0;
+    min-height: 0;
+    height: auto !important;
+    overflow: hidden;
+  }
+
+  .userEditForm,
+  .userEditTallies {
+    height: 100%;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .userEditForm {
+    flex: 0 0 auto;
+    width: 30rem;
+    max-width: 40%;
+  }
+
+  .userEditTallies {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .deleteBtn .gem-button,
+  .deleteBtn .gem-button:hover:enabled {
+    background-color: var(--color-error);
+  }
+}
+
+@include phone {
+  :host ::ng-deep {
+    .userEditPage {
+      height: auto !important;
+      overflow: visible;
+    }
+
+    .userEditLayout {
+      flex: 0 0 auto;
+      flex-direction: column;
+      height: auto !important;
+      overflow: visible;
+    }
+
+    .userEditForm,
+    .userEditTallies {
+      flex: 0 0 auto;
+      height: auto;
+      overflow-y: visible;
+    }
+
+    .userEditForm {
+      width: 100%;
+      max-width: none;
+    }
+  }
+}

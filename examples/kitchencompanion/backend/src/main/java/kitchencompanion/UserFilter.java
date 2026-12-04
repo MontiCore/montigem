@@ -39,6 +39,15 @@ public class UserFilter {
     return true;
   }
 
+  public static Boolean noVisibleOfferFor(String letter, User user) {
+    for (Offer offer : KitchenCompanionManager.getOfferList()) {
+      if (user.isOfferVisible(offer) && startsWith(offer.getName(), normalize(letter))) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   private static boolean hasRole(User user, KitchenCompanionRole role) {
     if (role == KitchenCompanionRole.USER) {
       return user.getRole() == KitchenCompanionRole.USER

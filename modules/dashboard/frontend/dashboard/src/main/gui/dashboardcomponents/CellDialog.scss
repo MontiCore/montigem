@@ -1,3 +1,23 @@
+:host > :is(.tabsRow, .validationRow, .editActions, .createMainActions, .createExtraActions) {
+  flex: 0 0 auto;
+  height: auto !important;
+}
+
+:host > .validationRow {
+  max-height: min(8rem, 22dvh);
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+
+:host > .dialogBody {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto !important;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
 :host ::ng-deep .errorMessage {
   background-color: lighten(red, 40%) !important;
   text-align: center;

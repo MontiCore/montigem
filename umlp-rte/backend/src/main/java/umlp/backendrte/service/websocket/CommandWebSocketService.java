@@ -107,18 +107,19 @@ public class CommandWebSocketService extends TextWebSocketHandler implements Web
 
   @Override
   public void handleTransportError(WebSocketSession session, Throwable exception) throws Exception {
-    Log.warn("Encountered error in WebSocket Connection with client "+participants.get(session).getParticipantId(), exception);
+    Log.warn("Encountered error in WebSocket connection " + session.getId(), exception);
     super.handleTransportError(session, exception);
   }
 
   @Override
   public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
-    Log.info("Closing websocket connection for client "+participants.get(session).getParticipantId()+
-        ". CloseStatus: "+status.toString(), this.getClass().getName());
     messageBuffers.remove(session);
-    if (clientIds.containsKey(session.getId())) {
-      CommandManager.deregister(clientIds.get(session.getId()));
-      clientIds.remove(session.getId());
+    participants.remove(session);
+    Long participantId = clientIds.remove(session.getId());
+    if (participantId != null) {
+      Log.info("Closing websocket connection for client " + participantId + ". CloseStatus: " + status,
+          this.getClass().getName());
+      CommandManager.deregister(participantId);
     }
   }
 

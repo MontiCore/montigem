@@ -39,7 +39,8 @@ public class ChatService {
 
   ChatService(ChatModel model) {
     service = new chatmodule.ChatService(model,
-        AssistantInstructions.load(ChatService.class.getClassLoader(), "chat/instructions.list"));
+        AssistantInstructions.load(ChatService.class.getClassLoader(), "chat/instructions.list"),
+        "The dashboard assistant could not respond. Please try again.");
   }
 
   private static String environmentOrThrow(String name) {

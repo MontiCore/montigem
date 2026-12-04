@@ -62,7 +62,13 @@ public class Subtotal extends SubtotalTOP {
 
   @Override
   public List<Offer> getOfferList(User user) {
-    return Tally.offersOf(user.getPrevTalliesList());
+    List<Offer> visible = new ArrayList<>();
+    for (Offer o : Tally.offersOf(user.getPrevTalliesList())) {
+      if (user.isOfferVisible(o)) {
+        visible.add(o);
+      }
+    }
+    return visible;
   }
 
   @Override

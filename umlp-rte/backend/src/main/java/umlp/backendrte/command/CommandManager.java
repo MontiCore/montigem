@@ -15,12 +15,17 @@ import de.se_rwth.commons.logging.Log;
 import umlp.backendrte.util.LogUtil;
 
 import jakarta.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.ObjLongConsumer;
 
 public class CommandManager {
   // Id dieses Clients/Servers
@@ -34,6 +39,8 @@ public class CommandManager {
   protected long runningClientId = 1;
 
   protected static CommandManager instance;
+  private final List<ParticipantLifecycleListener> lifecycleListeners =
+      Collections.synchronizedList(new ArrayList<>());
 
   // Maximale Anzahl an gemIDs pro LoadAll<X>WithIDs-Command
   public static int loadBatchSize = 5000;
@@ -44,6 +51,20 @@ public class CommandManager {
 
   public static void deregister(long participantId) {
     getInstance()._deregister(participantId);
+  }
+
+  /** Installs a listener on this manager during backend startup. */
+  public void addParticipantLifecycleListener(ParticipantLifecycleListener listener) {
+    Objects.requireNonNull(listener);
+    synchronized (lifecycleListeners) {
+      if (!lifecycleListeners.contains(listener)) {
+        lifecycleListeners.add(listener);
+      }
+    }
+  }
+
+  public void removeParticipantLifecycleListener(ParticipantLifecycleListener listener) {
+    lifecycleListeners.remove(listener);
   }
 
   public static long getParticipantId() {
@@ -58,11 +79,29 @@ public class CommandManager {
     long participantId = runningClientId++;
     particpants.put(participantId, participant);
     participant.setParticipantId(participantId);
+    notifyParticipantListeners(participantId, ParticipantLifecycleListener::participantRegistered);
     return participantId;
   }
 
   protected void _deregister(long participantId) {
-    particpants.remove(participantId);
+    if (particpants.remove(participantId) == null) {
+      return;
+    }
+    notifyParticipantListeners(participantId, ParticipantLifecycleListener::participantDeregistered);
+  }
+
+  private void notifyParticipantListeners(long participantId, ObjLongConsumer<ParticipantLifecycleListener> callback) {
+    List<ParticipantLifecycleListener> listeners;
+    synchronized (lifecycleListeners) {
+      listeners = List.copyOf(lifecycleListeners);
+    }
+    for (ParticipantLifecycleListener listener : listeners) {
+      try {
+        callback.accept(listener, participantId);
+      } catch (RuntimeException e) {
+        Log.warn("Participant lifecycle callback failed for " + participantId + " in " + listener.getClass().getName(), e);
+      }
+    }
   }
 
 

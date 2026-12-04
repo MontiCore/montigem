@@ -27,7 +27,8 @@ page TestDashboard (List<DashboardModuleConfig> configs, MessageHistory chatHist
           chatTitleText@GemText(value = "Chat")
         ]), component =
         chat@Conversation(msgHistory = chatHistory, contextGemId = getChatContextId(configs, currentView),
-          placeholder = "Nachricht an den Dashboard-Assistenten")
+          placeholder = "Message the dashboard assistant", sendLabel = "Send",
+          waitingLabel = "Thinking…", sourcesLabel = "Sources")
       )
     ])
   ]);

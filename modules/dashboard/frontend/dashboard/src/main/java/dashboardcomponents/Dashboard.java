@@ -572,8 +572,7 @@ public class Dashboard extends DashboardTOP {
                 .instruction(
                     "In this tutorial I will show you the main functionalities and parts of\n" +
                         "this component and familiarize you with navigating through its layout.\n" +
-                        "You can cancel the tutorial anytime by clicking the now red tutorial\n" +
-                        "button again."
+                        "Select Exit tutorial at any time."
                 )
                 .section("1. Introduction")
                 .hasButton(true)

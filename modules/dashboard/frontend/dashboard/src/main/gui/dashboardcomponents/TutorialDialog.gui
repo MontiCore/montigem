@@ -15,7 +15,8 @@ import mc.fenix.basic.GemButton;
 component TutorialDialog(
   int tutorialStep,
   List<TutorialStep> tutorialSteps,
-  Event<Integer> changeTutorialStep
+  Event<Integer> changeTutorialStep,
+  Event<Void> exitTutorial
   ) {
     @GemRow(components = [
       gemIcon@GemImage(width = "75px", height = "75px", source = "assets/images/montigem-diamond.png"),
@@ -25,9 +26,12 @@ component TutorialDialog(
         @iterate(String line: getTutorialInstruction()) {
           instruction@GemText(weight = "700px", value = line);
         },
-        @guard(hasStepButton()) {
-          nextStep@GemButton(leftClick = nextStep(changeTutorialStep), label = "Next");
-        }
+        tutorialActions@GemRow(hAlign = "center", colGap = "10px", components = [
+          exitButton@GemButton(leftClick = exitTutorial, label = "Exit tutorial"),
+          @guard(hasStepButton()) {
+            nextStep@GemButton(leftClick = nextStep(changeTutorialStep), label = "Next");
+          }
+        ])
       ])
     ]);
 }

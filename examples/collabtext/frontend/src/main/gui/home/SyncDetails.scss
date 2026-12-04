@@ -1,0 +1,14 @@
+::ng-deep .cdk-overlay-container .collabSyncPanel {
+  box-sizing: border-box;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  padding: 20px;
+  border-radius: 12px;
+  background: var(--color-surface);
+  color: var(--text-main);
+
+  .closeDetailsButton {
+    align-self: flex-end;
+  }
+}

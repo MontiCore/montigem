@@ -38,6 +38,12 @@ html {
   overflow-x: hidden;
 }
 
+.md-typeset .project-link > a {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
 .md-typeset .admonition.info,
 .md-typeset details.info {
   border-color: var(--md-accent-fg-color);

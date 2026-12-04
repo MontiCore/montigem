@@ -28,6 +28,20 @@ public class Tally extends TallyTOP {
     return 0;
   }
 
+  public static List<Offer> offersInStockFirst(List<Tally> tallies) {
+    List<Offer> inStock = new ArrayList<>();
+    List<Offer> outOfStock = new ArrayList<>();
+    for (Tally t : tallies) {
+      if (t.getOffer().isInStock()) {
+        inStock.add(t.getOffer());
+      } else {
+        outOfStock.add(t.getOffer());
+      }
+    }
+    inStock.addAll(outOfStock);
+    return inStock;
+  }
+
   /**
    * Highest count first, then by product type, then by offer name.
    */

@@ -15,9 +15,8 @@ public class OfferCard extends OfferCardTOP {
     };
   }
 
-
   public void setCanRemove() {
-    this.setCanRemoveTally(getUser().canRemoveTally(isAdminRights(),getOffer()));
+    this.setCanRemoveTally(getUser().canRemoveTally(isAdminRights(), getOffer()));
   }
 
   @Override
@@ -30,20 +29,12 @@ public class OfferCard extends OfferCardTOP {
   }
 
   public void setTallyCount(Offer offer) {
-    int tallyCount = Tally.countFor(getUser().getTalliesList(), offer);
-    String prevTalliesCount = getPrevTallies(offer);
-    if (prevTalliesCount.compareTo("0") == 0 && tallyCount == 0) {
-      setCount("" + 0);
-    } else if (prevTalliesCount.compareTo("0") == 0 && tallyCount > 0) {
-      setCount("" + tallyCount);
-    } else if (prevTalliesCount.compareTo("0") != 0 && tallyCount == 0) {
-      setCount(prevTalliesCount);
+    int current = Tally.countFor(getUser().getTalliesList(), offer);
+    int previous = Tally.countFor(getUser().getPrevTalliesList(), offer);
+    if (previous > 0 && current > 0) {
+      setCount(previous + " +" + current);
     } else {
-      setCount(prevTalliesCount + " " + "+" + "" + tallyCount);
+      setCount("" + (previous + current));
     }
-  }
-
-  private String getPrevTallies(Offer offer) {
-    return "" + Tally.countFor(getUser().getPrevTalliesList(), offer);
   }
 }

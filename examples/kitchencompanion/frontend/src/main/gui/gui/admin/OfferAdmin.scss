@@ -1,16 +1,158 @@
-:host ::ng-deep .button:hover{
-  background-color: white;
-  color: green;
-}
-:host ::ng-deep .gem-card{
-  color: black;
+@import "variables";
+
+:host ::ng-deep {
+  .offerAdminColumn {
+    width: min(100%, 72rem) !important;
+    margin: 0 auto;
+    padding: 1.5rem 1rem 4rem;
+    box-sizing: border-box;
+  }
+
+  .offerGrid {
+    width: 100% !important;
+  }
+
+  .offerBtn,
+  .offerBtnOut {
+    min-width: 16rem !important;
+    max-width: 16rem !important;
+  }
+
+  .offerBtn > .gem-button,
+  .offerBtnOut > .gem-button {
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+    width: 100%;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    color: var(--text-main);
+
+    @include hover {
+      background: transparent;
+      box-shadow: none;
+
+      .gem-card {
+        transform: translateY(-3px);
+        border-color: var(--color-primary);
+      }
+    }
+
+    &:active .gem-card {
+      transform: scale(0.97) translateY(1px);
+    }
+  }
+
+  .offerCard .gem-card,
+  .offerCardOut .gem-card {
+    width: 100%;
+    color: var(--text-main);
+    transition: transform 100ms ease, border-color 100ms ease;
+  }
+
+  .offerCard .gem-card-header,
+  .offerCardOut .gem-card-header {
+    overflow-wrap: anywhere;
+  }
+
+  .offerCard .gem-card-body,
+  .offerCardOut .gem-card-body {
+    padding: 0.5rem;
+    justify-content: center;
+  }
+
+  .offerImage,
+  .offerImageOut {
+    --image-margin: 0;
+    width: 100% !important;
+    height: 12rem !important;
+  }
+
+  .offerImage img,
+  .offerImageOut img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    border: none;
+  }
+
+  .offerCardOut .gem-card {
+    background: var(--color-bg);
+  }
+
+  .offerCardOut .gem-card-header {
+    background: var(--color-bg);
+    color: var(--text-muted);
+  }
+
+  .offerImageOut img {
+    filter: grayscale(1);
+    opacity: 0.45;
+  }
+
+  .offerImageColumnOut {
+    position: relative;
+  }
+
+  .outOfStockText {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    padding: 0.25rem 0.75rem;
+    border-radius: 999px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    color: var(--text-muted);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .outOfStockText {
+    width: max-content !important;
+  }
+
+  .outOfStockText * {
+    margin: 0;
+    white-space: nowrap;
+  }
 }
 
-:host ::ng-deep .gem-button{
-  background-color: white;
-  color: black;
-}
-:host ::ng-deep .gem-button:hover{
-  color: red;
-  background-color: black ;
+@include phone {
+  :host ::ng-deep {
+    .offerAdminColumn {
+      padding: 1rem 1rem 4rem;
+    }
+
+    .offerGrid {
+      column-gap: 0.75rem !important;
+      row-gap: 0.75rem !important;
+    }
+
+    .offerGrid > .offerTile,
+    .offerGrid > .offerTileOut {
+      width: calc(50% - 0.375rem) !important;
+    }
+
+    .offerBtn,
+    .offerBtnOut {
+      min-width: 0 !important;
+      max-width: 100% !important;
+    }
+
+    .offerCard .gem-card-header,
+    .offerCardOut .gem-card-header {
+      font-size: 0.9rem;
+    }
+
+    .offerImage,
+    .offerImageOut {
+      height: 7rem !important;
+    }
+
+    .outOfStockText {
+      font-size: 0.8rem;
+    }
+  }
 }
