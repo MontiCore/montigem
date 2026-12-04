@@ -91,8 +91,11 @@ To create a library:
     ```ts
     export * from './lib/MyComp';
     ```
-7.  Add following entry to `"projects"` object in `angular.json` file in root
-    folder:
+7.  Add `experimental/tsconfig.spec.json` with
+    `{ "extends": "../tsconfig.spec.json" }`. Angular finds this file in the
+    library directory. The shared config resolves `${configDir}` to that
+    directory when selecting specs.
+    Add the following entry to `"projects"` in the workspace's `angular.json`:
     ```json
     "@umlp/experimental": {
       "projectType": "library",
@@ -116,10 +119,7 @@ To create a library:
           "defaultConfiguration": "production"
         },
         "test": {
-          "builder": "@angular/build:unit-test",
-          "options": {
-            "tsConfig": "tsconfig.spec.json"
-          }
+          "builder": "@angular/build:unit-test"
         }
       }
     }
@@ -257,10 +257,7 @@ To remove a library:
           "defaultConfiguration": "production"
         },
         "test": {
-          "builder": "@angular/build:unit-test",
-          "options": {
-            "tsConfig": "tsconfig.spec.json"
-          }
+          "builder": "@angular/build:unit-test"
         }
       }
     }
