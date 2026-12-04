@@ -3,37 +3,54 @@ ${tc.signature( "assoc","sourceName","targetName","sourceType","targetType",
                 "isSourceList","isTargetList","managerName", "hasOCL")}
 ${cd4c.method("public StatusResult doAction()")}
 
-<#assign csourceName=sourceName?cap_first>
-<#assign ctargetName=targetName?cap_first>
+boolean targetLoaded = ${managerName}.isLoaded${targetType}(${targetName}GemId);
+boolean sourceLoaded = ${managerName}.isLoaded${sourceType}(${sourceName}GemId);
 
-boolean loaded${ctargetName} = ${managerName}.isLoaded${targetType}(${targetName}GemId);
-boolean loaded${csourceName} = ${managerName}.isLoaded${sourceType}(${sourceName}GemId);
+if (targetLoaded) {
+  ${targetType} target = ${managerName}.get${targetType}Sure(${targetName}GemId);
+  <#if isSourceList>
+  int index = ${sourceName}Index;
+  // The sender's index is only valid if this list still holds the same ID there.
+  if (index < 0 || index >= target._internal_get${sourceName?cap_first}GemList().size()
+      || target._internal_get${sourceName?cap_first}GemList().getID(index) != ${sourceName}GemId) {
+    index = target._internal_get${sourceName?cap_first}GemList().indexOfId(${sourceName}GemId);
+  }
+  if (index >= 0) {
+    // The mutator taking an index loads the value to return it. This command only needs its ID.
+    target._internal_remove${sourceName?cap_first}(java.util.Collections.singleton(index), NotificationScope.LOCAL);
+    return StatusResult.ok(getId());
+  }
+  <#else>
+  if (target.get${sourceName?cap_first}Gem().getGemId() == ${sourceName}GemId) {
+    target._internal_set${sourceName?cap_first}(-1, NotificationScope.LOCAL);
+    return StatusResult.ok(getId());
+  }
+  </#if>
+}
 
-if(loaded${ctargetName}){
-  ${targetType} a = ${managerName}.get${targetType}Sure(${targetName}GemId);
-<#if isSourceList>
-  // TODO: Why do we use ${targetName}(targetName) instead of ${sourceName}(sourceName) here?
-  if(${sourceName}Index == -1){
-    ${sourceName}Index = a._internal_get${csourceName}GemList().indexOfId(${sourceName}GemId);
+if (sourceLoaded) {
+  ${sourceType} source = ${managerName}.get${sourceType}Sure(${sourceName}GemId);
+  <#if isTargetList>
+  int index = ${targetName}Index;
+  if (index < 0 || index >= source._internal_get${targetName?cap_first}GemList().size()
+      || source._internal_get${targetName?cap_first}GemList().getID(index) != ${targetName}GemId) {
+    index = source._internal_get${targetName?cap_first}GemList().indexOfId(${targetName}GemId);
   }
-  a.remove${csourceName}(${sourceName}Index, NotificationScope.LOCAL);
-<#else>
-a._internal_set${csourceName}(-1, NotificationScope.LOCAL);
-</#if>
-} else if(loaded${csourceName}) {
-  ${sourceType} p = ${managerName}.get${sourceType}Sure(${sourceName}GemId);
-<#if isTargetList>
-  if(${targetName}Index == -1){
-    ${targetName}Index = p._internal_get${ctargetName}GemList().indexOfId(${targetName}GemId);
+  if (index >= 0) {
+    source._internal_remove${targetName?cap_first}(java.util.Collections.singleton(index), NotificationScope.LOCAL);
+    return StatusResult.ok(getId());
   }
-  p.remove${ctargetName}(${sourceName}Index, NotificationScope.LOCAL);
-<#else>
-p._internal_set${ctargetName}(-1, NotificationScope.LOCAL);
-</#if>
-} else {
-  // Why did the client receive this command, if it does not contain a or p?
+  <#else>
+  if (source.get${targetName?cap_first}Gem().getGemId() == ${targetName}GemId) {
+    source._internal_set${targetName?cap_first}(-1, NotificationScope.LOCAL);
+    return StatusResult.ok(getId());
+  }
+  </#if>
+}
+
+// A pushed unlink can reach a client that never loaded either endpoint.
+if (CommandManager.getParticipantId() == 0 && !targetLoaded && !sourceLoaded) {
   GeneralErrorCollector.reportSyncError();
   return StatusResult.error(getId());
 }
-
 return StatusResult.ok(getId());

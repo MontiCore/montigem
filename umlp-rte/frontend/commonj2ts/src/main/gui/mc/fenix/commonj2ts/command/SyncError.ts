@@ -17,7 +17,7 @@ export class SyncError extends Command<void> {
    * @return {StatusResult}
    */
   public async doAction(): Promise<StatusResult> {
-    GeneralErrorCollector.reportSyncError();
+    await GeneralErrorCollector.reportSyncError();
     return Promise.resolve(StatusResult.ok(this.getId()));
   }
 

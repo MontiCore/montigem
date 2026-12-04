@@ -8,34 +8,33 @@ import {CommandResult} from "./CommandResult";
 export class ClientCommandManager extends CommandManager {
 
   protected commandCommunication: ClientCommandCommunication;
-  private initSuccessFul: boolean = false;
+  private initialization?: Promise<void>;
 
-  public constructor(commandCommunication: ClientCommandCommunication) {
+  public constructor(commandCommunication: ClientCommandCommunication,
+                     private readonly onConnectionChanged?: (connected: boolean) => void) {
     super();
     this.commandCommunication = commandCommunication.onCommandReceived(cmd => cmd.doRun());
-    this.initCommunication();
+    this.commandCommunication.onParticipantRegistration(id => this.updateParticipant(id));
+    this.commandCommunication.onDisconnected(() => this.updateParticipant(null));
+    void this.initCommunication().catch(() => this.updateParticipant(null));
   }
 
   public initCommunication(): Promise<void> {
-    let promiseResolve: (value: unknown) => void, promiseReject: (reason?: any) => void;
-
-    const retPromise: Promise<void> = new Promise(function (resolve, reject) {
-      promiseResolve = resolve;
-      promiseReject = reject;
-    });
-
-    this.commandCommunication.init().then(res => {
-      let initResult: number = res;
-      if (!Number.isNaN(initResult)) {
-        this.participantId = initResult;
-        this.initSuccessFul = true;
-        promiseResolve(this.participantId);
-      } else {
-        promiseReject();
-        // TODO MH
+    this.initialization ??= this.commandCommunication.init().then(id => {
+      if (!Number.isSafeInteger(id) || id <= 0) {
+        throw new Error("Invalid participant ID");
       }
-    })
-    return retPromise;
+    });
+    return this.initialization;
+  }
+
+  private updateParticipant(id: number | null): void {
+    const wasConnected = this.isInitSuccessFul();
+    this.participantId = id ?? 0;
+    const connected = this.isInitSuccessFul();
+    if (connected !== wasConnected) {
+      this.onConnectionChanged?.(connected);
+    }
   }
 
   public retryInitCommunicationImmediate() {
@@ -47,10 +46,11 @@ export class ClientCommandManager extends CommandManager {
   }
 
   public isInitSuccessFul(): boolean {
-    return this.initSuccessFul;
+    return this.participantId > 0;
   }
 
   protected override async _executeCommand<T>(command: Command<T>): Promise<CommandResult<T>> {
+    await this.initCommunication();
     command.setParticipantId(this.participantId);
     return await this.commandCommunication.sendCommandToServerAndReceiveResult(command);
   }
