@@ -1,6 +1,8 @@
 /* (c) https://github.com/MontiCore/monticore */
 package umlp.backendrte.service.websocket;
 
+import de.monticore.symboltable.serialization.JsonParser;
+import de.monticore.symboltable.serialization.json.JsonObject;
 import de.se_rwth.commons.logging.Log;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
@@ -19,7 +21,6 @@ import umlp.backendrte.common.LoadingState;
 import umlp.backendrte.common.Result;
 
 import java.io.IOException;
-import java.lang.reflect.ParameterizedType;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -30,17 +31,17 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
-import java.util.function.Consumer;
 
 public class ClientCommandWebsocketCommunication extends TextWebSocketHandler implements
     ClientCommandCommunication {
-  private long maxWaitingTime = 60000; // 60 seconds
+  private final long responseTimeoutMs;
   private Optional<Long> participantId = Optional.empty();
   private WebSocketSession session;
   private final String uri;
   private final WebSocketHttpHeaders headers;
-  private Map<Long, CommandResult<?>> messages = new HashMap<>();
+  private final Map<Long, PendingResponse> pendingResponses = new HashMap<>();
   private StringBuilder messageBuffer = new StringBuilder();
 
   private List<CommandReceiveObserver> commandObserver = new ArrayList<>();
@@ -49,59 +50,58 @@ public class ClientCommandWebsocketCommunication extends TextWebSocketHandler im
   ExecutorService executor;
   private CountDownLatch initLatch;
 
+  private static class PendingResponse {
+    private CommandResult<?> result;
+  }
+
   public ClientCommandWebsocketCommunication(String uri) {
     this(uri, new WebSocketHttpHeaders());
   }
 
   public ClientCommandWebsocketCommunication(String uri, WebSocketHttpHeaders headers) {
+    this(uri, headers, 60_000);
+  }
+
+  public ClientCommandWebsocketCommunication(String uri, WebSocketHttpHeaders headers, long responseTimeoutMs) {
     this.uri = uri;
     this.headers = headers;
+    this.responseTimeoutMs = responseTimeoutMs;
     executor = Executors.newFixedThreadPool(1);
   }
 
   public synchronized <T> CommandResult<T> sendCommandToServerAndReceiveResult(Command<T> command) {
     command.setParticipantId(participantId.get());
-    CommandResult<T> result;
+    long commandId = command.getId();
+    PendingResponse pending = new PendingResponse();
+    if (pendingResponses.putIfAbsent(commandId, pending) != null) {
+      Log.warn("Command id already awaiting a WebSocket response: " + commandId);
+      return new SimpleResult<>(commandId, LoadingState.FAILED_TO_LOAD, command.getCommandType());
+    }
+
     try {
       String payload = CommandObjectMapper.serializeCommand(command);
       Log.info(String.format("Sending message to server: %s", payload), this.getClass().getName());
-      boolean sendingSuccessful = WebSocketSessionManager.sendMessage(session, payload);
-      if (!sendingSuccessful) {
-        warnCouldNotReceive(command);
-        return new SimpleResult<>(command.getId(), LoadingState.FAILED_TO_LOAD, command.getCommandType());
-      }
-      synchronized (this) {
-        // guard against the response arriving before wait() (lost notify)
-        long deadline = System.currentTimeMillis() + maxWaitingTime;
-        while (!messages.containsKey(command.getId())) {
-          long remaining = deadline - System.currentTimeMillis();
+      if (WebSocketSessionManager.sendMessage(session, payload)) {
+        long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(responseTimeoutMs);
+        while (pending.result == null && pendingResponses.get(commandId) == pending) {
+          long remaining = deadline - System.nanoTime();
           if (remaining <= 0) {
             break;
           }
-          this.wait(remaining);
+          TimeUnit.NANOSECONDS.timedWait(this, remaining);
+        }
+        if (pending.result != null) {
+          Log.info("Received answer from server for command with id " + commandId, this.getClass().getName());
+          return (CommandResult<T>) pending.result;
         }
       }
-
-      if (messages.containsKey(command.getId())) {
-        CommandResult<?> response = messages.get(command.getId());
-        messages.remove(command.getId());
-        result = (CommandResult<T>) response;
-        Log.info(String.format("Received answer from server for command with id %s: %s", command.getId(), CommandObjectMapper.serializeResponse(result)), this.getClass().getName());
-      } else {
-        warnCouldNotReceive(command);
-        return new SimpleResult<>(command.getId(), LoadingState.FAILED_TO_LOAD, command.getCommandType());
-      }
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+    } finally {
+      pendingResponses.remove(commandId, pending);
     }
-    catch (InterruptedException e) {
-      warnCouldNotReceive(command);
-      e.printStackTrace();
-      return new SimpleResult<>(command.getId(), LoadingState.FAILED_TO_LOAD, command.getCommandType());
-    }
-    return result;
-  }
-
-  private static <T> void warnCouldNotReceive(Command<T> command) {
-    Log.warn("Could not receive response from server for command id: " + command.getId());
+    Log.warn("Could not receive response from server for command id: " + commandId);
+    return new SimpleResult<>(commandId, LoadingState.FAILED_TO_LOAD, command.getCommandType());
   }
 
   public Result<Long> init() {
@@ -164,39 +164,56 @@ public class ClientCommandWebsocketCommunication extends TextWebSocketHandler im
         this.participantId = Optional.empty();
       }
       initLatch.countDown();
-    } else {
-      // Fall Antwort eines Requests, oder Erhalt eines weitergeleiteten Commands zur
-      // Datensynchronisierung.
-      Optional<CommandResult<?>> commandResultOptional
-          = CommandObjectMapper.deserializeResponse(completeMessage);
+      return;
+    }
 
-      if (commandResultOptional.isPresent()) { // TODO MH: Need to check for participantId
-        // Fall Antwort eines Requests
-        CommandResult<?> commandResult = commandResultOptional.get();
-        messages.put(commandResult.getCommandId(), commandResult);
-        for (CommandResultReceiveObserver observer : commandResultObserver) {
-          observer.accept(commandResult);
-        }
-        synchronized (this) {
-          notifyAll();
-        }
-      } else {
-        Optional<Command<Object>> commandOptional
-            = CommandObjectMapper.deserializeCommand(completeMessage);
-
-        if (commandOptional.isPresent()) {
-          //Fall Antwort eines Erhalt eines weitergeleiteten Commands zur Datensynchronisierung
-          executor.submit(() -> {
-            for (Consumer<Command<Object>> consumer : commandObserver) {
-              consumer.accept(commandOptional.get());
-            }
-          });
-        } else {
-          synchronized (this) {
-            notifyAll();
-          }
-        }
+    try {
+      JsonObject envelope = JsonParser.parseJsonObject(completeMessage);
+      if (envelope != null && envelope.hasStringMember("commandType")) {
+        CommandObjectMapper.deserializeCommand(completeMessage).ifPresent(this::dispatchCommand);
+      } else if (envelope != null && envelope.hasStringMember("typeParameter")) {
+        envelope.getLongMemberOpt("commandId").ifPresent(
+            id -> handleResponse(id, envelope.getStringMember("typeParameter"), completeMessage));
       }
+    } catch (RuntimeException e) {
+      Log.warn("WebSocket message handling failed", e);
+    }
+  }
+
+  private void dispatchCommand(Command<Object> command) {
+    try {
+      executor.execute(() -> {
+        try {
+          for (CommandReceiveObserver observer : commandObserver) {
+            observer.accept(command);
+          }
+        } catch (RuntimeException e) {
+          Log.warn("Received command " + command.getCommandType() + " (" + command.getId() + ") failed", e);
+        }
+      });
+    } catch (RejectedExecutionException e) {
+      Log.warn("Could not dispatch received command " + command.getId(), e);
+    }
+  }
+
+  // Called on the socket thread under the receive monitor, independently of pushed commands.
+  private void handleResponse(long commandId, String typeParameter, String payload) {
+    PendingResponse pending = pendingResponses.get(commandId);
+    if (pending == null || pending.result != null) {
+      return;
+    }
+
+    Optional<CommandResult<?>> decoded = CommandObjectMapper.deserializeResponse(payload)
+        .filter(result -> result.getCommandId() == commandId);
+    if (decoded.isPresent()) {
+      pending.result = decoded.get();
+    } else {
+      Log.warn("Could not decode WebSocket response for command " + commandId + " (" + typeParameter + ")");
+      pending.result = new SimpleResult<>(commandId, LoadingState.FAILED_TO_LOAD, typeParameter);
+    }
+    notifyAll();
+    for (CommandResultReceiveObserver observer : commandResultObserver) {
+      observer.accept(pending.result);
     }
   }
 
@@ -228,9 +245,11 @@ public class ClientCommandWebsocketCommunication extends TextWebSocketHandler im
   }
 
   @Override
-  public void afterConnectionClosed(WebSocketSession session, CloseStatus status) throws Exception {
+  public synchronized void afterConnectionClosed(WebSocketSession session, CloseStatus status) throws Exception {
     Log.warn(String.format("Websocket connection %s closed with status %s", session.getId(), status.toString()));
     WebSocketSessionManager.deregister(session);
+    pendingResponses.clear();
+    notifyAll();
     super.afterConnectionClosed(session, status);
   }
 

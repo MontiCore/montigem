@@ -80,6 +80,7 @@ nav:
     - OCL GUI Validity Checking: 'tutorial/12_OCLGUIValidityChecking.md'
     - What's Next: "tutorial/13_WhatsNext.md"
   - GUI Component Library: 'gendoc_components/Frontend-RTE.md'
+  - Demos & Applications: 'DemosAndApplications.md'
   - Changelog: 'CHANGELOG.md'
   - More Documentation:
     - Reference: 'MontiGem_Documentation.md'

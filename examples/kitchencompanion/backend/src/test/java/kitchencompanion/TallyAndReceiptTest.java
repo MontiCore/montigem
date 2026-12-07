@@ -47,6 +47,19 @@ public class TallyAndReceiptTest extends KitchenCompanionMockTestSetup {
   }
 
   @Test
+  public void offersOutOfStockGoToTheEndKeepingTheOrderOtherwise() {
+    Offer water = offer("Wasser", 0.75, false, ProductType.DRINK);
+    Offer coffee = offer("Kaffee", 0.25, true, ProductType.DRINK);
+    Offer cola = offer("Cola", 0.5, false, ProductType.DRINK);
+    Offer peanuts = offer("Erdnüsse", 1.0, true, ProductType.SNACK);
+
+    // sorted by count before, so the offers out of stock were bought most
+    List<Tally> sortedByCount = List.of(tally(water, 5), tally(coffee, 3), tally(cola, 2), tally(peanuts, 0));
+
+    assertEquals(List.of(coffee, peanuts, water, cola), Tally.offersInStockFirst(sortedByCount));
+  }
+
+  @Test
   public void compareForDisplay() {
     Offer coffee = offer("Kaffee", 0.25, true, ProductType.DRINK);
     Offer water = offer("Wasser", 0.75, true, ProductType.DRINK);

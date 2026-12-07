@@ -69,12 +69,20 @@ public class User extends UserTOP {
     return 0;
   }
 
+  public boolean isOfferVisible(Offer offer) {
+    return offer.isInStock()
+        || Tally.countFor(getTalliesList(), offer) + Tally.countFor(getPrevTalliesList(), offer) > 0;
+  }
+
   public boolean canRemoveTally(boolean adminRights, Offer offer) {
     Tally tally = tallyExists(offer);
     if (tally == null) {
       return false;
     }
-    return tally.getCount() > 0 || adminRights;
+    if (tally.getCount() > 0) {
+      return true;
+    }
+    return adminRights && tally.getCount() + Tally.countFor(getPrevTalliesList(), offer) > 0;
   }
 
   public void removeTally(boolean adminRights, Offer offer) {

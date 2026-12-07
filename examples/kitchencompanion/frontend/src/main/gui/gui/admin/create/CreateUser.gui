@@ -1,10 +1,12 @@
 package gui.admin.create;
+import gui.base.Header;
 import KitchenCompanion.User;
 import gui.admin.UserForm;
 import mc.fenix.basic.GemButton;
 import gui.admin.Admin;
 
 page CreateUser(User user){
+  createUserHeader@Header(headline = "Create User", backBtnNeeded = true);
   @UserForm(
     u = user,
     formName = "Create User",

@@ -51,6 +51,9 @@ public class AlphabetSearch extends AlphabetSearchTOP {
     if (isUserOrOffer()) {
       return UserFilter.noUserFor(str);
     }
+    if (getUser() != null) {
+      return UserFilter.noVisibleOfferFor(str, getUser());
+    }
     return UserFilter.noOfferFor(str);
   }
   
