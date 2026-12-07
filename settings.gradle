@@ -116,7 +116,7 @@ include 'products:aas-integration:aas2umlp'
 include 'products:aas-integration'
 
 include 'examples:aastest:backend'
-
+include 'examples:aastest:frontend'
 include 'examples:aastest'
 
 include ':modules:chat'
@@ -128,3 +128,4 @@ include ':modules:collabtext'
 include ':modules:collabtext:backend'
 include ':modules:collabtext:frontend'
 include ':modules:collabtext:frontend:collabtext'
+

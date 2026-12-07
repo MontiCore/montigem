@@ -12,10 +12,10 @@ repositories {
 dependencies {
   testImplementation platform('org.junit:junit-bom:5.10.0')
   testImplementation 'org.junit.jupiter:junit-jupiter'
-  implementation "org.eclipse.digitaltwin.aas4j:aas4j-model:1.0.4"
-  implementation "org.eclipse.digitaltwin.aas4j:aas4j-dataformat-json:1.0.4"
-  implementation "org.eclipse.digitaltwin.aas4j:aas4j-dataformat-xml:1.0.4"
-  implementation "org.eclipse.digitaltwin.aas4j:aas4j-dataformat-aasx:1.0.4"
+  implementation "org.eclipse.digitaltwin.aas4j:aas4j-model:3.0.1"
+  implementation "org.eclipse.digitaltwin.aas4j:aas4j-dataformat-json:3.0.1"
+  implementation "org.eclipse.digitaltwin.aas4j:aas4j-dataformat-xml:3.0.1"
+  implementation "org.eclipse.digitaltwin.aas4j:aas4j-dataformat-aasx:3.0.1"
 }
 
 test {

@@ -37,10 +37,10 @@ dependencies {
   // to compile the (playwright=true) AbstractJsweettestE2ETest
   compileOnly group: 'org.springframework.boot', name: 'spring-boot-starter-test', version: spring_version, withoutSpringLogging
 
-  implementation "org.eclipse.digitaltwin.aas4j:aas4j-model:1.0.4"
-  implementation "org.eclipse.digitaltwin.aas4j:aas4j-dataformat-json:1.0.4"
-  implementation "org.eclipse.digitaltwin.aas4j:aas4j-dataformat-xml:1.0.4"
-  implementation "org.eclipse.digitaltwin.aas4j:aas4j-dataformat-aasx:1.0.4"
+  implementation "org.eclipse.digitaltwin.aas4j:aas4j-model:3.0.1"
+  implementation "org.eclipse.digitaltwin.aas4j:aas4j-dataformat-json:3.0.1"
+  implementation "org.eclipse.digitaltwin.aas4j:aas4j-dataformat-xml:3.0.1"
+  implementation "org.eclipse.digitaltwin.aas4j:aas4j-dataformat-aasx:3.0.1"
 
   testImplementation group: 'org.springframework.boot', name: 'spring-boot-starter-test', version: spring_version, withoutSpringLogging
   testImplementation 'org.junit.jupiter:junit-jupiter-api:5.9.2', withoutSpringLogging

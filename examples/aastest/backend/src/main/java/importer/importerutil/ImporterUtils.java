@@ -1,4 +1,4 @@
-package importerutil;
+package importer.importerutil;
 
 import de.se_rwth.commons.logging.Log;
 import org.eclipse.digitaltwin.aas4j.v3.model.Referable;
@@ -41,12 +41,12 @@ public class ImporterUtils {
 
   }
 
-  private void getIdentifiedAasElements(List<IdentifiedAASElement> results, SubmodelElement submodelElement, Referable parentElement, String fullIdParent) {
+  private static void getIdentifiedAasElements(List<IdentifiedAASElement> results, SubmodelElement submodelElement, Referable parentElement, String fullIdParent) {
     if (submodelElement.getIdShort() == null) {
       submodelElement.setIdShort(parentElement.getIdShort() + "_Element");
     }
     switch (submodelElement.getClass().getSimpleName()) {
-      case "DefaultSubmodelElementCollection" -> {
+      case "DefaultSubmodelElementCollection" : {
         String fullIdSme = fullIdParent + "/" + submodelElement.getIdShort();
 
         for (SubmodelElement child : ((DefaultSubmodelElementCollection) submodelElement).getValue()) {
@@ -57,8 +57,9 @@ public class ImporterUtils {
         for (SubmodelElement child : ((DefaultSubmodelElementCollection) submodelElement).getValue()) {
           getIdentifiedAasElements(results, child, submodelElement, fullIdSme);
         }
+        break;
       }
-      case "DefaultSubmodelElementList" -> {
+      case "DefaultSubmodelElementList" : {
         String fullIdSme = fullIdParent + "/" + submodelElement.getIdShort();
 
         for (SubmodelElement child : ((DefaultSubmodelElementList) submodelElement).getValue()) {
@@ -72,8 +73,9 @@ public class ImporterUtils {
         for (SubmodelElement child : ((DefaultSubmodelElementList) submodelElement).getValue()) {
           getIdentifiedAasElements(results, child, submodelElement, fullIdSme);
         }
+        break;
       }
-      default -> {}
+      default : {break;}
     }
   }
 
