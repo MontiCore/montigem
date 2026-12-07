@@ -1,0 +1,13 @@
+package gui;
+
+import mc.fenix.basic.GemText;
+
+import TechnicalDataAAS.Environment;
+
+import gui.navigation.NavContainer;
+
+page Start(List<Environment> envs) {
+  @NavContainer(content = [
+    @GemText(value = getEnvironmentAmountTitle(envs))
+  ]);
+}

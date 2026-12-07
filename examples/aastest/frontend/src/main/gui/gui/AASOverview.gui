@@ -1,0 +1,22 @@
+package gui;
+
+import mc.fenix.basic.GemText;
+
+import TechnicalDataAAS.AssetAdministrationShell;
+
+import gui.navigation.NavContainer;
+
+page AASOverview (List<AssetAdministrationShell> shells) {
+
+  @NavContainer(content = [
+      @guard(isEmpty(shells)) {
+          @GemText(value = "No shells loaded");
+        }
+        else {
+        @GemText(value = "Loaded shells: ");
+          @iterate(AssetAdministrationShell s : shells) {
+            @GemText(value= getShellInfo(s));
+          }
+        }
+    ]);
+}
