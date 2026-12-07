@@ -1,17 +1,10 @@
 name: "Nightly Slowtests"
 
-# Runs all slowtests (gradle slowtest, JUnit tag SlowTest, about 2.5 hours) every night on dev.
-# If they fail, the commits of dev since the previous run are searched for the first one that
-# fails, rerunning only the failing test classes (see scripts/nightly-slowtest.sh). The author
-# of its PR is mentioned in a comment on the PR, so GitHub notifies them. Without a PR (a direct
-# push), a comment on the commit mentions its author.
-# Classes that already failed at the previous run's commit are left out, so a new failure is
-# found even while dev is red from an earlier one.
-# Scheduled workflows only run on the default branch (dev). A manual run from the Actions tab
-# may test a given commit of dev, e.g. to check a fix or a flaky test.
+# Runs all slowtests every night on dev. If they fail, searches the commits since the previous run
+# for the first failing one and mentions the author of its PR (see scripts/nightly-slowtest.sh).
 on:
   schedule:
-    - cron: '17 1 * * *' # 02:17 CET; an odd minute, as full hours are delayed under load
+    - cron: '37 0 * * *' # 01:37 CET
   workflow_dispatch:
     inputs:
       sha:
@@ -26,8 +19,7 @@ concurrency:
 permissions: {}
 
 jobs:
-  # Determines the commit to test, and the commit the previous run tested: from the latest
-  # completed run whose slowtest job passed or failed (skipped or cancelled runs do not count)
+  # the commit to test and the commit of the previous run
   prepare:
     if: github.ref == 'refs/heads/dev'
     runs-on: ubuntu-latest
@@ -40,7 +32,6 @@ jobs:
       base_sha: ${{ steps.base.outputs.base_sha }}
       base_green: ${{ steps.base.outputs.base_green }}
     steps:
-      # github-script instead of the gh CLI: needs nothing on the runner but Node
       - name: Find the commits to test
         id: base
         uses: actions/github-script@v8
@@ -49,7 +40,6 @@ jobs:
             const { owner, repo } = context.repo;
             const branch = context.ref.replace('refs/heads/', '');
 
-            // the head of the branch, or the commit given to a manual run
             let headSha = context.sha;
             const input = (context.payload.inputs?.sha ?? '').trim();
             if (input) {
@@ -63,8 +53,7 @@ jobs:
               }
             }
 
-            // The slowtest job is named "slowtest <tested commit>", as a manual run may test a
-            // commit other than the run's own
+            // the job name holds the tested commit, a manual run may test an older one
             const { data } = await github.rest.actions.listWorkflowRuns({
               owner, repo, workflow_id: 'nightly_slowtest.yml', branch, status: 'completed', per_page: 50,
             });
@@ -86,7 +75,7 @@ jobs:
             core.setOutput('head_sha', headSha);
             core.setOutput('base_sha', baseSha);
             core.setOutput('base_green', String(baseGreen));
-            // only the schedule skips an unchanged dev; a manual run may repeat a test
+            // a manual run may repeat a test
             const run = baseSha !== headSha || context.eventName !== 'schedule';
             if (!run) {
               core.notice(`${branch} has not changed since the previous run, the slowtests are skipped.`);
@@ -98,8 +87,7 @@ jobs:
     needs: prepare
     if: needs.prepare.outputs.run == 'true'
     runs-on: self-hosted
-    # all slowtests take about 2.5 hours; the search reruns only the failing classes, about
-    # log2(commits) + 2 shorter runs
+    # full run about 2.5 h, plus the reruns of the search
     timeout-minutes: 360
     permissions:
       contents: read
@@ -124,11 +112,10 @@ jobs:
       tests: ${{ steps.slowtest.outputs.tests }}
 
     steps:
-      # the workflow's own commit, for the script; the script checks out the commits to test itself
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
-          fetch-depth: 0 # the search checks out older commits
+          fetch-depth: 0 # for the search
 
       - name: Run slowtests, search the first failing commit
         id: slowtest
@@ -137,16 +124,15 @@ jobs:
           BASE_SHA: ${{ needs.prepare.outputs.base_sha }}
           BASE_GREEN: ${{ needs.prepare.outputs.base_green }}
         run: |
-          # The workspace belongs to the user of the runner and not to the user of the container,
-          # git refuses to work in it otherwise
+          # the workspace belongs to the runner user, not the container user
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          # Workspace-relative paths are set here, as env values in the job are not shell-expanded
+          # here, as env values of the job are not shell-expanded
           export GRADLE_OPTS="-Dmaven.repo.local=$GITHUB_WORKSPACE/.m2"
           export GRADLE_USER_HOME="$GITHUB_WORKSPACE/.gradle"
           export NPM_CONFIG_CACHE="$GITHUB_WORKSPACE/.npm"
           # Gradle launcher JVM memory
           export JAVA_OPTS="-Xmx2g"
-          # run from a copy, the script checks out commits that may not have it
+          # a copy, the script checks out commits that may not have it
           cp .github/workflows/scripts/nightly-slowtest.sh "$RUNNER_TEMP/"
           bash "$RUNNER_TEMP/nightly-slowtest.sh"
 
@@ -194,7 +180,6 @@ jobs:
             const subject = commit.commit.message.split('\n')[0];
             const tests = process.env.TESTS.split(',').filter(Boolean);
             const testList = tests.slice(0, 20).join(', ') + (tests.length > 20 ? `, … (${tests.length} in total)` : '');
-            // commits before the culprit at which the classes could not run (e.g. a compile error)
             const untested = process.env.UNTESTED.split(',').filter(Boolean);
             const text = `the slowtests on \`${branch}\` fail since ${short} (${subject}), `
               + `the first failing commit since the previous slowtest run. Failing test classes: ${testList}. `
@@ -204,14 +189,14 @@ jobs:
                 : '')
               + `Logs: ${runUrl}`;
 
-            // squash or merge commit of a PR: mention whoever opened the PR (a merge commit's author is whoever merged)
+            // who opened the PR; a merge commit's author is who merged it
             const { data: prs } = await github.rest.repos.listPullRequestsAssociatedWithCommit({ owner, repo, commit_sha: sha });
             const pr = prs.find(p => p.merged_at);
             if (pr) {
               await github.rest.issues.createComment({ owner, repo, issue_number: pr.number, body: `@${pr.user.login} ${text}` });
               core.info(`Commented on PR #${pr.number}`);
             } else {
-              // direct push: comment on the commit, mentioning its author if the commit email belongs to a GitHub account
+              // direct push
               const login = commit.author?.login;
               await github.rest.repos.createCommitComment({
                 owner, repo, commit_sha: sha, body: `${login ? `@${login} ` : ''}${text}`,

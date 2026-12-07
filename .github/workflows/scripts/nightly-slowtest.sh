@@ -1,49 +1,11 @@
 #!/usr/bin/env bash
-# Runs all slowtests on HEAD_SHA (the dev head, about 2.5 hours). If they fail, it searches the
-# first-parent commits of dev since BASE_SHA (the commit the previous run tested) for the first one
-# that fails. Each merged PR is one first-parent commit (squash or merge commit).
+# Runs all slowtests on HEAD_SHA. If they fail, binary-searches the first-parent commits since
+# BASE_SHA for the first failing one, rerunning only the classes that fail on HEAD_SHA but not on
+# BASE_SHA. Commits that don't build are skipped as with git bisect skip.
 #
-# The search only reruns the test classes that failed on HEAD_SHA, which takes minutes:
-#   1. classes that fail on BASE_SHA as well were already red and are left out
-#   2. the rest is rerun on HEAD_SHA, to leave out flaky failures
-#   3. binary search for the first commit on which one of the remaining classes fails; it assumes
-#      that a commit stays broken once it fails
-# A class that does not exist at a commit passes there (it was added later), and so does a class
-# whose Gradle project does not exist yet. A commit at which Gradle fails without a failing test
-# class (e.g. a compile error) is untested: like git bisect skip, the search tests a neighbouring
-# commit instead.
-# A failure outside of a test class, e.g. the test JVM running out of memory, is reported by Gradle
-# as the class "Gradle Test Executor <n>". It is listed as the class "*" of the project, and the
-# search reruns the whole slowtest task of that project for it.
-#
-# Checks out other commits, so it is run from a copy outside the workspace.
-#
-# Required environment variables:
-#   HEAD_SHA        commit to test
-# Optional environment variables:
-#   BASE_SHA        commit the previous run tested (empty: no search)
-#   BASE_GREEN      "true" if the slowtests passed on BASE_SHA (it is then not tested again)
-#   GRADLE_COMMON_ARGS, GRADLE_OPTS
-#                   further Gradle arguments
-#
-# Writes to slowtest-logs/ in the workspace: the Gradle log of each run, and the failing test
-# classes ("<project path> <class>" per line) of HEAD_SHA (failing-head.txt), of BASE_SHA
-# (failing-base.txt) and those the search looks for (new-failures.txt), runs.txt with one line
-# per Gradle run, and the JUnit reports of the failing classes of each run (reports/).
-#
-# Outputs (to $GITHUB_OUTPUT if set, and printed):
-#   result          green | culprit | still_red | flaky | no_tests | no_base
-#                     culprit:   the first failing commit since BASE_SHA is found
-#                     still_red: all failing classes fail on BASE_SHA as well
-#                     flaky:     the failing classes pass on a rerun on HEAD_SHA
-#                     no_tests:  Gradle fails on HEAD_SHA without a failing test class, no search
-#                     no_base:   no BASE_SHA on the first-parent history of HEAD_SHA, no search
-#   culprit         the first failing commit (result culprit only)
-#   untested        the commits between the last passing one and the culprit at which the classes
-#                   could not run, so that the failure may come from them as well; short hashes,
-#                   comma separated (result culprit only)
-#   tests           the failing classes (the new ones, once known), simple names, comma separated
-#   runs            number of Gradle runs
+# Env: HEAD_SHA; optional BASE_SHA, BASE_GREEN (true: BASE_SHA passed), GRADLE_COMMON_ARGS, GRADLE_OPTS
+# Outputs: result (green|culprit|still_red|flaky|no_tests|no_base), culprit, untested (skipped
+# commits before the culprit), tests (failing classes), runs
 
 set -uo pipefail
 
@@ -51,16 +13,16 @@ head_sha="${HEAD_SHA:?HEAD_SHA is required}"
 base_sha="${BASE_SHA:-}"
 base_green="${BASE_GREEN:-false}"
 log_dir="slowtest-logs"
-runs_file="$log_dir/runs.txt" # one line per Gradle run; a file, as reruns happen in subshells
-tests_file="" # the class list reported as output tests
+runs_file="$log_dir/runs.txt" # a file, as reruns run in subshells
+tests_file=""
 
 mkdir -p "$log_dir"
 : > "$runs_file"
 
-# outside the workspace, as the working tree is cleaned before each run
+# outside the workspace, which is cleaned before each run
 init_script="${RUNNER_TEMP:-/tmp}/slowtest-filter.gradle"
 cat > "$init_script" << 'EOF'
-// A test filter that matches nothing is not an error: the test class may not exist at an older commit
+// the test class may not exist at older commits
 allprojects {
   tasks.withType(Test).configureEach {
     filter.failOnNoMatchingTests = false
@@ -83,7 +45,7 @@ finish() {
     exit 0
 }
 
-# simple class names of a class list file, comma separated
+# simple class names, comma separated
 class_names() {
     awk '{
         if ($2 == "*") { print $1 ":slowtest (outside of a test class)" }
@@ -91,27 +53,25 @@ class_names() {
     }' "$1" | paste -sd, -
 }
 
-# Checks out the commit in a clean working tree. Keeps the Gradle, Maven and npm caches of the
-# workspace and the logs.
+# keeps the Gradle, Maven and npm caches and the logs
 checkout_clean() {
     git checkout -q -f --detach "$1"
     git clean -q -ffdx -e .gradle -e .m2 -e .npm -e "$log_dir"
 }
 
-# Runs Gradle with the given arguments; the full output goes to a log file, as the tests print a lot.
-# Usage: run_gradle <commit> <log name> <gradle arguments...>
+# Usage: run_gradle <commit> <log name> <gradle args...>
 run_gradle() {
     local sha="$1" name="$2"
     shift 2
     local log="$log_dir/$name-${sha:0:9}.log"
     local rc=0
     echo "::group::gradle $* at ${sha:0:9}: $(git log -1 --format=%s "$sha")"
-    # shellcheck disable=SC2086 # the argument variables hold several arguments
+    # shellcheck disable=SC2086 # several arguments per variable
     gradle "$@" --continue --stacktrace ${GRADLE_COMMON_ARGS:-} ${GRADLE_OPTS:-} > "$log" 2>&1 || rc=$?
     tail -n 60 "$log"
     echo "::endgroup::"
     echo "${sha:0:9} $name exit $rc" >> "$runs_file"
-    # keep the reports of the failing classes, the working tree is cleaned before the next run
+    # the working tree is cleaned before the next run
     failing_reports | while read -r xml; do
         mkdir -p "$log_dir/reports/$name-${sha:0:9}"
         cp --parents "${xml#./}" "$log_dir/reports/$name-${sha:0:9}/"
@@ -119,7 +79,6 @@ run_gradle() {
     return "$rc"
 }
 
-# The JUnit reports of the slowtest tasks in the working tree with a failed or erroneous test
 failing_reports() {
     find . \( -name .git -o -name .gradle -o -name .m2 -o -name .npm -o -name node_modules -o -name "$log_dir" \) \
         -prune -o -path '*/build/test-results/slowtest/TEST-*.xml' -print |
@@ -130,15 +89,14 @@ failing_reports() {
         done
 }
 
-# The slowtest classes with a failed or erroneous test in the JUnit reports of the working tree,
-# as "<project path> <class>" lines, sorted. A failure outside of a test class is the class "*".
+# "<project> <class>" lines; "*" is a failure outside of a test class (e.g. out of memory)
 failing_classes() {
     failing_reports | while read -r xml; do
         local dir="${xml#./}" class
         dir="${dir%%/build/test-results/slowtest/*}"
         class="$(basename "$xml" .xml)"
         class="${class#TEST-}"
-        # Gradle writes the name as a safe file name, a space becomes "#20"
+        # "Gradle Test Executor <n>", a space is "#20" in the file name
         if [[ "$class" == Gradle#20Test#20Executor* ]]; then
             class="*"
         fi
@@ -146,19 +104,18 @@ failing_classes() {
     done | sort -u
 }
 
-# Runs only the classes of a class list file at the commit and prints those that fail. Returns 125
-# (as git bisect skip) if Gradle fails without any failing test class, e.g. on a compile error.
-# Usage: slowtest_classes_at <commit> <class list file>
+# Prints the classes of the list that fail at the commit.
+# Returns 125 (as git bisect skip) if Gradle fails without a failing class.
 slowtest_classes_at() {
     local sha="$1" classes="$2"
     local -a args=()
     local project class dir last="" whole
-    whole="$(awk '$2 == "*" { print $1 }' "$classes")" # projects whose whole slowtest task runs
+    whole="$(awk '$2 == "*" { print $1 }' "$classes")" # projects that run their whole slowtest task
     checkout_clean "$sha"
     while read -r project class; do
         dir="${project#:}"
         if [[ ! -d "${dir//://}" ]]; then
-            continue # the project does not exist at this commit
+            continue # project does not exist yet
         fi
         if [[ "$project" != "$last" ]]; then
             args+=("$project:slowtest")
@@ -175,8 +132,7 @@ slowtest_classes_at() {
 
     local rc=0
     run_gradle "$sha" "rerun" -I "$init_script" "${args[@]}" >&2 || rc=$?
-    # a whole slowtest task may fail with classes that are not searched for: they ran, so the
-    # commit is tested
+    # failures of other classes of a whole task still mean the commit is tested
     local all_failing failing=""
     all_failing="$(failing_classes)"
     if [[ -n "$all_failing" ]]; then
@@ -219,7 +175,7 @@ if [[ -z "$base_sha" ]] || ! git merge-base --is-ancestor "$base_sha" "$head_sha
     finish
 fi
 
-# 2. leave out the classes that failed before already
+# 2. leave out classes that already failed before
 new="$log_dir/new-failures.txt"
 base_untested=false
 if [[ "$base_green" == "true" ]]; then
@@ -252,25 +208,22 @@ echo "New failures, searched for:"
 cat "$new"
 tests_file="$new"
 
-# 4. binary search; oldest first, the last one is head_sha
+# 4. binary search, oldest commit first
 mapfile -t candidates < <(git rev-list --first-parent --reverse "$base_sha..$head_sha")
 echo "${#candidates[@]} commit(s) since the previous run (${base_sha:0:9}):"
 git log --first-parent --format='  %h %an: %s' "$base_sha..$head_sha"
 if [[ "${#candidates[@]}" -eq 0 ]]; then
-    # a manual rerun of the previous run's commit, which passed then
     echo "::warning::No commit since the previous run, which passed at ${base_sha:0:9}: the failures are flaky."
     output result flaky
     finish
 fi
 
-# candidates[lo] passes (-1: base_sha), candidates[hi] fails; untested[i] is set if the classes
-# could not run at candidates[i]
+# candidates[lo] passes (-1: base_sha), candidates[hi] fails
 lo=-1
 hi=$((${#candidates[@]} - 1))
 declare -A untested=()
 
-# The index between lo and hi to test next: the middle one, or the nearest one not yet untested.
-# Prints nothing if there is none.
+# the middle between lo and hi, or the nearest index that is not untested
 next_index() {
     local mid=$(((lo + hi) / 2)) d i
     for ((d = 0; d < hi - lo; d++)); do
@@ -295,7 +248,6 @@ while mid="$(next_index)" && [[ -n "$mid" ]]; do
     fi
 done
 
-# untested commits between the last passing one and the culprit
 skipped=()
 if ((lo == -1)) && [[ "$base_untested" == "true" ]]; then
     skipped+=("${base_sha:0:9}")
