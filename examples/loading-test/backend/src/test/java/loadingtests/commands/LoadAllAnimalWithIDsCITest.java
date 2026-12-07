@@ -6,8 +6,6 @@ import loadingtests.LoadingTestsServerApplication;
 import loadingtests.LoadingTestsTestContext;
 import loadingtests.service.TestClientWebSocketCommandCommunication;
 import loadingtests.test_infrastructure.LoadingTestsMockTestSetup;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
@@ -50,22 +48,18 @@ class LoadAllAnimalWithIDsCITest extends LoadingTestsMockTestSetup {
     TestClientCommandManager testClientCommandManager = new TestClientCommandManager(this.localhost);
     CommandManager.initMe(testClientCommandManager);
     clientContext.setCommandManager(testClientCommandManager);
-  }
-
-  @BeforeEach
-  public void initBeforeEach() throws Exception {
-    this._init();
     serverContext.activate();
     LoadingTestsManager.reset();
     clientContext.activate();
     LoadingTestsManager.reset();
   }
 
-  @AfterEach
-  public void tearDownAfterEach() throws Exception {
+  @Override
+  public void _cleanup() throws Exception {
     if (this.localhost != null) {
       this.localhost.close();
     }
+    super._cleanup();
   }
 
   @Test

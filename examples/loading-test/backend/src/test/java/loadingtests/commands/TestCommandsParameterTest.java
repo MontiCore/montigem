@@ -8,9 +8,7 @@ import loadingtests.MyEnum;
 import loadingtests.TestCommandParams;
 import loadingtests.service.TestClientWebSocketCommandCommunication;
 import loadingtests.test_infrastructure.LoadingTestsMockTestSetup;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Test;
@@ -65,22 +63,18 @@ class TestCommandsParameterTest extends LoadingTestsMockTestSetup {
     TestClientCommandManager testClientCommandManager = new TestClientCommandManager(this.localhost);
     CommandManager.initMe(testClientCommandManager);
     clientContext.setCommandManager(testClientCommandManager);
-  }
-
-  @BeforeEach
-  public void initBeforeEach() throws Exception {
-    this._init();
     serverContext.activate();
     LoadingTestsManager.reset();
     clientContext.activate();
     LoadingTestsManager.reset();
   }
 
-  @AfterEach
-  public void tearDownAfterEach() throws Exception {
+  @Override
+  public void _cleanup() throws Exception {
     if (this.localhost != null) {
       this.localhost.close();
     }
+    super._cleanup();
   }
 
   @Test

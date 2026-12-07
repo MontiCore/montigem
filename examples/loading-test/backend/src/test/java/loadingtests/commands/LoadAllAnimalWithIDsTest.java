@@ -1,5 +1,6 @@
 package loadingtests.commands;
 
+import de.se_rwth.commons.logging.Log;
 import loadingtests.Animal;
 import loadingtests.LoadingTestsManager;
 import loadingtests.LoadingTestsServerApplication;
@@ -7,9 +8,7 @@ import loadingtests.LoadingTestsTestContext;
 import loadingtests.service.TestClientWebSocketCommandCommunication;
 import loadingtests.test_infrastructure.LoadingTestsMockTestSetup;
 import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
@@ -80,22 +79,29 @@ class LoadAllAnimalWithIDsTest extends LoadingTestsMockTestSetup {
     TestClientCommandManager testClientCommandManager = new TestClientCommandManager(this.localhost);
     CommandManager.initMe(testClientCommandManager);
     clientContext.setCommandManager(testClientCommandManager);
-  }
-
-  @BeforeEach
-  public void initBeforeEach() throws Exception {
-    this._init();
     serverContext.activate();
     LoadingTestsManager.reset();
     clientContext.activate();
     LoadingTestsManager.reset();
   }
 
-  @AfterEach
-  public void tearDownAfterEach() throws Exception {
+  @Override
+  public void _cleanup() throws Exception {
     if (this.localhost != null) {
       this.localhost.close();
     }
+    super._cleanup();
+  }
+
+  // info logs every command in full, GBs of output
+  @BeforeAll
+  public static void quietLog() {
+    Log.initWARN();
+  }
+
+  @AfterAll
+  public static void restoreLog() {
+    Log.init();
   }
 
   @AfterAll

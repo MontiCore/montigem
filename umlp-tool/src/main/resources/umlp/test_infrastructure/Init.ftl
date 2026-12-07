@@ -2,6 +2,8 @@
 ${tc.signature("cdName")}
 ${cd4c.method("public void _init() throws Exception")}
 
+// a reused test instance (PER_CLASS) runs _init() before each test
+clients.clear();
 backend = ${cdName}TestContext.fromCurrentContext();
 
 for(int i = 0; i < getNumberOfClients(); i++){
