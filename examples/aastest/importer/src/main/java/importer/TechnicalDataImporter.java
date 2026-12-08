@@ -1,5 +1,4 @@
 package importer;
-import jsweet.lang.Erased;
 import org.apache.poi.openxml4j.exceptions.InvalidFormatException;
 import org.eclipse.digitaltwin.aas4j.v3.dataformat.aasx.AASXDeserializer;
 import org.eclipse.digitaltwin.aas4j.v3.dataformat.core.DeserializationException;
@@ -11,19 +10,23 @@ import technicaldataaas.AdministrativeInformationBuilder;
 import technicaldataaas.AssetInformationBuilder;
 import technicaldataaas.EnvironmentBuilder;
 import technicaldataaas.ExtensionBuilder;
+import technicaldataaas.Identifier;
 import technicaldataaas.LangStringBuilder;
 import technicaldataaas.MultiLanguageNameTypeBuilder;
 import technicaldataaas.MultiLanguageTextTypeBuilder;
+import technicaldataaas.NameType;
 import technicaldataaas.ReferenceBuilder;
 import technicaldataaas.ResourceBuilder;
 import technicaldataaas.SpecificAssetIdBuilder;
-import technicaldataaas.TechnicalDataAASManagerClientImpl;
+import technicaldataaas.TechnicalDataAASManager;
 
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
@@ -50,20 +53,31 @@ import static technicaldataaas.TechnicalDataAASManager.valueDataTypeBuilder;
 import static technicaldataaas.TechnicalDataAASManager.versionTypeBuilder;
 
 import de.se_rwth.commons.logging.Log;
-import umlp.jsweet.extension.annotation.BackendOnly;
-
 
 public class TechnicalDataImporter {
 
+
   public static void main(String[] args) {
 
+    TechnicalDataImporter.Import(args[0]);
+
   }
+
+  public static void path(String path) {
+    Path p = Path.of(path);
+    System.out.println("cwd:      " + Path.of("").toAbsolutePath());
+    System.out.println("resolved: " + p.toAbsolutePath());
+    System.out.println("exists:   " + Files.exists(p));
+
+  }
+
 
   public static void Import(String arg) {
 
     List<String> submodelidshorts = List.of("Technical Data"); // set during generation process
 
     File aasPath = new File(arg);
+    System.out.println(aasPath);
     Environment env = new DefaultEnvironment();
 
     try (InputStream input = new FileInputStream(aasPath)) {
@@ -80,6 +94,7 @@ public class TechnicalDataImporter {
 
       }
     } catch (IOException | InvalidFormatException | DeserializationException e) {
+      System.out.println(e.getMessage());
       throw new RuntimeException(e);
     }
 
@@ -87,9 +102,13 @@ public class TechnicalDataImporter {
       return;
     }
 
-    TechnicalDataAASManagerClientImpl.init();
+    System.out.println("I LIVE");
+
+    System.out.println(env.getAssetAdministrationShells());
 
     EnvironmentBuilder envBuilder = environmentBuilder();
+
+    System.out.println("hello?");
 
     for (AssetAdministrationShell shell : env.getAssetAdministrationShells()) {
 
@@ -105,29 +124,43 @@ public class TechnicalDataImporter {
         }
       }
 
+      System.out.println("embed succeeded");
+
       if (shell.getExtensions() != null) {
         for (Extension extension : shell.getExtensions()) {
           cdShellBuilder.addExtension(AASExtension2CDExtension(extension));
         }
       }
 
+      System.out.println("extension succeeded");
+
       if (shell.getDescription() != null) {
         cdShellBuilder.setDescription(AASLangStringTextTypeList2CDMultiLanguageTextType(shell.getDescription()));
       }
+
+      System.out.println("description succeeded");
 
       if (shell.getDisplayName() != null) {
         cdShellBuilder.setDisplayName(AASLangStringNameTypeList2CDMultiLanguageNameType(shell.getDisplayName()));
       }
 
+      System.out.println("displayname succeeded");
+
       if (shell.getIdShort() != null) {
         cdShellBuilder.setIdShort(String2NameType(shell.getIdShort()));
       }
+
+      System.out.println("idshort succeeded");
 
       if (shell.getAdministration() != null) {
         cdShellBuilder.setAdministration(AASAdministration2CDAdministration(shell.getAdministration()));
       }
 
+      System.out.println("administration succeeded");
+
       cdShellBuilder.setId(String2Identifier(shell.getId()));
+
+      System.out.println("id succeeded");
 
       if (shell.getDerivedFrom() != null) {
         cdShellBuilder.setDerivedFrom(AASReference2CDReference(shell.getDerivedFrom()));
@@ -167,11 +200,6 @@ public class TechnicalDataImporter {
     }
 
     Optional<technicaldataaas.Environment> cdEnv = envBuilder.build();
-    if (cdEnv.isPresent()) {
-      TechnicalDataAASManagerClientImpl.addEnvironment(cdEnv.get());
-    } else {
-      Log.error("Environment Builder returned empty optional.");
-    }
 
   }
 

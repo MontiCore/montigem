@@ -8,7 +8,7 @@ import mc.fenix.navigation.GemNavList;
 
 component NavContainer(List<GUIViewElement> content) {
   // row of components, from left to right: navigation bar, main content.
-  @GemRow(colGap = "25px", components = [
+  @GemRow(colGap = "25px", components =  [
     // navigation bar
     @GemNavList(width = "40ch", height = "100vh", components = [
       @GemNavItem(title = "Home", target = "/gui/Start"),

@@ -42,6 +42,8 @@ dependencies {
   implementation "org.eclipse.digitaltwin.aas4j:aas4j-dataformat-xml:3.0.1"
   implementation "org.eclipse.digitaltwin.aas4j:aas4j-dataformat-aasx:3.0.1"
 
+  runtimeOnly project(':examples:aastest:importer')
+
   testImplementation group: 'org.springframework.boot', name: 'spring-boot-starter-test', version: spring_version, withoutSpringLogging
   testImplementation 'org.junit.jupiter:junit-jupiter-api:5.9.2', withoutSpringLogging
   testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.9.2', withoutSpringLogging
