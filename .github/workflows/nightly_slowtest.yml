@@ -19,7 +19,7 @@ concurrency:
 permissions: {}
 
 jobs:
-  # the commit to test and the commit of the previous run
+
   prepare:
     if: github.ref == 'refs/heads/dev'
     runs-on: ubuntu-latest
@@ -28,22 +28,26 @@ jobs:
       contents: read
     outputs:
       run: ${{ steps.base.outputs.run }}
+      # the commit to test and the commit of the previous run
       head_sha: ${{ steps.base.outputs.head_sha }}
       base_sha: ${{ steps.base.outputs.base_sha }}
+      # checks whether the previous run was successful
       base_green: ${{ steps.base.outputs.base_green }}
     steps:
-      - name: Find the commits to test
+      - name: Find commits to test
         id: base
         uses: actions/github-script@v8
         with:
           script: |
             const { owner, repo } = context.repo;
-            const branch = context.ref.replace('refs/heads/', '');
+            const branch = 'dev';
 
+            // commit to test: the head of the branch or the input of a manual run
             let headSha = context.sha;
             const input = (context.payload.inputs?.sha ?? '').trim();
             if (input) {
               headSha = (await github.rest.repos.getCommit({ owner, repo, ref: input })).data.sha;
+              // the commit must be on the branch
               const { data: comparison } = await github.rest.repos.compareCommitsWithBasehead({
                 owner, repo, basehead: `${headSha}...${branch}`,
               });
@@ -53,7 +57,7 @@ jobs:
               }
             }
 
-            // the job name holds the tested commit, a manual run may test an older one
+            // previous run: the newest run whose slowtest job passed or failed
             const { data } = await github.rest.actions.listWorkflowRuns({
               owner, repo, workflow_id: 'nightly_slowtest.yml', branch, status: 'completed', per_page: 50,
             });
@@ -62,6 +66,7 @@ jobs:
             for (const run of data.workflow_runs.filter(r => ['success', 'failure'].includes(r.conclusion))) {
               const { data: { jobs } } = await github.rest.actions.listJobsForWorkflowRun({ owner, repo, run_id: run.id });
               const job = jobs.find(j => j.name.startsWith('slowtest ') && ['success', 'failure'].includes(j.conclusion));
+              // the job name holds the tested commit, a manual run may test an older one
               const tested = job?.name.split(' ')[1];
               if (/^[0-9a-f]{40}$/.test(tested ?? '')) {
                 baseSha = tested;
@@ -75,7 +80,7 @@ jobs:
             core.setOutput('head_sha', headSha);
             core.setOutput('base_sha', baseSha);
             core.setOutput('base_green', String(baseGreen));
-            // a manual run may repeat a test
+            // a nightly run skips an unchanged branch, a manual run may repeat a test
             const run = baseSha !== headSha || context.eventName !== 'schedule';
             if (!run) {
               core.notice(`${branch} has not changed since the previous run, the slowtests are skipped.`);
@@ -124,15 +129,14 @@ jobs:
           BASE_SHA: ${{ needs.prepare.outputs.base_sha }}
           BASE_GREEN: ${{ needs.prepare.outputs.base_green }}
         run: |
-          # the workspace belongs to the runner user, not the container user
+          # the workspace belongs to the runner
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          # here, as env values of the job are not shell-expanded
           export GRADLE_OPTS="-Dmaven.repo.local=$GITHUB_WORKSPACE/.m2"
           export GRADLE_USER_HOME="$GITHUB_WORKSPACE/.gradle"
           export NPM_CONFIG_CACHE="$GITHUB_WORKSPACE/.npm"
           # Gradle launcher JVM memory
           export JAVA_OPTS="-Xmx2g"
-          # a copy, the script checks out commits that may not have it
+          # a copy of the script, as it checks out commits that may not have it
           cp .github/workflows/scripts/nightly-slowtest.sh "$RUNNER_TEMP/"
           bash "$RUNNER_TEMP/nightly-slowtest.sh"
 
@@ -172,7 +176,7 @@ jobs:
         with:
           script: |
             const { owner, repo } = context.repo;
-            const branch = context.ref.replace('refs/heads/', '');
+            const branch = 'dev';
             const sha = process.env.CULPRIT;
             const short = sha.slice(0, 9);
             const runUrl = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
@@ -181,10 +185,10 @@ jobs:
             const tests = process.env.TESTS.split(',').filter(Boolean);
             const testList = tests.slice(0, 20).join(', ') + (tests.length > 20 ? `, … (${tests.length} in total)` : '');
             const untested = process.env.UNTESTED.split(',').filter(Boolean);
-            const text = `the slowtests on \`${branch}\` fail since ${short} (${subject}), `
-              + `the first failing commit since the previous slowtest run. Failing test classes: ${testList}. `
+            const text = `the slowtests on \`${branch}\` fail since ${short} (${subject}). `
+              + `Failing test classes: ${testList}. `
               + (untested.length
-                ? `The tests could not run at ${untested.join(', ')} before it (the build fails there), `
+                ? `The tests could not run at ${untested.join(', ')} before this commit as the build fails there, `
                   + 'so the failure may come from there as well. '
                 : '')
               + `Logs: ${runUrl}`;

@@ -3,7 +3,6 @@
 # BASE_SHA for the first failing one, rerunning only the classes that fail on HEAD_SHA but not on
 # BASE_SHA. Commits that don't build are skipped as with git bisect skip.
 #
-# Env: HEAD_SHA; optional BASE_SHA, BASE_GREEN (true: BASE_SHA passed), GRADLE_COMMON_ARGS, GRADLE_OPTS
 # Outputs: result (green|culprit|still_red|flaky|no_tests|no_base), culprit, untested (skipped
 # commits before the culprit), tests (failing classes), runs
 
@@ -104,8 +103,8 @@ failing_classes() {
     done | sort -u
 }
 
-# Prints the classes of the list that fail at the commit.
-# Returns 125 (as git bisect skip) if Gradle fails without a failing class.
+# Reruns the given slowtest classes at the commit and prints those that fail.
+# Returns 125 (as git bisect skip would) if Gradle fails without a failing class.
 slowtest_classes_at() {
     local sha="$1" classes="$2"
     local -a args=()
@@ -151,7 +150,9 @@ slowtest_classes_at() {
     return 0
 }
 
-# 1. all slowtests on the head
+gradle --version
+
+# 1. execute all slowtests on the head of dev
 checkout_clean "$head_sha"
 if run_gradle "$head_sha" "slowtest" slowtest; then
     echo "The slowtests pass at ${head_sha:0:9}"
@@ -193,7 +194,7 @@ if [[ ! -s "$new" ]]; then
     finish
 fi
 
-# 3. leave out flaky failures
+# 3. leave out flaky failures by retesting
 if ! slowtest_classes_at "$head_sha" "$new" > "$new.confirmed"; then
     echo "::warning::The classes could not run on the rerun at ${head_sha:0:9}, they count as failing as in the full run."
     cp "$new" "$new.confirmed"
@@ -208,7 +209,7 @@ echo "New failures, searched for:"
 cat "$new"
 tests_file="$new"
 
-# 4. binary search, oldest commit first
+# 4. binary search, oldest commit first, only tests dev commits (first-parent)
 mapfile -t candidates < <(git rev-list --first-parent --reverse "$base_sha..$head_sha")
 echo "${#candidates[@]} commit(s) since the previous run (${base_sha:0:9}):"
 git log --first-parent --format='  %h %an: %s' "$base_sha..$head_sha"
