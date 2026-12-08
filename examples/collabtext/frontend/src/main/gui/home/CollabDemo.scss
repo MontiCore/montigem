@@ -6,65 +6,96 @@
 
 :host ::ng-deep {
   .pageContent {
+    box-sizing: border-box;
+    max-width: 100rem;
     min-width: 0;
     min-height: 0;
+    margin-inline: auto;
+    padding: clamp(4px, 1.4vw, 20px);
+    overflow-y: auto;
   }
 
-  .toolbar {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
+  .sidebar {
     flex: 0 0 auto;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-
-  .explanation {
-    flex: 1;
     min-width: 0;
   }
 
   .currentUser {
-    justify-self: center;
-    text-align: center;
-    font-weight: 600;
+    white-space: nowrap;
   }
 
-  .brands,
-  .dialogActions {
-    flex: 0 0 auto;
+  .dialogActions .moreInfoButton .gem-button {
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+    color: var(--text-main);
+
+    &:hover:enabled {
+      border-color: var(--color-primary);
+      box-shadow: none;
+    }
   }
 
-  .actions {
-    flex: 0 0 auto;
-    max-width: 100%;
-    margin-left: auto;
+  .instructions {
+    box-sizing: border-box;
+    max-width: 38rem;
+    border-block-start: 1px solid var(--color-border);
+    padding-block-start: 12px;
+
+    .markdown-body {
+      color: var(--text-main);
+      font: inherit;
+      font-size: 0.9375rem;
+      line-height: 1.6;
+    }
+  }
+
+  .brands {
+    border-block-start: 1px solid var(--color-border);
+    padding-block-start: 12px;
   }
 
   .editors {
+    box-sizing: border-box;
     flex: 1;
-    min-height: 0;
+    min-width: 0;
+    min-height: 15rem;
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    background: var(--color-surface);
+
+    &:focus-within {
+      border-color: var(--color-primary);
+    }
+  }
+
+  .editorLabel {
+    flex: 0 0 auto;
+    padding: 10px 16px;
+    border-block-end: 1px solid var(--color-border);
   }
 
   .editors > .editor {
     flex: 1;
     height: auto;
     min-height: 0;
+    border: 0;
+    border-radius: 0 0 9px 9px;
+  }
+
+  .editor .gem-collab-textarea-text {
+    padding: 24px 16px 12px;
   }
 }
 
-@media (max-width: 640px) {
-  :host ::ng-deep .toolbar {
-    display: flex;
-  }
+@media (min-width: 48rem) {
+  :host ::ng-deep {
+    .pageContent {
+      display: grid;
+      grid-template-columns: clamp(18rem, 26vw, 21rem) minmax(0, 1fr);
+    }
 
-  :host ::ng-deep .currentUser {
-    order: 2;
-    flex-basis: 100%;
-  }
-
-  :host ::ng-deep .explanation {
-    order: 3;
-    flex-basis: 100%;
+    .brands {
+      margin-block-start: auto;
+    }
   }
 }

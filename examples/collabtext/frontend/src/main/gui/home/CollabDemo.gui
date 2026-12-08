@@ -1,25 +1,29 @@
 package home;
 
 import CollabTextModule.CollabText;
+import mc.fenix.advanced.GemMarkdown;
 import mc.fenix.collabtext.GemCollabTextarea;
 import mc.fenix.arrange.GemColumn;
 import mc.fenix.arrange.GemRow;
 import mc.fenix.basic.GemText;
 
 page CollabDemo(List<CollabText> texts, String userName = "") {
-  pageContent@GemColumn(width = "100%", height = "100%", rowGap = "8px", components = [
-    toolbar@GemRow(width = "100%", hAlign = "space-between", vAlign = "center", wrap = "wrap", colGap = "12px", rowGap = "8px", components = [
-      explanation@GemText(value = "Write together and see each other's edits as they happen."),
-      currentUser@GemText(value = userName),
-      actions@GemRow(hAlign = "right", vAlign = "center", wrap = "wrap", colGap = "12px", rowGap = "4px", components = [
-        dialogActions@GemRow(vAlign = "center", colGap = "8px", components = [
-          syncDetails@SyncDetails(),
-          share@ShareDialog()
-        ]),
-        brands@BrandLinks()
-      ])
+  pageContent@GemColumn(width = "100%", height = "100%", rowGap = "20px", colGap = "24px", components = [
+    sidebar@GemColumn(rowGap = "16px", components = [
+      dialogActions@GemRow(vAlign = "center", wrap = "wrap", colGap = "8px", rowGap = "4px", components = [
+        currentUser@GemText(value = userName, weight = "600"),
+        syncDetails@SyncDetails(),
+        share@ShareDialog()
+      ]),
+      instructions@GemColumn(rowGap = "12px", components = [
+        introduction@GemText(value = "Write together and see each other's edits as they happen."),
+        usage@GemMarkdown(height = "auto",
+          value = "Multiple users can edit the shared notes at the same time. To try it out, open this page in two windows, side by side. Type, move your cursor, or select text in one window and watch the other. Alternatively, use **Share** to send a link or show a QR code. Anyone who opens the link can edit without signing in.")
+      ]),
+      brands@BrandLinks()
     ]),
     editors@GemColumn(width = "100%", components = [
+      editorLabel@GemText(value = "Shared notes", weight = "600", size = "0.875rem"),
       @iterate(CollabText text : texts) {
         editor@GemCollabTextarea(text = text, userName = userName, placeholder = "Shared notes");
       }
