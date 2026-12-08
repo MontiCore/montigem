@@ -17,6 +17,11 @@ component ExamplePage(
   String layoutMode = "hidden" // "fullscreen", "right", "bottom", "hidden"
 ) {
 
+  // Explanation: <componentName>.md next to the example's model, if it exists (see MarkdownFile)
+  explanation@GemColumn(width = "100%", height = "auto", components = [
+    @MarkdownFile(path = explanationPath(basePath, componentName), hideable = true)
+  ]);
+
   // Toolbar
   @guard(!simple) {
     @GemRow(hAlign = "right", vAlign = "center", components = [

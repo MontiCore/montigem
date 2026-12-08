@@ -55,8 +55,8 @@ page GemTableExample(List<Person> persons) {
           ]),
           @GemTableRow(cells = [
             @GemTableRowCell(content = @GemText(value = "Isabella")),
-            @GemTableRowCell(content = @GemText(value = "Pine")),
-            @GemTableRowCell(content = @GemText(value = "Rd."))
+            @GemTableRowCell(content = @GemText(value = "Pine Rd.")),
+            @GemTableRowCell(content = @GemText(value = "14"))
           ])
         ]
       )

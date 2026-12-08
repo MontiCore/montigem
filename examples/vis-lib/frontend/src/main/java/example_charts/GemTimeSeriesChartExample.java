@@ -17,21 +17,21 @@ import mc.fenix.charts.gemtimeseriescharttypes.TimeSeriesDataPoint;
 import mc.fenix.charts.gemtimeseriescharttypes.TimeSeriesEvent;
 
 @Component
-public class GemTimeSeriesChartExmaple extends GemTimeSeriesChartExmapleTOP {
+public class GemTimeSeriesChartExample extends GemTimeSeriesChartExampleTOP {
 
     private List<TimeSeriesDataPoint> points = new ArrayList<>();
     private List<TimeSeriesEvent> events = new ArrayList<>();
     private int updateCounter = 0;
     private Object intervalId = null;
 
-    public GemTimeSeriesChartExmaple() {
+    public GemTimeSeriesChartExample() {
     }
 
     @Override
     public void init() {
         super.init();
         
-        // Initialisiere Daten exakt jetzt, um Lücken zum Live-Stream zu vermeiden
+        // Create the initial points relative to now, so there is no gap before the live stream starts
         points.clear();
         events.clear();
         LocalDateTime start = LocalDateTime.now().minusSeconds(100);
@@ -65,7 +65,7 @@ public class GemTimeSeriesChartExmaple extends GemTimeSeriesChartExmapleTOP {
         p.setValue(20.0 + Math.random() * 50.0);
         points.add(p);
         
-        // Manual removal removed here - the component will handle the view window
+        // Old points are not removed: the chart only shows the window set by viewPort
 
         if (updateCounter % 10 == 0) {
             TimeSeriesEvent e = new TimeSeriesEvent();

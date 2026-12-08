@@ -10,9 +10,9 @@ page GemGaugeChartExample(List<Person> persons) {
     component = @GemGaugeChart(
       data = getData(),
       min = 0,
-      max = 50,
+      max = 10,
       unit = "#friends",
-      textValue = "average number of friends for age group",
+      textValue = "average number of friends per age group",
       textPosition = "bottom",
       showConfig = true
     ),

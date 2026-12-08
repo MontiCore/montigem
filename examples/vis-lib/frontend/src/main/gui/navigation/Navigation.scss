@@ -9,10 +9,9 @@
 
 :host::ng-deep {
 
-  /* Target the category rows */
+  /* Target the category rows (wrapping is set per row in the model) */
   .gem-row {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     margin-bottom: 4px;
   }
@@ -59,7 +58,6 @@
 
   /* Style for Category Buttons (GemButton), same look as the items in the second row */
   .gem-button {
-    min-width: 120px; /* Make category buttons wider */
     margin: 2px;
     font-weight: 500;
     background-color: transparent;
@@ -101,9 +99,35 @@
     }
   }
 
-  /* Dark mode switch at the right end of the category row */
-  gem-dark-mode-switch {
-    margin-left: auto;
+  /* Category buttons: sized by their label, so all categories and the settings fit into one row */
+  .categories {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin-bottom: 0;
+
+    .gem-button {
+      padding: 0.4rem 0.9rem;
+    }
+  }
+
+  /* Settings at the right end of the category row: explanations and dark mode, never wrapped */
+  .settings {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    margin-bottom: 0;
+    gap: 0.75rem;
+  }
+
+  .explanationSettings {
+    flex-wrap: nowrap;
+    margin-bottom: 0;
+    color: var(--navbar-text);
+    font-size: 0.85rem;
+
+    .gem-button {
+      font-size: 0.85rem;
+      padding: 0.3rem 0.6rem;
+    }
   }
 }
 

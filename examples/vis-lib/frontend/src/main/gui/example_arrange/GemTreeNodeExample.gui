@@ -9,9 +9,10 @@ import mc.fenix.input.GemCheckBoxInput;
 import mc.fenix.arrange.GemColumn;
 import common.ExamplePage;
 
-page GemTreeNodeExample(List<Person> persons) {
+page GemTreeNodeExample(List<Person> persons, String greeting = "Click a person to say hello.") {
   @ExamplePage(
     component = @GemColumn(components = [
+      @GemText(value = greeting),
       @GemTreeNode(children = [
         @iterate(Person p : persons) {
           @GemTreeNode(

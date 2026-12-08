@@ -30,6 +30,8 @@ page GemTooltipExample() {
           )
         ]
       )
-    ])
+    ]),
+    basePath = "example_basic",
+    componentName = "GemTooltipExample"
   );
 }

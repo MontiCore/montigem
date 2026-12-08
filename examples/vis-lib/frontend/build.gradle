@@ -70,11 +70,12 @@ tasks.register("runAppNoBuild", NpxTask) {
 // Task to copy source code to assets for CodeViewer
 tasks.register("copySourceCodeToAssets", Copy) {
   group = "build"
-  description = "Copies source code (.gui, .java, .scss) to assets for the CodeViewer component"
+  description = "Copies source code (.gui, .java, .scss) and explanation texts (.md) to assets for the CodeViewer and MarkdownFile components"
 
   from("src/main/gui") {
     include "**/*.gui"
     include "**/*.scss"
+    include "**/*.md"
   }
   from("src/main/java") {
     include "**/*.java"

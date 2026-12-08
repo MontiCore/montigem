@@ -13,22 +13,22 @@ page Conveyor_Demo(FischertechnikConveyorState state){
     components = [
       @GemCheckBoxInput(
         id="move-to-feed",
-        labelText="Bewegung zum Einzug",
+        labelText="Moving towards feed",
         checked=state.moveToFeed
       ),
       @GemCheckBoxInput(
         id="move-to-swap",
-        labelText="Bewegung zum Tausch",
+        labelText="Moving towards swap",
         checked=state.moveToSwap
       ),
       @GemCheckBoxInput(
         id="feed-detector",
-        labelText="Einzug Lichtschranke unterbrochen",
+        labelText="Light barrier at feed interrupted",
         checked=state.feedDetectorOn
       ),
       @GemCheckBoxInput(
         id="swap-detector",
-        labelText="Tausch Lichtschranke unterbrochen",
+        labelText="Light barrier at swap interrupted",
         checked=state.swapDetectorOn
       )
     ]

@@ -6,14 +6,12 @@ import mc.fenix.arrange.GemRow;
 import mc.fenix.basic.GemText;
 import mc.fenix.navigation.GemNavItem;
 import mc.fenix.navigation.GemNavList;
+import common.ExamplePage;
 
 page NavListExample() {
-  @GemColumn(
-    hAlign = "center",
+  @ExamplePage(
+    component = @GemColumn(
     components = [
-      @GemText(value = "GemNavList Examples", size = "2rem", weight = "bold", height = "auto", width = "auto"),
-      @GemText(value = "Digital-Twin-style navigation with icons, collapse, active state, header and footer", size = "1.2rem", color = "gray", height = "auto", width = "auto"),
-
       @GemRow(
         wrap = "wrap",
         hAlign = "left",
@@ -64,6 +62,8 @@ page NavListExample() {
           )
         ]
       )
-    ]
+    ]),
+    basePath = "common",
+    componentName = "NavListExample"
   );
 }

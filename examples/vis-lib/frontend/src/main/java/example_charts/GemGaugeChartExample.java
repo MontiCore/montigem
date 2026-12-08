@@ -1,9 +1,6 @@
 /* (c) https://github.com/MontiCore/monticore */
 package example_charts;
 
-//import mc.fenix.charts.gemgaugecharttypes.GemGaugeChartData;
-//import mc.fenix.charts.gemgaugecharttypes.GemGaugeChartEntry;
-//import mc.fenix.charts.gemgaugecharttypes.GemGaugeChartEntryBuilder;
 import domain.Person;
 import mc.fenix.charts.gemgaugecharttypes.GemGaugeChartData;
 import mc.fenix.charts.gemgaugecharttypes.GemGaugeChartDataBuilder;
@@ -17,51 +14,38 @@ import java.util.List;
 @Component
 public class GemGaugeChartExample extends GemGaugeChartExampleTOP {
 
+  /**
+   * One dial per age group, showing the average number of friends of the persons in
+   * that group (rounded). Called by the GUI model via "data = getData()".
+   */
   @Override
   public GemGaugeChartData getData() {
-    List<GemGaugeChartEntry> entries = Arrays.asList(
-        new GemGaugeChartEntryBuilder()
-            .name("People born before 1993")
-            .value(0)
-            .type("#friends")
-            .build().get(),
-        new GemGaugeChartEntryBuilder()
-            .name("People born between 1993 and 1998")
-            .value(0)
-            .type("#friends")
-            .build().get(),
-        new GemGaugeChartEntryBuilder()
-            .name("People born after 1993")
-            .value(0)
-            .type("#friends")
-            .build().get()
-    );
+    int[] friends = {0, 0, 0};
+    int[] people = {0, 0, 0};
 
-    int numberFriendsGroup1 = 0;
-    int numberPeopleInGroup1 = 0;
-    int numberFriendsGroup2 = 0;
-    int numberPeopleInGroup2 = 0;
-    int numberFriendsGroup3 = 0;
-    int numberPeopleInGroup3 = 0;
-    for (Person person : this.getPersons()) {
-      int birthday = Integer.valueOf(person.getBirthday().toString().substring(11, 15));
-      if (birthday < 1993) {
-        numberFriendsGroup1 += person.getFriendsList().size();
-        numberPeopleInGroup1++;
-      } else if (birthday >= 1993 && birthday <= 1998) {
-        numberFriendsGroup2 += person.getFriendsList().size();
-        numberPeopleInGroup2++;
-      } else {
-        numberFriendsGroup3 += person.getFriendsList().size();
-        numberPeopleInGroup3++;
+    if (this.getPersons() != null) {
+      for (Person person : this.getPersons()) {
+        int year = person.getBirthday().getYear();
+        int group = year < 1993 ? 0 : (year <= 1998 ? 1 : 2);
+        friends[group] += person.getFriendsList().size();
+        people[group]++;
       }
     }
 
-    entries.get(0).setValue((int) Math.round((double) numberFriendsGroup1 / numberPeopleInGroup1) * 10);
-    entries.get(1).setValue((int) Math.round((double) numberFriendsGroup2 / numberPeopleInGroup2) * 10);
-    entries.get(2).setValue((int) Math.round((double) numberFriendsGroup3 / numberPeopleInGroup3) * 10);
+    List<GemGaugeChartEntry> entries = Arrays.asList(
+        entry("People born before 1993", friends[0], people[0]),
+        entry("People born between 1993 and 1998", friends[1], people[1]),
+        entry("People born after 1998", friends[2], people[2])
+    );
+    return new GemGaugeChartDataBuilder().entries(entries).build().get();
+  }
 
-    GemGaugeChartData data = new GemGaugeChartDataBuilder().entries(entries).build().get();
-    return data;
+  private GemGaugeChartEntry entry(String name, int friends, int people) {
+    int average = people == 0 ? 0 : (int) Math.round((double) friends / people);
+    return new GemGaugeChartEntryBuilder()
+        .name(name)
+        .value(average)
+        .type("#friends")
+        .build().get();
   }
 }

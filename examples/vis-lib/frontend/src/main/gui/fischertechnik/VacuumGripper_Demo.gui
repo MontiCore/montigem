@@ -23,12 +23,12 @@ page VacuumGripper_Demo(FischertechnikVacuumGripperState state){
       ),
       @GemCheckBoxInput(
         id="ref-rotation",
-        labelText="Rotations Anschlag erreicht",
+        labelText="Rotation end stop reached",
         checked=state.refSwitchRotation
       ),
       @GemRangeInput(
         id="vertical-percentage",
-        labelText="Höhe:",
+        labelText="Height:",
         vertical=false,
         step=1,
         minValue=0,
@@ -38,12 +38,12 @@ page VacuumGripper_Demo(FischertechnikVacuumGripperState state){
       ),
       @GemCheckBoxInput(
         id="ref-vertical",
-        labelText="Höhe Anschlag erreicht",
+        labelText="Height end stop reached",
         checked=state.refSwitchVertical
       ),
       @GemRangeInput(
         id="hotizontal-percentage",
-        labelText="Tiefe:",
+        labelText="Depth:",
         vertical=false,
         step=1,
         minValue=0,
@@ -53,17 +53,17 @@ page VacuumGripper_Demo(FischertechnikVacuumGripperState state){
       ),
       @GemCheckBoxInput(
         id="ref-horizontal",
-        labelText="Tiefe Anschlag erreicht",
+        labelText="Depth end stop reached",
         checked=state.refSwitchHorizontal
       ),
       @GemCheckBoxInput(
         id="pump-running",
-        labelText="Pumpe läuft",
+        labelText="Pump running",
         checked=state.pumpRunning
       ),
       @GemCheckBoxInput(
         id="valve-enabled",
-        labelText="Ventil geöffnet",
+        labelText="Valve open",
         checked=state.valveEnabled
       )
     ]

@@ -19,7 +19,10 @@ public class GemRadioInputExample extends GemRadioInputExampleTOP {
 
   @Override
   public String getPersonRoleInfo(Person person) {
-    return person.getName() + " has role " + person.getRole().toString();
+    if (!person.getRole().isPresent()) {
+      return person.getName() + " has no role";
+    }
+    return person.getName() + " has role " + person.getRole().get().name();
   }
 
   @Override
