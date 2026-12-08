@@ -162,10 +162,10 @@ public class TestLoadAllAnimalWithIDs extends AbstractLoadingTestsE2ETest {
     // Wait until all requested animals are loaded on the frontend
     // Evaluating the loop entirely in the browser to avoid Playwright protocol overhead.
     page.waitForFunction(
-        "() => {" +
+        "async () => {" +
         "  const ids = " + createdAnimalIds.toString() + ";" +
         "  for(let i=0; i<ids.length; i++) {" +
-        "    if(window.LoadingTestsManager.isLoadedAnimal(ids[i]) !== true) return false;" +
+        "    if(await window.LoadingTestsManager.isLoadedAnimal(ids[i]) !== true) return false;" +
         "  }" +
         "  return true;" +
         "}");

@@ -57,7 +57,7 @@ tasks.register("slowtest", Test) {
     includeTags "SlowTest"
   }
   shouldRunAfter test
-  dependsOn tasks.named("npmInstall")
+  dependsOn tasks.named("npmInstall"), tasks.named("buildApp")
 }
 
 
