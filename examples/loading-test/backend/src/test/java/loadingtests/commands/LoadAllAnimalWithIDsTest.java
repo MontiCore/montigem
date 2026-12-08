@@ -93,7 +93,6 @@ class LoadAllAnimalWithIDsTest extends LoadingTestsMockTestSetup {
     super._cleanup();
   }
 
-  // info logs every command in full, GBs of output
   @BeforeAll
   public static void quietLog() {
     Log.initWARN();

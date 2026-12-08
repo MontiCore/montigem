@@ -38,3 +38,7 @@ dependencies {
 tasks.named("generateTestInfrastructure", UMLP2TestInfrastructureTask) {
   usePlaywright.set(true)
 }
+
+tasks.named("slowtest", Test) {
+  maxHeapSize = "2g"
+}
