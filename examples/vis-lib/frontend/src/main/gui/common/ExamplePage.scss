@@ -1,13 +1,40 @@
 /* (c) https://github.com/MontiCore/monticore */
 
 :host ::ng-deep {
-  // the explanation text above the example (common.MarkdownFile)
-  .explanation {
+  // the texts above and below the example (common.MarkdownFile): the explanation and the
+  // parameter table, with the same margins left and right
+  .explanation,
+  .parameters {
     padding: 0.5rem 1.5rem 0;
     max-width: 75rem;
+    box-sizing: border-box;
 
     p {
       margin: 0.5rem 0;
     }
+  }
+
+  // the dividers set off the example (toolbar and content) from the texts
+  .topDivider {
+    margin-top: 1.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .bottomDivider {
+    margin-top: 1.5rem;
+    margin-bottom: 0.5rem;
+  }
+
+  // the toolbar, the example and its source code start where the texts start
+  .toolbar,
+  .simpleToolbar,
+  .preview,
+  .previewRight,
+  .previewBottom,
+  .codeFullscreen,
+  .codeRight,
+  .codeBottom {
+    padding: 0 1.5rem;
+    box-sizing: border-box;
   }
 }

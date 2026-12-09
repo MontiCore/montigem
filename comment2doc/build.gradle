@@ -61,6 +61,7 @@ sourceSets {
 }
 
 def libs = [
+    'advanced',
     'arrange',
     'basic',
     'charts',
