@@ -7,6 +7,14 @@ import mc.fenix.arrange.GemColumn;
 import mc.fenix.arrange.GemRow;
 import common.ExamplePage;
 
+/**
+  **What you see:** a field for search engines and a field for hobbies. Type "b"
+  into the first field to see the suggestions.
+
+  **How it is built:** only the model; the options are listed as `Option(...)`.
+  The fields are not bound to a variable, so
+  the selected values are not used.
+*/
 page GemAutocompleteInputExample() {
   @ExamplePage(
     component = @GemColumn(components = [

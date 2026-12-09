@@ -4,24 +4,32 @@ package mc.fenix.input;
 import mc.fenix.input.GemTextInputTypes.GemTextInputValidity;
 
 /**
-  The component is an input field with an optional label. It is used whenever a
-  user input is required, e.g. to create/update objects, provide a search field,
-  etc.
+  The component is a single-line input field with an optional label. It is used
+  whenever a user input is required, e.g. to create/update objects, provide a
+  search field, etc.
+
+  `entry` connects the field to a value **in both directions**. Its type is
+  `?String`; the `?` marks such two-way (reference) parameters. Bound to an
+  attribute of a domain object, e.g. `entry = p.name`, the field shows the
+  current value, and typing into it calls the generated setter: MontiGem sends
+  the change to the backend, which saves it and updates every other client. No
+  handwritten Java is needed. With `inputType`, the field accepts the HTML input
+  types, e.g. `"date"` or `"password"`.
 */
 component GemTextInput(
   /** The component's id; used to configure the styles. */
   String id,
-  /** Text describing the input field. */
+  /** Text describing the input field, shown as a label above it. */
   String labelText = "",
   /**
     Type of the input field.
     The possible types (https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input#input_types)
     are defined by the browser/platform implementing the input fields.
     Commonly used types:
-    `"text"`: Accept any input string.
-    `"number"`: Accept numbers.
-    `"date"`: Date input with a calender selection.
-    `"password"`: Field hiding the input string.
+    - `"text"`: Accept any input string.
+    - `"number"`: Accept numbers.
+    - `"date"`: Date input with a calendar selection.
+    - `"password"`: Field hiding the input string.
   */
   String inputType = "text",
   /**
@@ -43,7 +51,9 @@ component GemTextInput(
   Event<Object> keyRelease,
   /** Callback that is executed when a key is pressed. */
   Event<Object> keyPress,
-  /**The maximum number of characters allowed in the input field. When set,
-       the user will not be able to enter more characters than this limit.*/
+  /**
+    The maximum number of characters allowed in the input field. When set,
+    the user will not be able to enter more characters than this limit.
+  */
   int maxLength
 )

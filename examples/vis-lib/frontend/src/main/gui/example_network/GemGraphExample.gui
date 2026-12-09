@@ -6,6 +6,19 @@ import common.ExamplePage;
 import mc.fenix.networkgraph.GemGraph;
 import mc.fenix.basic.GemText;
 
+/**
+  **What you see:** sample nodes in two clusters, connected by edges. Some nodes
+  have their own size, shape, color, hover label or tooltip, and one edge is
+  directed. The text above the graph shows the last node you clicked. Try to
+  search for "Node 4", or filter by cluster.
+
+  **How it is built:** the model sets `graph = null`. The graph has the instance
+  name `personGraph`, so MontiGem generates the getter `getPersonGraphGraph()`,
+  which the handwritten `GemGraphExample.java` overrides to return the nodes and
+  edges it created in `init()`. Clicking a node calls the handler
+  `updateClickedNode()`, which stores the node's label in the page state
+  `lastClickedNodeName`.
+*/
 page GemGraphExample(String lastClickedNodeName = "None") {
   @ExamplePage(
     component = @GemColumn(width = "100%", components = [

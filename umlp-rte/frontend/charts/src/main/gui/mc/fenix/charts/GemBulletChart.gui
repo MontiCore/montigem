@@ -5,7 +5,12 @@ package mc.fenix.charts;
   A bullet chart is a variation of the bar chart. It features a single, primary
   measure, compares that measure to one or more other measures to enrich its
   meaning (for example, compared to a target), and displays it in the context of
-  qualitative ranges of performance, such as poor, satisfactory, and good.
+  qualitative ranges of performance, such as poor, satisfactory, and good. It is a
+  compact alternative to a `GemGaugeChart`.
+
+  The value is drawn as a thin bar on top of colored bands that mark the
+  qualitative ranges. Next to it, the difference to the reference is shown, green
+  if the value is above the reference and red if it is below.
 
   For example, it can be used as a KPI widget on a dashboard, showing this month's
   revenue against its target, or to display progress towards a project deadline.
@@ -14,7 +19,7 @@ component GemBulletChart(
   /** The primary measure or actual value to be displayed and evaluated. */
   Integer value,
 
-  /** The reference value or target measure to compare the primary value against. */
+  /** The reference value or target measure to compare the primary value against; the difference to it is shown next to the chart. */
   Integer reference,
 
   /** A specific threshold value indicating a critical limit or milestone. */
@@ -26,10 +31,10 @@ component GemBulletChart(
   /** The subtitle providing additional context, such as the unit of measurement. */
   String subtitle,
 
-  /** The qualitative ranges of performance (e.g., boundaries for poor, satisfactory, and good performance). */
+  /** Start and end of the scale, e.g. `[0, 5000]`. */
   List<Integer> range,
 
-  /** The step values used for generating the axis scale or ticks. */
+  /** Boundaries between the colored bands that mark the qualitative ranges of performance (e.g. poor, satisfactory and good) within `range`; an empty list gives a single band. */
   List<Integer> steps,
   /** Whether the chart's configuration panel is shown. */
   boolean showConfig = false

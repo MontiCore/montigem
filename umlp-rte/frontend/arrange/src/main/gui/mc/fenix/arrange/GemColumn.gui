@@ -2,7 +2,14 @@
 package mc.fenix.arrange;
 
 /**
-  GemColumn is a container which arranges input elements vertically.
+  GemColumn is a container which arranges input elements vertically, from top to
+  bottom. Together with `GemRow`, it is the basic layout tool of the GUI DSL:
+  pages are built by nesting rows and columns.
+
+  The children are passed as a list, `components = [...]`. Their placement is
+  controlled by `hAlign` and `vAlign`, the space between them by `rowGap`. With
+  `wrap = "wrap"`, children that do not fit into the column's height continue in
+  a new column next to it.
 */
 component GemColumn(
   /**
@@ -44,7 +51,7 @@ component GemColumn(
   String colGap = "0",
   /**
     Set behavior for element wrapping. Invalid values are ignored.
-    `"nowrap"`: Elements are never wrapped. If elements do not into the
+    `"nowrap"`: Elements are never wrapped. If elements do not fit into the
     container, a scrollbar appears.
     `"wrap"`: Elements that do not fit into the container are wrapped, i.e. a
     new column is created to the right.
@@ -52,7 +59,7 @@ component GemColumn(
   */
   String wrap = "nowrap",
   /**
-    Components to display inside a column.
+    Components to display inside the column, from top to bottom.
   */
   List<GUIViewElement> components,
   /**

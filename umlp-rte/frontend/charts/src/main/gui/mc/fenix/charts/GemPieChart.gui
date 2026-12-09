@@ -7,10 +7,14 @@ import mc.fenix.charts.GemChartTypes.LegendPosition;
 /**
   A pie chart, also called circle chart, looks like a circle, which is divided into
   slices to visualize information. Different categories of data can be indicated by
-  different colors. It is helpful to observe the numerical proportion of data.
+  different colors. It is helpful to observe the numerical proportion of data. With
+  `innerRadius` greater than 0, it becomes a donut chart.
 
   For example, it can be used to show the market share of competing products, or
   the distribution of a household budget across expense categories.
+
+  The data is a `GemPieChartData` with one `GemPieChartEntry` per slice: its
+  `value`, its `label` and an optional `backgroundColor`.
 */
 component GemPieChart(
     /** The data (categories and their values) to be displayed in the chart. */

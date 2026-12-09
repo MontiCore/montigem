@@ -4,6 +4,10 @@ package mc.fenix.fischertechnik;
   Visualizes the fischertechnik multi-processing station, showing the sensor states
   (reference switches, light barriers) and the actuator states (motors, valves) of
   the turntable, conveyor, saw, oven, and vacuum gripper.
+
+  It is one of the visualizations of the stations of the
+  [fischertechnik](https://www.fischertechnik.de) training factory, used e.g. in
+  digital twin cockpits to show the live state of a machine.
 */
 component MultiProcessingStation(
     /** Whether the turntable's reference switch at the vacuum position is triggered. */

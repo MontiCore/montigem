@@ -5,6 +5,14 @@ import mc.fenix.basic.GemButton;
 import common.ExamplePage;
 import mc.fenix.arrange.GemColumn;
 
+/**
+  **What you see:** a button that opens a browser alert, and a disabled button.
+
+  **How it is built:** `leftClick = alert()` binds the click to a method. MontiGem
+  generates `Consumer<Void> alert()` in `GemButtonExampleTOP`, which does nothing;
+  the handwritten `GemButtonExample.java` overrides it and returns the code to run
+  on a click. Every event handler in MontiGem follows this pattern.
+*/
 page GemButtonExample() {
   @ExamplePage(
     component = @GemColumn(components = [

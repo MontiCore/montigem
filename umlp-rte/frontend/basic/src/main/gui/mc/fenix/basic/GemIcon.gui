@@ -2,13 +2,21 @@
 package mc.fenix.basic;
 
 /**
-  Displays an icon on a webpage.
+  Displays a Material icon on a webpage. Any name from
+  [Google Fonts Icons](https://fonts.google.com/icons) works, e.g. `"add"`,
+  `"edit"` or `"home"`.
 */
 component GemIcon(
-  /** Name of the icon to display, corresponding to the icon name from https://fonts.google.com/icons. */
+  /**
+    Name of the icon to display, corresponding to the icon name from
+    https://fonts.google.com/icons, e.g. `"add"` or `"home"`.
+  */
   String name,
-  /** Color of the icon in `hex`, `rgb`, color names, etc. (e.g. `#000000`, `red`) */
+  /**
+    Color of the icon as any CSS color, e.g. `"blue"`, `"#ff0000"` or
+    `"rgb(95,99,104)"`.
+  */
   String color,
-  /** Size of the icon in `px`, `%`, `em`, etc. */
+  /** Size of the icon as any CSS length, e.g. `"24px"`, `"1rem"` or `"2cm"`. */
   String size
 )

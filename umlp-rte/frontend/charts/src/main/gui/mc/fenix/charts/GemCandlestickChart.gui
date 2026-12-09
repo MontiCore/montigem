@@ -14,6 +14,10 @@ import mc.fenix.charts.GemCandlestickChartTypes.GemCandlestickChartData;
 
   For example, it can be used to visualize the daily price movements of a stock
   or cryptocurrency over the course of a month.
+
+  The data is a `GemCandlestickChartData` with one `GemCandlestickChartEntry` per
+  period: a `label` (e.g. a date) and a `value` list in the order open, high, low,
+  close.
 */
 component GemCandlestickChart(
   /** The data entries to be displayed in the candlestick chart. Each entry is expected to provide values in the order: open, high, low, close. */

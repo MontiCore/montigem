@@ -12,17 +12,21 @@ import mc.fenix.charts.GemChartTypes.LegendPosition;
 
   For example, it can be used to show a stock's price over the past year, or the
   temperature measured by a sensor throughout a day.
+
+  Each data series is one line. The data is a `GemLineChartData`: the x-axis
+  `labels`, plus one `GemLineChartEntry` per line with its `label` and a `data`
+  list holding one value per x label.
 */
 component GemLineChart(
-  /** The data to be displayed in the chart. */
+  /** The data to be displayed in the chart: the x-axis `labels` and one `GemLineChartEntry` per line. */
   GemLineChartData data,
   /** Configures how the value of each data point is displayed, e.g. as a label. */
   Object displayValue,
   /** Whether the area under the line is filled with a background color. */
   Boolean enableBackgroundColor,
-  /** Maximum value shown on the value axis. */
+  /** Maximum value shown on the value axis; `null` scales the axis automatically. */
   Integer maxValue,
-  /** Minimum value shown on the value axis. */
+  /** Minimum value shown on the value axis; `null` scales the axis automatically. */
   Integer minValue,
   /** Whether the chart's configuration panel is shown. */
   boolean showConfig = false,

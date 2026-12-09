@@ -5,6 +5,16 @@ import Domain.Person;
 import mc.fenix.charts.GemGaugeChart;
 import common.ExamplePage;
 
+/**
+  **What you see:** one dial per age group of the persons in the database, each
+  showing the average number of friends in that group (rounded to whole friends).
+
+  **How it is built:** the model passes `data = getData()`. The handwritten
+  `GemGaugeChartExample.java` overrides this method and computes one
+  `GemGaugeChartEntry` per age group from the page parameter `persons`, which
+  MontiGem loads from the backend. The scale, unit and caption are set in the
+  model.
+*/
 page GemGaugeChartExample(List<Person> persons) {
   @ExamplePage(
     component = @GemGaugeChart(

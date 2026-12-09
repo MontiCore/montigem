@@ -6,6 +6,13 @@ import mc.fenix.basic.GemText;
 import mc.fenix.arrange.GemColumn;
 import common.ExamplePage;
 
+/**
+  **What you see:** three texts next to each other, 15 pixels apart.
+
+  **How it is built:** only the model. The texts are passed as a list,
+  `components = [@GemText(...), ...]`, and `colGap = "15px"` sets the space
+  between them. `GemRowExample2` shows alignment and wrapping.
+*/
 page GemRowExample() {
   @ExamplePage(
     component = @GemColumn(components = [

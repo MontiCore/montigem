@@ -6,6 +6,13 @@ import mc.fenix.charts.GemScatterPlot;
 import common.ExamplePage;
 import mc.fenix.charts.GemChartTypes.LegendPosition;
 
+/**
+  **What you see:** two small sets of fixed sample points, a green and a blue one.
+
+  **How it is built:** the model passes `data = getSimpleData()`, a method
+  implemented in the handwritten `GemScatterPlotExample.java`. `xAxis` and `yAxis`
+  are `null`, so the axis ranges are chosen automatically.
+*/
 page GemScatterPlotExample(List<Person> persons) {
   @ExamplePage(
     component = @GemScatterPlot(

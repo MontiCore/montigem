@@ -7,13 +7,17 @@ ${tc.signature("doc", "util")}
 
 <!-- (c) https://github.com/MontiCore/monticore -->
 
-${util.printComment(gui.getGUIComponentDeclaration().get_PreCommentList())}
+${util.printDescription(gui.getGUIComponentDeclaration().get_PreCommentList())}
 
 <#if examples?has_content>
 ## Usage Example<#if examples?size &gt; 1>s</#if>
 
 <#list examples as example>
 <#if doc.hasExampleModel(example)>
+<#if doc.hasExampleDescription(example)>
+${doc.getExampleDescription(example)}
+
+</#if>
 ```ts
 ${doc.getExampleModel(example)}<#t>
 ```

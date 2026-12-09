@@ -3,6 +3,10 @@ package mc.fenix.fischertechnik;
 /**
   Visualizes the fischertechnik conveyor station, showing the direction the belt is
   moving in and whether a workpiece is detected at either end.
+
+  It is one of the visualizations of the stations of the
+  [fischertechnik](https://www.fischertechnik.de) training factory, used e.g. in
+  digital twin cockpits to show the live state of a machine.
 */
 component Conveyor(
   /** Whether the belt is currently moving towards the feed side. */

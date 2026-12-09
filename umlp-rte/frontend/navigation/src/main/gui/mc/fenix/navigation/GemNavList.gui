@@ -4,6 +4,11 @@ package mc.fenix.navigation;
 /**
   GemNavList renders a vertical navigation list, e.g. for a sidebar menu. It arranges
   navigation entries such as `GemNavItem` between an optional header and footer.
+  With a fixed `height`, the header and footer stay in place and only the entries
+  scroll.
+
+  The list can be collapsed to show only the icons of its entries (`collapsed`,
+  `collapsedWidth`); an arrow button lets the user expand and collapse it.
 */
 component GemNavList(
   /** Navigation entries displayed in the list, e.g. `GemNavItem` instances. */

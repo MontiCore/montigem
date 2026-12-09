@@ -5,6 +5,16 @@ import common.ExamplePage;
 import mc.fenix.arrange.GemColumn;
 import mc.fenix.charts.GemBulletChart;
 
+/**
+  **What you see:** five bullet charts. The thin bar is the `value`, the colored
+  bands are defined by `range` and `steps`, and the number on the right shows the
+  difference to the `reference`.
+
+  **How it is built:** this example needs no Java at all: all values are written
+  directly in the model as literals, e.g. `range = [0, 5000]` and
+  `steps = [1500, 3000]`. In a real app you would compute them in Java, as the
+  other chart examples do.
+*/
 page GemBulletChartExample() {
   @ExamplePage(
       component = @GemColumn(components = [

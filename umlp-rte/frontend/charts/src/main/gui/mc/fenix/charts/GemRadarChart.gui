@@ -6,11 +6,17 @@ import java.util.Optional;
 import mc.fenix.charts.GemChartTypes.LegendPosition;
 
 /**
-  A radar chart is a way of showing multiple data points and the variation between them.
-  They are often useful for comparing the points of two or more different data sets.
+  A radar chart is a way of showing multiple data points and the variation between
+  them. It plots several values on axes arranged in a circle, one axis per
+  category. Radar charts are often useful for comparing the points of two or more
+  different data sets across many categories at once.
 
   For example, it can be used to compare the skill ratings of several players
   across multiple categories, or a product's performance across various criteria.
+
+  The data is a `GemRadarChartData`: the category `labels`, plus one
+  `GemRadarChartDataSet` per data set with its `label`, its `data` (one value per
+  category), and optional colors and `fill`.
 */
 component GemRadarChart(
     /**
@@ -43,7 +49,7 @@ component GemRadarChart(
     */
     Optional<Integer> maxLabelLength,
     /**
-      If true, shows a configuration button (internal use).
+      Whether the chart's configuration panel is shown.
     */
     Boolean showConfig = false,
     /**
@@ -59,11 +65,11 @@ component GemRadarChart(
     */
     Boolean showLegend = true,
     /**
-      If true, the axis labels are displayed.
+      If true, the category labels are displayed.
     */
     Boolean showLabels = true,
     /**
-      Opacity of the fill color (0.0 to 1.0).
+      Opacity of the fill color (0.0 to 1.0); only has an effect if the area is filled.
     */
     Optional<Double> opacity,
     /** Position of the legend relative to the plot (default: BOTTOM). NONE hides the legend. */

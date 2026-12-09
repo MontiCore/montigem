@@ -27,7 +27,7 @@ to create dashboards.
 
 ### [${gui.getComponentName()}](${util.printRelativePath(outputPath, doc.getOutputFile())})
 
-${util.printComment(gui.getGUIComponentDeclaration().get_PreCommentList())}
+${util.printSummary(gui.getGUIComponentDeclaration().get_PreCommentList())}
 
 <#if examples?size &gt; 0 && doc.hasExampleImage(examples?first)>
 <img src='${util.printRelativePath(outputPath, doc.getExampleImage(examples?first))}' alt='${examples?first}' width='50%'>

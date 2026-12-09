@@ -6,14 +6,18 @@ import mc.fenix.basic.GemText;
 import common.ExamplePage;
 
 /**
-  Following example shows a `300 x 200` column. The horizontal alignment of
-  elements is set to evenly distribute extra space to the left of the column
-  containing two rows, between the column and the "Third row", and to the right of
-  the "Third row". The outer column is set to wrap elements that cannot fit into
-  the container. Since the inner column has height of `100%`, the "Third row" is
-  forced to wrap. The inner column sets vertical align to `"bottom"` which forces
-  "First row" and "Second row" to the bottom of the container. The `rowGap` is set
-  to `"5px"` which creates a gap between the "First row" and "Second row".
+  A `GemColumn` with a fixed size, alignment and wrapping. The red border marks
+  the outer column, the black border the inner one.
+
+  **What you see:** a `300 x 200` pixel column. The inner column fills the full
+  height, so "Third row" does not fit below it and wraps into a second column
+  next to it (`wrap = "wrap"`). `hAlign = "space-evenly"` distributes the extra
+  space evenly to the left of the inner column, between the two columns, and to
+  the right of "Third row". Inside, `vAlign = "bottom"` pushes "First row" and
+  "Second row" down, and `rowGap = "5px"` creates a gap between them.
+
+  **How it is built:** the borders come from `GemColumnExample2.scss`: the
+  instance names `outer` and `inner` become CSS classes.
 */
 page GemColumnExample2() {
   @ExamplePage(

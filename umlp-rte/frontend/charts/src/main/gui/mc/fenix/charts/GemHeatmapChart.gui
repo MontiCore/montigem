@@ -8,11 +8,17 @@ import mc.fenix.charts.GemHeatmapChartTypes.GemHeatmapChartData;
   tabular-like format. They are helpful for finding patterns, relationships between
   data or other kind of information.
 
+  The chart divides a two-dimensional area into a grid of cells (bins) and colors
+  each cell by how many data points fall into it, which makes clusters and
+  patterns in large point sets visible. You pass the raw points as a
+  `GemHeatmapChartData` with one `GemHeatmapChartEntry` (`xValue`, `yValue`) per
+  point; the chart does the counting. `xBins` and `yBins` set how fine the grid is.
+
   For example, it can be used to visualize average monthly temperatures across
   several years, or website traffic by hour of day and day of week.
 */
 component GemHeatmapChart (
-  /** The data to be displayed in the chart. */
+  /** The raw data points (`xValue`, `yValue`) that are counted into the cells. */
   GemHeatmapChartData data,
   /** Label of the horizontal axis. */
   String xLabel,

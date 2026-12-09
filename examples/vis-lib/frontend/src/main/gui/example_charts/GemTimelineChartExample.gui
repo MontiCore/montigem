@@ -6,6 +6,20 @@ import mc.fenix.charts.GemTimelineChart;
 import common.ExamplePage;
 import mc.fenix.charts.GemChartTypes.LegendPosition;
 
+/**
+  **What you see:** one timeline per person in the database (up to seven),
+  covering one year. Each timeline is split into blocks, and the block of the
+  person's birthday month sits on its own lane.
+
+  **How it is built:** the model passes `data = computeDate(persons)`, a Java
+  method that receives the page parameter as an argument. The handwritten
+  `GemTimelineChartExample.java` turns each person into a `Timeline` with three
+  `TimelineBlock`s. `blockClick` is bound to a handler that receives the clicked
+  block.
+
+  **Try it:** click a block: the handler writes its start time to the browser
+  console.
+*/
 page GemTimelineChartExample (List<Person> persons) {
   @ExamplePage(
     component = @GemTimelineChart(

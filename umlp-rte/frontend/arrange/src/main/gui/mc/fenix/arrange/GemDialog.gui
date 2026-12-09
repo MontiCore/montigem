@@ -2,7 +2,13 @@ package mc.fenix.arrange;
 
 /**
   GemDialog displays a component as a modal dialog on top of the page at a
-  configurable position, optionally with a backdrop.
+  configurable position, optionally with a darkened backdrop.
+
+  Whether the dialog is shown is state of the surrounding page: pass a page
+  parameter of type `?boolean` as `isOpen`. The `?` marks a parameter that is
+  written back: the page opens the dialog by setting the parameter to `true`, and
+  when the user closes the dialog by clicking the backdrop, `isOpen` is set back
+  to `false`.
 */
 component GemDialog(
   /** Whether a semi-transparent backdrop is shown behind the dialog. */
@@ -11,7 +17,10 @@ component GemDialog(
   String top = "auto",
   /** Distance of the dialog from the left of the viewport in `px`, `%`, `vw`, etc. */
   String left = "auto",
-  /** Whether the dialog is currently shown. */
+  /**
+    Whether the dialog is currently shown. Bound in both directions: closing the
+    dialog sets it back to `false`.
+  */
   ?boolean isOpen = false,
   /** Component displayed inside the dialog. */
   GUIViewElement component

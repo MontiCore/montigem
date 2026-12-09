@@ -5,8 +5,13 @@ import java.time.LocalDateTime;
 import mc.fenix.input.GemTextInputTypes.GemTextInputValidity;
 
 /**
-  The component is an input field that shows with an date/time selection overlay that opens on click.
-  It is used whenever a user date/time input is required.
+  The component is an input field with a selection overlay that opens on click,
+  to pick a date, a time, or both. It is used whenever a user date/time input is
+  required.
+
+  `entry` is a reference parameter (`?LocalDateTime`) bound in both directions:
+  bound to an attribute of a domain object, a change is saved to the backend
+  automatically.
 */
 component GemDateInput(
   /** The component's id; used to configure the styles. */

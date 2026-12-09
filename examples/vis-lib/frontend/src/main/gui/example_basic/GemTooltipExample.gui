@@ -9,6 +9,13 @@ import mc.fenix.arrange.GemRow;
 import common.ExamplePage;
 import mc.fenix.arrange.GemColumn;
 
+/**
+  **What you see:** a button, an icon and a text, each with its own tooltip;
+  hover over each element to see it.
+
+  **How it is built:** only the model. Each element is wrapped in its own
+  `GemTooltip`.
+*/
 page GemTooltipExample() {
   @ExamplePage(
     component = @GemColumn(components = [

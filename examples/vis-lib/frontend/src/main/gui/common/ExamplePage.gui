@@ -17,7 +17,8 @@ component ExamplePage(
   String layoutMode = "hidden" // "fullscreen", "right", "bottom", "hidden"
 ) {
 
-  // Explanation: <componentName>.md next to the example's model, if it exists (see MarkdownFile)
+  // Explanation, generated from the doc comments of the shown component and of the example's
+  // model (Gradle task generateExplanations); nothing is shown if there are none
   explanation@GemColumn(width = "100%", height = "auto", components = [
     @MarkdownFile(path = explanationPath(basePath, componentName), hideable = true)
   ]);
@@ -72,4 +73,9 @@ component ExamplePage(
           };
       };
   };
+
+  // Parameters of the shown component, generated from its doc comments as well
+  parameters@GemColumn(width = "100%", height = "auto", components = [
+    @MarkdownFile(path = parametersPath(basePath, componentName), hideable = true, label = "parameter table")
+  ]);
 }

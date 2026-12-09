@@ -4,16 +4,22 @@ package mc.fenix.charts;
 import mc.fenix.charts.GemGaugeChartTypes.GemGaugeChartData;
 
 /**
-  Gauge charts are also known as dial charts or speedometer charts. Normally they consist of a dial and a pointer, use the pointer to read the information. There are several different types of gauge charts,
-  such as Speedometer, Linear Gauge Charts and Angular Gauge Charts.
-  Gauge charts are very helpful to visualize and compare single data value with a quantitative context.
+  Gauge charts are also known as dial charts or speedometer charts. They show a
+  single value on a dial between a minimum and a maximum, normally read off with a
+  pointer. There are several different types of gauge charts, such as
+  Speedometer, Linear Gauge Charts and Angular Gauge Charts. Gauge charts are very
+  helpful to visualize and compare single data values within a quantitative
+  context: with several entries in its data, the chart draws one dial per entry.
 
   For example, it can be used to display the current CPU usage of a server, or
   the fill level of a tank as a percentage of its capacity.
+
+  The data is a `GemGaugeChartData` with one `GemGaugeChartEntry` per dial: its
+  `name` (the title above the dial) and its `value`.
 */
 component GemGaugeChart (
   /**
-    The data to be displayed in the chart.
+    The data to be displayed in the chart: one `GemGaugeChartEntry` per dial.
   */
   GemGaugeChartData data,
   /**
@@ -25,11 +31,11 @@ component GemGaugeChart (
   */
   Integer max,
   /**
-    The unit string displayed below the value (e.g. "km/h").
+    The unit shown after the value (e.g. "km/h").
   */
   String unit,
   /**
-    The text value to display (e.g. the current value or a label).
+    An additional caption shown with the chart (e.g. a label or the current value).
   */
   String textValue,
   /**

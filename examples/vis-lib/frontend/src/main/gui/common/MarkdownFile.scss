@@ -1,0 +1,42 @@
+/* (c) https://github.com/MontiCore/monticore */
+
+:host {
+  display: block;
+  position: relative;
+}
+
+:host ::ng-deep {
+  // "Hide explanation": a quiet text button at the top right, level with the heading,
+  // so it takes no space of its own
+  .hideBar {
+    position: absolute;
+    top: 1rem;
+    right: 0;
+    z-index: 1;
+    width: auto;
+
+    .gem-button {
+      background-color: transparent;
+      color: var(--color-primary);
+      box-shadow: none;
+      font-size: 0.85rem;
+      opacity: 0.8;
+    }
+
+    .gem-button:hover:enabled {
+      opacity: 1;
+      text-decoration: underline;
+      box-shadow: none;
+    }
+  }
+
+  // one-line bar that replaces a hidden explanation
+  .hiddenBar {
+    margin-top: 0.5rem;
+    padding: 0.25rem 0.75rem;
+    border-left: 3px solid var(--color-primary);
+    border-radius: 0 6px 6px 0;
+    background-color: var(--color-bg);
+    font-size: 0.9rem;
+  }
+}

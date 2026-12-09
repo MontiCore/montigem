@@ -1,0 +1,13 @@
+/* (c) https://github.com/MontiCore/monticore */
+
+:host ::ng-deep {
+  // the explanation text above the example (common.MarkdownFile)
+  .explanation {
+    padding: 0.5rem 1.5rem 0;
+    max-width: 75rem;
+
+    p {
+      margin: 0.5rem 0;
+    }
+  }
+}

@@ -9,6 +9,17 @@ import mc.fenix.basic.GemLink;
 import mc.fenix.arrange.GemColumn;
 import common.ExamplePage;
 
+/**
+  **What you see:** a button that opens a dialog with a card. Click the
+  background to close it again.
+
+  **How it is built:** the page parameter `?boolean dialogOpen = false` is passed
+  as `isOpen = dialogOpen`. The button calls `openDialog()` in the handwritten
+  `GemDialogExample.java`, which calls `setDialogOpen(true)`. The Java class also
+  overrides the getter and setter for `isOpen` of the instance `dialog`
+  (`getDialogIsOpen()` and `setDialogIsOpen(...)`) to connect them to
+  `dialogOpen`.
+*/
 page GemDialogExample(?boolean dialogOpen = false) {
   @ExamplePage(
     component = @GemColumn(components = [

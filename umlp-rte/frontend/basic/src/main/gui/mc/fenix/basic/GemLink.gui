@@ -4,10 +4,14 @@ package mc.fenix.basic;
 /**
   The link element is used to create a hyperlink to another web page or to a
   specific section within a page.
+
+  It renders a plain HTML link, so the browser leaves the app (or reloads it)
+  when it is clicked. To move between pages of your own app, use a `GemButton`
+  with `leftClick = navigate(@MyPage())` instead.
 */
 component GemLink(
   /** URL the hyperlink redirects to. */
   String url = "",
-  /** Text of the link. */
+  /** Text of the link. If empty, the URL itself is shown. */
   String text = ""
 )

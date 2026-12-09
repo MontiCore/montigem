@@ -8,6 +8,23 @@ import mc.fenix.arrange.GemColumn;
 import mc.fenix.basic.GemText;
 import mc.fenix.charts.GemChartTypes.LegendPosition;
 
+/**
+  **What you see:** two charts. The first shows a sine and a cosine wave over the
+  last hour with one marked event. The second is a live chart: a new value arrives
+  every second, an event every ten seconds, and the visible window always shows
+  the last 60 seconds (`viewPort = "60s"`).
+
+  **How it is built:** the handwritten `GemTimeSeriesChartExample.java` computes
+  the data in `computeData1(...)` and `computeData2(...)`, which the model calls.
+  For the live chart, it starts a timer that adds a point every second and then
+  calls `GUIUtils.update(() -> this.getChart2Data())`, so that the chart re-reads
+  its data. Clicking an event calls the handler `onEventClick()`, which stores the
+  event's name in the page state `lastClickedEvent`; the text between the charts
+  shows it.
+
+  **Try it:** click an event label in the second chart, and pause the live updates
+  with its toggle.
+*/
 page GemTimeSeriesChartExample (List<Person> persons, String lastClickedEvent = "No event clicked yet") {
   @ExamplePage(
     component = @GemColumn(components = [

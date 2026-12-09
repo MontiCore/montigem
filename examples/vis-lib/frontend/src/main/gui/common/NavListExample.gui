@@ -8,6 +8,27 @@ import mc.fenix.navigation.GemNavItem;
 import mc.fenix.navigation.GemNavList;
 import common.ExamplePage;
 
+/**
+  # Navigation List
+
+  `GemNavList` and `GemNavItem` (package `mc.fenix.navigation`) build a vertical
+  navigation menu, e.g. for the sidebar of an app. The entry whose `target` is
+  the current route is highlighted.
+
+  **What you see:** three navigation lists.
+
+  1. An expanded list.
+  2. The same kind of list, collapsed to icons only (`collapsed = true`,
+     `collapsedWidth = "4rem"`); the arrow button expands it.
+  3. A list with a `header` (a `GemText`) and a `footer` (another `GemNavItem`).
+     With a fixed `height = "400px"`, the header and footer stay in place and
+     only the entries scroll.
+
+  **How it is built:** everything is in the model, there is no handwritten Java
+  code. `components` takes the list of `GemNavItem`s, each with a `title`, a
+  `target` route and an `iconName`; `header` and `footer` take any single
+  component.
+*/
 page NavListExample() {
   @ExamplePage(
     component = @GemColumn(

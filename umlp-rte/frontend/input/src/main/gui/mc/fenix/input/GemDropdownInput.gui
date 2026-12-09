@@ -6,14 +6,21 @@ import mc.fenix.input.GemTextInputTypes.GemTextInputValidity;
 
 /**
   The component is a dropdown field with an optional label. It is used whenever a
-  user input is required, in which the user selects one from multiple options
+  user input is required, in which the user selects one value from a fixed list
+  of options.
+
+  The options are written as `Option(value, display)`: `Option("Bachelor",
+  "B.Sc.")` shows "B.Sc." but stores `"Bachelor"`; `Option("PhD")` uses the same
+  text for both. The selection is stored in `entry`, which is bound in both
+  directions. For options computed from data, call a method of the handwritten
+  class instead, e.g. `options = getPersonOptions()`.
 */
 component GemDropdownInput(
   /** Can be set to ensure the list of options is specific to the input field. */
   String id,
   /** Text describing the input field. */
   String labelText = "",
-  /** A list of options for the dropdown. */
+  /** The options of the dropdown, as a list of `Option(value, display)`. */
   List<Option> options,
   /**
     The input field's value. If it is linked to a variable, the value of the
@@ -28,7 +35,10 @@ component GemDropdownInput(
   String height = "auto",
   /** An object representing the validation status of the field. */
   GemTextInputValidity validity,
-  /** Whether a search input to filter the options shows up on top of the list of options */
+  /**
+    Whether a search input to filter the options shows up on top of the list of
+    options. Useful for long lists.
+  */
   boolean searchEnabled = false,
   /** Callback that is executed when a key is released. */
   Event<Object> keyRelease,

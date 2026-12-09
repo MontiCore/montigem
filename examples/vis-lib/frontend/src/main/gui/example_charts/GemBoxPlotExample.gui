@@ -6,6 +6,16 @@ import common.ExamplePage;
 import mc.fenix.arrange.GemColumn;
 import mc.fenix.charts.GemChartTypes.LegendPosition;
 
+/**
+  **What you see:** two box plots with fixed sample data. The first is vertical
+  (`horizontal = false`) with a single group, the second is horizontal (the
+  default) with eight groups, some with custom colors and one with a long label.
+
+  **How it is built:** each `GemBoxPlotEntry` brings its own statistics plus the
+  raw `points`. The model calls Java methods for the data and the size, e.g.
+  `data = getBoxPlotData()` and `width = getBoxPlotWidth()`, which the handwritten
+  `GemBoxPlotExample.java` implements. The size grows with the number of groups.
+*/
 page GemBoxPlotExample()
 {
   @ExamplePage(

@@ -8,23 +8,20 @@ import mc.fenix.arrange.GemColumn;
 import common.ExamplePage;
 
 /**
-  Following example shows 4 grids.
-  
-  Grid 1 and 2 show simple cases. If a row contains less items than a maximum
-  length row, the row is filled with empty cells to match the longest row.
+  **What you see:** four grids.
 
-  Grid 3 (`fixedGrid`) defines fixed width and height for the entire grid.
-  Additionally, property `x` is set to specify widths of columns and implicetly
-  defines how many columns (3) there are in the grid:
-  - First column is `200px` wide.
-  - Second column is `1fr` wide, i.e. `1 / amout_of_columns * grid_width` (1/3).
-  - Third column has an automatic width (takes available space).
+  1. Filled row by row with `rows = [[...], [...]]`. The first row is shorter
+     and is padded with an empty cell.
+  2. The same content filled column by column with `cols`.
+  3. `fixedGrid` has a fixed size of `500 x 300` pixels. `x` defines three columns:
+     the first is `200px` wide, the second `1fr` (a share of the remaining space),
+     the third `auto`. `y` defines the rows accordingly.
+  4. `spanningGrid` is a `4 x 4` grid whose cells span several rows and columns
+     and overlap. `cell1` with `a = [1, 1], b = [3, 2]` covers columns 1 to 3 of
+     rows 1 and 2.
 
-  Property `y` defines the rows of the grid accordingly.
-
-  Grid 4 (`spanningGrid`) defines grid dimensions via properties `x` and `y`.
-  The grid specifies cells using `GemGridCell` component that specifies start
-  and end coordinates of the cell rectangle in the grid.
+  **How it is built:** only the model. The borders and colors come from
+  `GemGridExample.scss`: the instance names, such as `cell1`, become CSS classes.
 */
 page GemGridExample() {
   @ExamplePage(

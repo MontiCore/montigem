@@ -3,6 +3,10 @@ package mc.fenix.fischertechnik;
 /**
   Visualizes the fischertechnik sorting line station, showing the belt, the
   pneumatic pushers, the light barriers, and the detected color of the workpiece.
+
+  It is one of the visualizations of the stations of the
+  [fischertechnik](https://www.fischertechnik.de) training factory, used e.g. in
+  digital twin cockpits to show the live state of a machine.
 */
 component SortingLine(
   /** Whether the compressed-air pump is currently running. */

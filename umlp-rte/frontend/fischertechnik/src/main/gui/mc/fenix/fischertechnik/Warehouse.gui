@@ -3,6 +3,10 @@ package mc.fenix.fischertechnik;
 /**
   Visualizes the fischertechnik warehouse (high-bay storage) station, showing the
   position of its crane along the three axes of the storage rack.
+
+  It is one of the visualizations of the stations of the
+  [fischertechnik](https://www.fischertechnik.de) training factory, used e.g. in
+  digital twin cockpits to show the live state of a machine.
 */
 component Warehouse(
   /** Position of the crane's depth axis, in percent of its total travel range. */

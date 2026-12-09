@@ -1,0 +1,65 @@
+/* (c) https://github.com/MontiCore/monticore */
+package common;
+
+import mc.fenix.arrange.GemColumn;
+import mc.fenix.arrange.GemRow;
+import mc.fenix.advanced.GemMarkdown;
+import mc.fenix.basic.GemButton;
+import mc.fenix.basic.GemIcon;
+import mc.fenix.basic.GemText;
+
+/**
+  Renders a Markdown file of the demonstrator with GemMarkdown.
+
+  `path` is relative to the GUI model folder `src/main/gui`, e.g.
+  "common/HowItWorks.md". The Gradle task copySourceCodeToAssets copies the
+  `.md` files from there to `assets/source-code`; the task generateExplanations
+  adds the explanations of the example pages there, generated from the doc
+  comments of the GUI models. The handwritten MarkdownFile.java fetches the file
+  at runtime. If the file does not exist, nothing is rendered - so an example
+  page without doc comments simply shows no explanation.
+
+  With `hideable = true` (the explanations of the example pages), the user can
+  hide the text. A hidden text shrinks to a one-line bar with a button to show
+  it again. Whether a text is hidden is stored in the browser, see
+  ExplanationSettings.java.
+*/
+component MarkdownFile(
+  String path,
+  boolean hideable = false,
+  /** What the text is, for the buttons and the bar of a hidden text. */
+  String label = "explanation",
+
+  // Internal state, set by MarkdownFile.java
+  String content = "",
+  boolean found = false,
+  boolean hidden = false
+) {
+  @GemColumn(width = "100%", height = "auto", components = [
+    @guard(found) {
+      @guard(hideable && hidden) {
+        hiddenBar@GemRow(vAlign = "center", colGap = "0.5rem", components = [
+          @GemIcon(name = "info"),
+          @GemText(value = "The " + label + " of this page is hidden.", width = "auto", height = "auto"),
+          @GemButton(label = "Show " + label, leftClick = showExplanation())
+        ]);
+      } else {
+        @guard(hideable) {
+          hideBar@GemRow(hAlign = "right", components = [
+            @GemButton(
+              ariaLabel = "Hide " + label,
+              leftClick = hideExplanation(),
+              content = [
+                @GemRow(vAlign = "center", colGap = "5px", components = [
+                  @GemIcon(name = "visibility_off"),
+                  @GemText(value = "Hide " + label)
+                ])
+              ]
+            )
+          ]);
+        };
+        markdownText@GemMarkdown(value = content, width = "100%", height = "auto");
+      };
+    }
+  ]);
+}
