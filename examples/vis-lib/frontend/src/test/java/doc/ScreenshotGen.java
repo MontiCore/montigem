@@ -42,7 +42,7 @@ public class ScreenshotGen extends AbstractDomainE2ETest {
         new Screenshot("/example_charts/GemRadarChartExample", "gem-radar-chart-example", "../../../docs/gendoc_img/GemRadarChartExample.png"),
         new Screenshot("/example_charts/GemScatterPlotExample", "gem-scatter-plot-example", "../../../docs/gendoc_img/GemScatterPlotExample.png"),
         new Screenshot("/example_charts/GemSunburstChartExample", "gem-sunburst-chart-example", "../../../docs/gendoc_img/GemSunburstChartExample.png"),
-        new Screenshot("/example_charts/GemTimeSeriesChartExmaple", "gem-time-series-chart-exmaple", "../../../docs/gendoc_img/GemTimeSeriesChartExmaple.png"),
+        new Screenshot("/example_charts/GemTimeSeriesChartExample", "gem-time-series-chart-example", "../../../docs/gendoc_img/GemTimeSeriesChartExample.png"),
         new Screenshot("/example_charts/GemVennDiagramExample", "gem-venn-diagram-example", "../../../docs/gendoc_img/GemVennDiagramExample.png"),
         new Screenshot("/example_input/GemAutocompleteInputExample", "gem-autocomplete-input-example", "../../../docs/gendoc_img/GemAutocompleteInputExample.png"),
         new Screenshot("/example_input/GemChatExample", "gem-chat-example", "../../../docs/gendoc_img/GemChatExample.png"),

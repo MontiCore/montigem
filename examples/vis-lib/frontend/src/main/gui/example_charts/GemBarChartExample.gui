@@ -6,6 +6,20 @@ import mc.fenix.charts.GemBarChart;
 import common.ExamplePage;
 import mc.fenix.charts.GemChartTypes.LegendPosition;
 
+/**
+  **What you see:** the persons in the database, counted in three groups by year
+  of birth (the categories) and split by their number of friends (the two series).
+  `showConfig = true` adds the gear icon that opens the chart's configuration panel.
+
+  **How it is built:** the model sets `data = null`, so the data does not come
+  from the model. The chart has the instance name `barchart`, so MontiGem
+  generates a getter `getBarchartData()`. The handwritten `GemBarChartExample.java`
+  overrides it and builds a `GemBarChartData` from the page parameter `persons`,
+  which MontiGem loads from the backend automatically.
+
+  Because the data is computed from the live `persons` list, the bars change as
+  soon as a person is created or gets a new friend.
+*/
 page GemBarChartExample(List<Person> persons) 
 {
   @ExamplePage(

@@ -9,9 +9,22 @@ import mc.fenix.input.GemCheckBoxInput;
 import mc.fenix.arrange.GemColumn;
 import common.ExamplePage;
 
-page GemTreeNodeExample(List<Person> persons) {
+/**
+  **What you see:** the persons in the database. Expanding a person shows their
+  friends; expanding a friend shows the friends' friends with an "is employed"
+  checkbox. Click a person's name to greet them.
+
+  **How it is built:** three nested `@iterate` loops follow the `friends`
+  association of the class diagram: `@iterate(Person f : p.friends)`. The
+  checkboxes are bound to `ff.employed`, so ticking one saves the value. Each
+  person's node has `onClick = sayHello(p.name)`: the handwritten
+  `GemTreeNodeExample.java` implements this handler and stores a greeting in the
+  page state `greeting`, which the text above the tree shows.
+*/
+page GemTreeNodeExample(List<Person> persons, String greeting = "Click a person to say hello.") {
   @ExamplePage(
     component = @GemColumn(components = [
+      @GemText(value = greeting),
       @GemTreeNode(children = [
         @iterate(Person p : persons) {
           @GemTreeNode(

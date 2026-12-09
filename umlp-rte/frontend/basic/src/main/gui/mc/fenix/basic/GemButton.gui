@@ -3,7 +3,12 @@ package mc.fenix.basic;
 
 /**
   Button enables user interaction through simple clicks or taps, triggering
-  actions or tasks.
+  actions or tasks. It shows a text `label` or, with `content`, any other
+  components, such as an icon.
+
+  The click is handled by `leftClick`: either a method of the handwritten class
+  that returns a `Consumer<Void>`, or the built-in `navigate(@MyPage())`, which
+  switches to another page.
 */
 component GemButton(
   /**

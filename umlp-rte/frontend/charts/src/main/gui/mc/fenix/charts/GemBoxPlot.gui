@@ -5,14 +5,21 @@ import mc.fenix.charts.GemBoxPlotTypes.GemBoxPlotData;
 import mc.fenix.charts.GemChartTypes.LegendPosition;
 
 /**
- A BoxPlot presents a set of two dimensional data with a number of rectangular boxes + whiskers that represent max, min,
- median and upper and lower quantiles. The chart itself visualizes categories (given as Strings) on one axis and
- scalar values on the other as size of the boxes.
+  A box plot summarizes the distribution of values per group with a rectangular
+  box and whiskers: the box spans the lower to the upper quantile with the median
+  inside, and the whiskers reach the minimum and maximum. The chart visualizes the
+  groups (given as Strings) on one axis and the scalar values on the other.
 
- Additionally, the exact data points can be visualized to get a better idea of the distribution.
+  Additionally, the exact data points can be drawn on top to give a better idea of
+  the distribution.
 
- For example, it can be used to compare exam score distributions across several
- classes, or to visualize the spread of measured sensor values per device.
+  For example, it can be used to compare exam score distributions across several
+  classes, or to visualize the spread of measured sensor values per device.
+
+  The chart does not compute the statistics itself. The data is a `GemBoxPlotData`
+  with one `GemBoxPlotEntry` per box: its `group` (the label), an optional
+  `color`, the raw `points`, and a `GemBoxPlotBox` with the statistics `median`,
+  `lowerQuantile`, `upperQuantile`, `lowerExtreme` and `upperExtreme`.
 */
 
 component GemBoxPlot(
@@ -28,13 +35,13 @@ component GemBoxPlot(
   /** Overall maximum value for the axis. Default is null i.e. automatically calculated. */
   Double max,
 
-  /** SVG width. */
+  /** Width of the chart (SVG) in pixels. */
   Integer width = 400,
 
-  /** SVG height. */
+  /** Height of the chart (SVG) in pixels. */
   Integer height = 400,
 
-  /** Direction of the boxes (diagram as a whole).  */
+  /** Whether the boxes (the diagram as a whole) are horizontal; `false` draws them vertically. */
   boolean horizontal = true,
   /** Whether the chart's configuration panel is shown. */
   boolean showConfig = false,

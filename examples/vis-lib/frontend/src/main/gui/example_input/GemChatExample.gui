@@ -5,6 +5,14 @@ import Domain.Message;
 import mc.fenix.arrange.GemColumn;
 import common.ExamplePage;
 
+/**
+  **What you see:** a simple chat. Type a message and click "send", and an
+  automatic answer appears; "clear" deletes all messages.
+
+  **How it is built:** the page parameter `List<Message> messages` loads all chat
+  messages from the backend and passes them to the component with
+  `@GemChat(messages = messages)`. The chat itself is defined in `GemChat.gui`.
+*/
 page GemChatExample(List<Message> messages) {
   @ExamplePage(
     component = @GemColumn(width="50%",components =[@GemChat(messages=messages)]),

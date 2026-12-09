@@ -15,9 +15,14 @@ import mc.fenix.charts.GemChartTypes.LegendPosition;
   For example, it can be used to compare monthly sales figures across different
   product categories, or to show stacked survey results (e.g. "agree", "neutral",
   "disagree") per question.
+
+  The data is a `GemBarChartData`: the category `labels`, plus one
+  `GemBarChartEntry` per data series with its `label` and a `data` list holding
+  one value per category. With several series, the bars of a category are placed
+  side by side, or stacked with `stacked = true`.
 */
 component GemBarChart(
-  /** The data to be displayed in the chart. */
+  /** The data to be displayed in the chart: the category `labels` and one `GemBarChartEntry` per series. */
   GemBarChartData data,
   /** A function that formats a bar's raw numeric value into the string shown in its tooltip, e.g. `(value) => value + " kg"` to append a unit. */
   Object displayValue,
@@ -25,9 +30,9 @@ component GemBarChart(
   Boolean stacked,
   /** Whether the sub-categories of a bar overlap each other instead of being placed side by side. */
   Boolean overlapping,
-  /** Maximum value shown on the value axis. */
+  /** Maximum value shown on the value axis; `null` scales the axis automatically. */
   Integer maxValue,
-  /** Minimum value shown on the value axis. */
+  /** Minimum value shown on the value axis; `null` scales the axis automatically. */
   Integer minValue,
   /** Whether the chart's configuration panel is shown. */
   boolean showConfig = false,

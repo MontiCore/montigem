@@ -8,9 +8,14 @@ import mc.fenix.charts.GemChartTypes.LegendPosition;
   A Venn (Euler) diagram is a diagram style that shows the logical relation between
   sets. It is used to teach elementary set theory, and to illustrate simple set
   relationships in probability, logic, statistics, linguistics and computer science.
+  It draws sets as circles and their overlaps as intersecting areas.
 
   For example, it can be used to show the overlap between customer segments who
   bought different products, or the shared skills between team members.
+
+  The data is a `GemVennDiagramData` with one `GemVennDiagramEntry` per area: the
+  names of the `sets` it belongs to, a `label` and a `size`. An entry with one set
+  is a circle, an entry with two sets is the overlap of both.
 */
 component GemVennDiagram(
     /** The sets and their overlaps to be displayed in the diagram. */

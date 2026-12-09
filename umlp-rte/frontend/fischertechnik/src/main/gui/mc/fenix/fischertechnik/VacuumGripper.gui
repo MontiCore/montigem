@@ -3,6 +3,10 @@ package mc.fenix.fischertechnik;
 /**
   Visualizes the fischertechnik vacuum gripper station, showing the position of the
   gripper arm, its reference switches, and the state of the vacuum pump and valve.
+
+  It is one of the visualizations of the stations of the
+  [fischertechnik](https://www.fischertechnik.de) training factory, used e.g. in
+  digital twin cockpits to show the live state of a machine.
 */
 component VacuumGripper(
   /** Current rotation of the gripper arm, in degrees. */

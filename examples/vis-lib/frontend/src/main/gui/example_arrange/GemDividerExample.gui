@@ -8,6 +8,14 @@ import mc.fenix.navigation.GemNavList;
 import mc.fenix.navigation.GemNavItem;
 import common.ExamplePage;
 
+/**
+  **What you see:** a default divider and a thicker blue one between texts, and
+  dividers that separate groups of items in a navigation list.
+
+  **How it is built:** only the model. The navigation list uses `GemNavList` and
+  `GemNavItem` from the package `mc.fenix.navigation`; the items here link to
+  `#`, so they lead nowhere.
+*/
 page GemDividerExample() {
   @ExamplePage(
     component = @GemColumn(

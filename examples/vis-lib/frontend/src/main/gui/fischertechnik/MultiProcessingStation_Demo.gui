@@ -13,119 +13,119 @@ page MultiProcessingStation_Demo(FischertechnikMultiProcessingStationState state
         // -- Sensors ---
         @GemCheckBoxInput(
             id="ref-switch-turntable-vacuum",
-            labelText="Drehtisch bei Vakuum",
+            labelText="Turntable at vacuum gripper",
             checked=state.refSwitchTurnTableAtVacuum
         ),
         @GemCheckBoxInput(
             id="ref-switch-turntable-belt",
-            labelText="Drehtisch bei Band",
+            labelText="Turntable at conveyor",
             checked=state.refSwitchTurnTableAtBelt
         ),
         @GemCheckBoxInput(
             id="ref-switch-turntable-saw",
-            labelText="Drehtisch bei Säge",
+            labelText="Turntable at saw",
             checked=state.refSwitchTurnTableAtSaw
         ),
         @GemCheckBoxInput(
             id="light-barrier-conveyor-end",
-            labelText="Lichtschranke Förderband",
+            labelText="Light barrier at conveyor end",
             checked=state.lightBarrierConveyorEnd
         ),
         @GemCheckBoxInput(
             id="ref-switch-feeder-inside",
-            labelText="Zuführung eingefahren",
+            labelText="Oven feeder retracted",
             checked=state.refSwitchFeederInside
         ),
         @GemCheckBoxInput(
             id="ref-switch-feeder-outside",
-            labelText="Zuführung ausgefahren",
+            labelText="Oven feeder extended",
             checked=state.refSwitchFeederOutside
         ),
         @GemCheckBoxInput(
             id="ref-switch-vacuum-turntable",
-            labelText="Vakuum am Drehtisch",
+            labelText="Vacuum gripper at turntable",
             checked=state.refSwitchVacuumAtTurnTable
         ),
         @GemCheckBoxInput(
             id="ref-switch-vacuum-oven",
-            labelText="Vakuum am Ofen",
+            labelText="Vacuum gripper at oven",
             checked=state.refSwitchVacuumAtOven
         ),
         @GemCheckBoxInput(
             id="light-barrier-oven",
-            labelText="Lichtschranke Ofen",
+            labelText="Light barrier at oven",
             checked=state.lightBarrierOven
         ),
 
         // --- Actuators ---
         @GemCheckBoxInput(
             id="move-turntable-clockwise",
-            labelText="Drehtisch im Uhrzeigersinn",
+            labelText="Turn turntable clockwise",
             checked=state.moveTurnTableClockwise
         ),
         @GemCheckBoxInput(
             id="move-turntable-counterclockwise",
-            labelText="Drehtisch gegen Uhrzeigersinn",
+            labelText="Turn turntable counterclockwise",
             checked=state.moveTurnTableCounterclockwise
         ),
         @GemCheckBoxInput(
             id="move-conveyor-forward",
-            labelText="Förderband vorwärts",
+            labelText="Move conveyor forward",
             checked=state.moveConveyorForward
         ),
         @GemCheckBoxInput(
             id="enable-saw",
-            labelText="Säge an",
+            labelText="Saw on",
             checked=state.enableSaw
         ),
         @GemCheckBoxInput(
             id="move-feeder-retract",
-            labelText="Zuführung einfahren",
+            labelText="Retract oven feeder",
             checked=state.moveOvenFeederRetract
         ),
         @GemCheckBoxInput(
             id="move-feeder-extend",
-            labelText="Zuführung ausfahren",
+            labelText="Extend oven feeder",
             checked=state.moveOvenFeederExtend
         ),
         @GemCheckBoxInput(
             id="move-vacuum-to-oven",
-            labelText="Vakuum zum Ofen",
+            labelText="Move vacuum gripper to oven",
             checked=state.moveVacuumToOven
         ),
         @GemCheckBoxInput(
             id="move-vacuum-to-turntable",
-            labelText="Vakuum zum Drehtisch",
+            labelText="Move vacuum gripper to turntable",
             checked=state.moveVacuumToTurnTable
         ),
         @GemCheckBoxInput(
             id="enable-oven-light",
-            labelText="Ofenlicht an",
+            labelText="Oven light on",
             checked=state.enableOvenLight
         ),
         @GemCheckBoxInput(
             id="enable-compressor",
-            labelText="Kompressor an",
+            labelText="Compressor on",
             checked=state.enableCompressor
         ),
         @GemCheckBoxInput(
             id="enable-valve-vacuum",
-            labelText="Greifer an",
+            labelText="Vacuum valve open",
             checked=state.enableValveVacuum
         ),
         @GemCheckBoxInput(
             id="enable-valve-move-vacuum",
-            labelText="Vakuum-Fahrt",
+            labelText="Vacuum gripper movement valve on",
             checked=state.enableValveMoveVacuum
         ),
         @GemCheckBoxInput(
             id="enable-valve-oven-door",
-            labelText="Ofentür",
+            labelText="Oven door valve on",
             checked=state.enableValveMoveOvenDoor
         ),
         @GemCheckBoxInput(
             id="enable-valve-feeder",
-            labelText="Schieber aktiv",
+            labelText="Feeder valve on",
             checked=state.enableValveMoveFeeder
         )
       ]

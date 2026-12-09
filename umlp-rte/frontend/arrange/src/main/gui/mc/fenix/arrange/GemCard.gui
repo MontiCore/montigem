@@ -6,7 +6,11 @@ import mc.fenix.arrange.GemColumn;
 
 /**
   Card is a container with a header and a body. Both header and body may contain
-  any elements, such as button, inputs, charts, etc.
+  any elements, such as button, inputs, charts, etc. It is the usual way to group
+  content into panels.
+
+  The body is a single component, passed as `component`. For several components,
+  pass a `GemColumn` or `GemRow` that contains them.
 */
 component GemCard(
   /**
@@ -29,7 +33,7 @@ component GemCard(
   /** Component displayed in body of the card. */
   GUIViewElement component,
   /**
-    Whether the card can be collapsed/expanded.
+    If true, the user can collapse and expand the body by clicking the header.
   */
   boolean collapsible = false
 ) {

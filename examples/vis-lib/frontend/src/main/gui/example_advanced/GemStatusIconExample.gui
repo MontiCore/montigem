@@ -9,6 +9,24 @@ import mc.fenix.arrange.GemRow;
 import mc.fenix.arrange.GemColumn;
 import common.ExamplePage;
 
+/**
+  **What you see:**
+
+  1. **Default statuses:** without `statuses`, the values `OK`, `WARNING` and
+  `ERROR` are shown green, yellow and red.
+  2. **Changing status:** the button cycles the status through `OK`, `WARNING`
+  and `ERROR`.
+  3. **Custom statuses:** own values with their own colors and icons.
+  4. **Use cases:** presence, invoices, battery, weather and medals. The last one
+  has no icons of its own and uses the component's `icon` for all statuses.
+  5. **Unknown status:** a value that matches no status is shown in
+  `defaultColor`.
+
+  **How it is built:** for the changing status, `currentStatus` comes from Java:
+  in the handwritten `GemStatusIconExample.java`, `currentStatus()` returns the
+  page parameter `trafficLight`, and the button's `nextStatus()` sets it to the
+  next value. All other statuses are fixed values in the model.
+*/
 page GemStatusIconExample(?String trafficLight = "OK") {
   @ExamplePage(
     component = @GemColumn(rowGap = "15px", components = [

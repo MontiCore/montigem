@@ -3,6 +3,7 @@ package common;
 
 import mc.fenix.arrange.GemRow;
 import mc.fenix.arrange.GemColumn;
+import mc.fenix.arrange.GemDivider;
 import mc.fenix.basic.GemButton;
 import mc.fenix.basic.GemIcon;
 import mc.fenix.basic.GemText;
@@ -17,9 +18,18 @@ component ExamplePage(
   String layoutMode = "hidden" // "fullscreen", "right", "bottom", "hidden"
 ) {
 
+  // Explanation, generated from the doc comments of the shown component and of the example's
+  // model (Gradle task generateExplanations); nothing is shown if there are none
+  explanation@GemColumn(width = "100%", height = "auto", components = [
+    @MarkdownFile(path = explanationPath(basePath, componentName), hideable = true)
+  ]);
+
+  // The example (toolbar and content) is set off from the texts by a divider above and below
+  topDivider@GemDivider(color = "rgba(128, 128, 128, 0.4)");
+
   // Toolbar
   @guard(!simple) {
-    @GemRow(hAlign = "right", vAlign = "center", components = [
+    toolbar@GemRow(hAlign = "left", vAlign = "center", components = [
       @GemText(value = "Show/Hide Code:", width = "auto", height = "auto"),
       @GemRow(components = [
         @LayoutButton(mode = "fullscreen", currentMode = layoutMode, label = "Only Source", icon = "code", clickHandler = setLayoutFullscreen()),
@@ -29,7 +39,7 @@ component ExamplePage(
       ])
     ]);
   } else {
-    @GemRow(hAlign = "right", vAlign = "center", components = [
+    simpleToolbar@GemRow(hAlign = "left", vAlign = "center", components = [
       @GemButton(
         leftClick = toggleLayoutModeSimple(),
         content = [
@@ -44,27 +54,34 @@ component ExamplePage(
 
   // Content
   @guard(layoutMode == "fullscreen") {
-      @CodeViewer(basePath = basePath, componentName = componentName, height = "100%", vertical = false);
+      codeFullscreen@CodeViewer(basePath = basePath, componentName = componentName, height = "100%", vertical = false);
   } else {
       @guard(layoutMode == "right") {
         @GemRow(wrap = "wrap", vAlign = "stretch", components = [
           @GemColumn(width = "50%", components = [
-            @GemColumn(style = "example-preview", width = "100%", height = "100%", component = component)
+            previewRight@GemColumn(width = "100%", height = "100%", component = component)
           ]),
           @GemColumn(width = "48%", height = "100%", components = [
-            @CodeViewer(basePath = basePath, componentName = componentName, height = "100%", vertical = true)
+            codeRight@CodeViewer(basePath = basePath, componentName = componentName, height = "100%", vertical = true)
           ])
         ]);
       } else {
           @guard(layoutMode == "bottom") {
             @GemColumn(components = [
-              @GemColumn(style = "example-preview", width = "100%", height = "auto", component = component),
-              @CodeViewer(basePath = basePath, componentName = componentName, vertical = false)
+              previewBottom@GemColumn(width = "100%", height = "auto", component = component),
+              codeBottom@CodeViewer(basePath = basePath, componentName = componentName, vertical = false)
             ]);
           } else {
               // hidden
-              @GemColumn(style = "example-preview", width = "100%", height = "auto", component = component);
+              preview@GemColumn(width = "100%", height = "auto", component = component);
           };
       };
   };
+
+  bottomDivider@GemDivider(color = "rgba(128, 128, 128, 0.4)");
+
+  // Parameters of the shown component, generated from its doc comments as well
+  parameters@GemColumn(width = "100%", height = "auto", components = [
+    @MarkdownFile(path = parametersPath(basePath, componentName), hideable = true, label = "parameter table")
+  ]);
 }

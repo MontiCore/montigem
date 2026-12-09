@@ -6,9 +6,13 @@ import mc.fenix.arrange.GemRow;
 import mc.fenix.arrange.GemColumn;
 import mc.fenix.basic.GemButton;
 import mc.fenix.basic.GemDarkModeSwitch;
+import mc.fenix.basic.GemIcon;
+import mc.fenix.basic.GemText;
 
 import common.LandingPage;
 import common.OtherOverview;
+import common.HowItWorks;
+import common.AboutMontiGem;
 import example_arrange.ArrangeOverview;
 import example_basic.BasicOverview;
 import example_charts.ChartsOverview;
@@ -19,16 +23,39 @@ import manual.ComponentTestOverview;
 component Navigation(String activeCategory = "Basic") {
   @GemColumn(components = [
 
-    // 1. Row: Categories, each opens the overview page of its category
-    @GemRow(wrap = "wrap", vAlign = "center", components = [
-      @GemButton(label = "Home", active = activeCategory == "Home", leftClick = navigate(@LandingPage())),
-      @GemButton(label = "Basic", active = activeCategory == "Basic", leftClick = navigate(@BasicOverview())),
-      @GemButton(label = "Input", active = activeCategory == "Input", leftClick = navigate(@InputOverview())),
-      @GemButton(label = "Arrange", active = activeCategory == "Arrange", leftClick = navigate(@ArrangeOverview())),
-      @GemButton(label = "Charts", active = activeCategory == "Charts", leftClick = navigate(@ChartsOverview())),
-      @GemButton(label = "Test", active = activeCategory == "Test", leftClick = navigate(@ComponentTestOverview())),
-      @GemButton(label = "Other", active = activeCategory == "Other", leftClick = navigate(@OtherOverview())),
-      @GemDarkModeSwitch()
+    // 1. Row: Categories, each opens the overview page of its category; settings on the right.
+    // The categories wrap within their own group, so the settings always stay in this row.
+    @GemRow(vAlign = "center", hAlign = "space-between", components = [
+      categories@GemRow(wrap = "wrap", vAlign = "center", components = [
+        @GemButton(label = "Home", active = activeCategory == "Home", leftClick = navigate(@LandingPage())),
+        @GemButton(label = "Getting Started", active = activeCategory == "Getting Started", leftClick = navigate(@HowItWorks())),
+        @GemButton(label = "Basic", active = activeCategory == "Basic", leftClick = navigate(@BasicOverview())),
+        @GemButton(label = "Input", active = activeCategory == "Input", leftClick = navigate(@InputOverview())),
+        @GemButton(label = "Arrange", active = activeCategory == "Arrange", leftClick = navigate(@ArrangeOverview())),
+        @GemButton(label = "Charts", active = activeCategory == "Charts", leftClick = navigate(@ChartsOverview())),
+        @GemButton(label = "Test", active = activeCategory == "Test", leftClick = navigate(@ComponentTestOverview())),
+        @GemButton(label = "Other", active = activeCategory == "Other", leftClick = navigate(@OtherOverview())),
+        @GemButton(label = "About", active = activeCategory == "About", leftClick = navigate(@AboutMontiGem()))
+      ]),
+      settings@GemRow(vAlign = "center", components = [
+        // Explanation texts of the example pages: show or hide all at once (see common.ExplanationSettings)
+        explanationSettings@GemRow(vAlign = "center", components = [
+          @GemText(value = "Explanations:", width = "auto", height = "auto"),
+          @GemButton(ariaLabel = "Show all explanations", leftClick = showAllExplanations(), content = [
+            @GemRow(vAlign = "center", colGap = "4px", components = [
+              @GemIcon(name = "visibility"),
+              @GemText(value = "Show all")
+            ])
+          ]),
+          @GemButton(ariaLabel = "Hide all explanations", leftClick = hideAllExplanations(), content = [
+            @GemRow(vAlign = "center", colGap = "4px", components = [
+              @GemIcon(name = "visibility_off"),
+              @GemText(value = "Hide all")
+            ])
+          ])
+        ]),
+        @GemDarkModeSwitch()
+      ])
     ]),
 
     // 2. Row: Items (guarded by activeCategory)
@@ -84,7 +111,7 @@ component Navigation(String activeCategory = "Basic") {
         @GemNavItem(title = "CandlestickChart", target = "/example_charts/GemCandlestickChartExample");
         @GemNavItem(title = "GaugeChart", target = "/example_charts/GemGaugeChartExample");
         @GemNavItem(title = "LineChart", target = "/example_charts/GemLineChartExample");
-        @GemNavItem(title = "GemTimeSeriesChart", target = "/example_charts/GemTimeSeriesChartExmaple");
+        @GemNavItem(title = "GemTimeSeriesChart", target = "/example_charts/GemTimeSeriesChartExample");
         @GemNavItem(title = "GemTimelineChart", target = "/example_charts/GemTimelineChartExample");
         @GemNavItem(title = "HeatmapChart", target = "/example_charts/GemHeatmapChartExample");
         @GemNavItem(title = "PieChart", target = "/example_charts/GemPieChartExample");

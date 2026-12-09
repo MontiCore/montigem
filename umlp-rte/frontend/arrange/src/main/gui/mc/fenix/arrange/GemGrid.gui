@@ -2,7 +2,20 @@
 package mc.fenix.arrange;
 
 /**
-  GemGrid is a container which arranges input elements in a grid pattern.
+  GemGrid is a container which arranges input elements in a grid pattern: rows and
+  columns that line up, based on CSS grid. Use it when a `GemRow` of `GemColumn`s
+  would not keep the cells aligned.
+
+  The content is given in one of three ways:
+
+  - `rows`: a list of rows, filled row by row. Shorter rows are padded with empty
+    cells.
+  - `cols`: a list of columns, filled column by column.
+  - `cells`: a list of `GemGridCell`s with free placement. Each cell names its
+    start cell `a` and, optionally, its end cell `b`, each as `[column, row]`
+    counted from 1, so cells can span several rows and columns and may overlap.
+
+  The sizes of the columns and rows are set with `x` and `y`.
 */
 component GemGrid(
   /**
@@ -12,7 +25,7 @@ component GemGrid(
   String height = "auto",
   /**
     Width of the component in `px`, `%`, `vh`. By default collapses to a
-    minimal possible height with respect to content.
+    minimal possible width with respect to content.
   */
   String width = "auto",
   /**
@@ -44,11 +57,13 @@ component GemGrid(
   */
   String colGap = "0",
   /**
-    Specifies widths of grid columns. The amount of columns is equal to the length of the list.
+    Specifies widths of grid columns as CSS grid sizes, e.g. `"200px"`, `"1fr"` or
+    `"auto"`. The amount of columns is equal to the length of the list.
   */
   List<String> x,
   /**
-    Specifies heights of grid rows. The amount of rows is equal to the length of the list.
+    Specifies heights of grid rows as CSS grid sizes, e.g. `"20px"`, `"1fr"` or
+    `"auto"`. The amount of rows is equal to the length of the list.
   */
   List<String> y,
   /**

@@ -9,7 +9,7 @@
        [style.left.px]="contextMenuX" 
        [style.top.px]="contextMenuY"
        (click)="$event.stopPropagation()"
-       style="position: absolute; background: white; border: 1px solid #ccc; border-radius: 4px; box-shadow: 0 2px 10px rgba(0,0,0,0.2); z-index: 99999; padding: 4px 0; min-width: 150px; user-select: none;">
+       style="position: absolute; background: white; color: #212121; border: 1px solid #ccc; border-radius: 4px; box-shadow: 0 2px 10px rgba(0,0,0,0.2); z-index: 99999; padding: 4px 0; min-width: 150px; user-select: none;">
     
     <div *ngFor="let action of getContextMenuActions()" 
          (click)="handleContextMenuClick(action)"

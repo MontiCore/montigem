@@ -3,12 +3,20 @@ package mc.fenix.advanced;
 
 /**
   Toggle switch that lets the user turn a binary option on or off with a
-  single click.
+  single click, e.g. a setting that takes effect immediately. For options in a
+  form that are submitted together, a checkbox (`GemCheckBoxInput`) is usually
+  the better fit.
+
+  `switchedOn` is a two-way parameter: when it is bound to a page parameter,
+  changing that parameter in code switches the toggle, and switching the toggle
+  by hand updates the parameter. `toggled` reports each switch with the new
+  state.
 */
 component GemToggle(
   /**
-    Whether the toggle is switched on (`true`) or off (`false`). Can also be
-    set from user code.
+    Whether the toggle is switched on (`true`) or off (`false`). Two-way: can
+    also be set from user code, and switching the toggle updates a bound
+    parameter.
   */
   ?boolean switchedOn = false,
   /** Color of the toggle track when it is switched on. */
@@ -26,6 +34,9 @@ component GemToggle(
   String width = "44px",
   /** Height of the toggle track in `px`, `%`, `vh`. */
   String height = "24px",
-  /** Callback that is executed when the toggle is switched. Receives the new state. */
+  /**
+    Callback that is executed when the toggle is switched. The handwritten class
+    returns a `Consumer<Boolean>` that receives the new state.
+  */
   Event<boolean> toggled
 )

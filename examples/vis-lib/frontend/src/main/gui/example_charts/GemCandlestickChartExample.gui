@@ -5,6 +5,16 @@ import Domain.Person;
 import mc.fenix.charts.GemCandlestickChart;
 import common.ExamplePage;
 
+/**
+  **What you see:** eight days of a made-up stock price, with a sharp drop on day
+  four and a recovery on day six.
+
+  **How it is built:** the model passes `data = getData()`, a call to a Java
+  method. MontiGem generates an empty `getData()` in
+  `GemCandlestickChartExampleTOP`; the handwritten
+  `GemCandlestickChartExample.java` overrides it and builds the entries with the
+  generated builders.
+*/
 page GemCandlestickChartExample() {
   @ExamplePage(
     component = @GemCandlestickChart(

@@ -37,6 +37,14 @@ export class GemNavItem extends GemNavItemComponent {
     ).subscribe(event => this.updateActiveState((event as NavigationEnd).urlAfterRedirects));
   }
 
+  // the target is usually set after ngOnInit, so the active state has to be updated here as well
+  public override setTarget(val: string) {
+    super.setTarget(val);
+    if (this.router) {
+      this.updateActiveState(this.router.url);
+    }
+  }
+
   public override ngOnDestroy(): void {
     super.ngOnDestroy();
     this.routerSubscription?.unsubscribe();

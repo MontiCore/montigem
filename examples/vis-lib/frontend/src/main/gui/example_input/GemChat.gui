@@ -7,6 +7,26 @@ import mc.fenix.arrange.GemRow;
 import mc.fenix.input.GemTextareaInput;
 import Domain.Message;
 import Domain.Role;
+
+/**
+  `GemChat` is a simple chat. It is not part of the component library, but shows
+  how to build **your own component** from library components: it is composed of
+  a `GemCard`, `GemText`s, a `GemTextareaInput` and `GemButton`s. Pages use it
+  like any other component, e.g. `@GemChat(messages = messages)`.
+
+  Clicking "send" calls `sendMessage(userMsg)` in the handwritten `GemChat.java`,
+  which saves the message and runs the backend command `Answer`. That command
+  comes from the service method `answer(Message m)` of `AiService` in the class
+  diagram; its handwritten backend implementation creates the reply. The reply
+  appears without any extra code, because the `messages` list stays in sync with
+  the backend.
+
+  "clear" calls `clearMessages()`, which sends the generated command
+  `Message_delete` for every message; MontiGem generates such create, update and
+  delete commands for every class of the class diagram. Deleted objects currently
+  stay in lists that are already loaded, so the handler also empties the loaded
+  list with `getMessages().clear()`.
+*/
 component GemChat(List<Message>messages,Message userMsg){
   @GemCard(title="Chat with me :)",component=@GemColumn(components=[@iterate(Message msg:messages){
     @guard(msg.sender==Role.USER){

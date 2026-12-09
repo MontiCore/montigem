@@ -4,6 +4,12 @@ package example_basic;
 import mc.fenix.basic.GemVideo;
 import common.ExamplePage;
 
+/**
+  **What you see:** a player for a sample MP4 file.
+
+  **How it is built:** only the model. `source = "assets/video/video.mp4"` is a
+  path relative to the app root.
+*/
 page GemVideoExample() {
   @ExamplePage(
     component = @GemVideo(source = "assets/video/video.mp4"),

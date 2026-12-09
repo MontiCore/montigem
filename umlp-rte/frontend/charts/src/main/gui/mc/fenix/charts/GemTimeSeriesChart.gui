@@ -7,11 +7,18 @@ import java.time.LocalDateTime;
 import mc.fenix.charts.GemChartTypes.LegendPosition;
 
 /**
-  A time series chart is a data visualization tool that plots data points at successive intervals of time.
-  It is used to show how data changes over time.
+  A time series chart is a data visualization tool that plots data points at
+  successive intervals of time on a real time axis. It is used to show how data
+  changes over time, and it can mark events on the time axis. It also handles live
+  data: new points appear as they arrive, and a sliding `viewPort` keeps the most
+  recent part visible.
 
   For example, it can be used to monitor a machine's live sensor readings, or to
   display historical stock prices annotated with relevant news events.
+
+  The data is a `TimeSeriesData` with a list of `series` (each a `TimeSeries` with
+  `name`, optional `color` and data points of `timestamp` and `value`) and a list
+  of `events` (marked points in time).
 */
 component GemTimeSeriesChart(
   /**
@@ -20,7 +27,7 @@ component GemTimeSeriesChart(
   */
   TimeSeriesData data,
   /**
-    If true, the button to toggle live data updates is hidden.
+    If true, the button to toggle (pause) live data updates is hidden.
   */
   boolean hideLiveDataToggle = false,
   /**
@@ -52,7 +59,7 @@ component GemTimeSeriesChart(
   */
   String chartType = "area",
   /**
-    Callback triggered when an event annotation is clicked.
+    Callback triggered with the clicked `TimeSeriesEvent` when an event annotation is clicked.
   */
   Event<TimeSeriesEvent> eventClick,
   /** Whether the chart's configuration panel is shown. */

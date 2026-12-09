@@ -17,6 +17,10 @@ import mc.fenix.charts.GemChartTypes.LegendPosition;
   For example, it can be used to visualize a project's task schedule (Gantt-style),
   the booking periods of several rooms in a hotel, or the operating and downtime
   periods of machines in a Digital Twin.
+
+  The data is a `TimelineData` with one `Timeline` per row: its `name`, an
+  optional `color` and its blocks, each a `TimelineBlock` with `start`, `end` and
+  the `lane` it is drawn on.
 */
 component GemTimelineChart (
   /** The data to be displayed in the chart, consisting of one or more timelines. */
@@ -27,7 +31,7 @@ component GemTimelineChart (
   Optional<LocalDateTime> showUntil,
   /** Whether the legend is hidden. */
   Boolean hideLegend,
-  /** Callback that is executed when a timeline block is clicked. */
+  /** Callback that is executed with the clicked `TimelineBlock` when a timeline block is clicked. */
   Event<TimelineBlock> blockClick,
   /** Width of the component in `px`, `%`, `vh`, etc. */
   String width = "100%",

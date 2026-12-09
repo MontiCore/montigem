@@ -6,6 +6,18 @@ import common.ExamplePage;
 import mc.fenix.arrange.GemColumn;
 import mc.fenix.input.GemTextInputTypes.GemTextInputValidity;
 
+/**
+  **What you see:** fields for a decimal and a whole number, fields with a step of
+  0.5 and a minimum of 1.2, a disabled field, and a field showing a validation
+  error.
+
+  **How it is built:** the first two fields are bound to the page parameters
+  `priceEntry` (`double`) and `quantityEntry` (`int`). These are not domain
+  objects, so nothing is loaded or saved: they simply hold the entered value as
+  page **state**, which Java can read with `getPriceEntry()`. The error message
+  comes from `validity = GemTextInputValidity("Error", "Invalid number range")`;
+  in a real app you would compute it in Java from the entered value.
+*/
 page GemNumberInputExample(double priceEntry, int quantityEntry) {
   @ExamplePage(
     component = @GemColumn(components = [

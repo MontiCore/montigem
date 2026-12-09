@@ -7,6 +7,14 @@ import mc.fenix.arrange.GemRow;
 import common.ExamplePage;
 import mc.fenix.arrange.GemColumn;
 
+/**
+  **What you see:** three icons in different colors and sizes, and a button that
+  shows an icon instead of a text.
+
+  **How it is built:** only the model. The button passes the icon through its
+  `content` parameter, which accepts any list of components. For an icon-only
+  button, also set `ariaLabel` on the button so screen readers can name it.
+*/
 page GemIconExample() {
   @ExamplePage(
     component = @GemColumn(components = [

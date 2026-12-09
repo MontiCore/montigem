@@ -2,7 +2,14 @@
 package mc.fenix.arrange;
 
 /**
-  GemRow is a container which arranges input elements horizontally.
+  GemRow is a container which arranges input elements horizontally, side by side
+  from left to right. Together with `GemColumn`, it is the basic layout tool of
+  the GUI DSL: pages are built by nesting rows and columns.
+
+  The children are passed as a list, `components = [...]`. Their placement is
+  controlled by `hAlign` and `vAlign`, the space between them by `colGap`. With
+  `wrap = "wrap"`, children that do not fit into the row's width continue in a
+  new line below it.
 */
 component GemRow(
   /**
@@ -44,15 +51,15 @@ component GemRow(
   String colGap = "0",
   /**
     Set behavior for element wrapping. Invalid values are ignored.
-    `"nowrap"`: Elements are never wrapped. If elements do not into the
+    `"nowrap"`: Elements are never wrapped. If elements do not fit into the
     container, a scrollbar appears.
     `"wrap"`: Elements that do not fit into the container are wrapped, i.e. a
-    new column is created to the right.
-    `"wrap-reverse"`: Similar to `"wrap"`, but a new column is created to the left.
+    new line is created below.
+    `"wrap-reverse"`: Similar to `"wrap"`, but a new line is created above.
   */
   String wrap = "nowrap",
   /**
-    Components to display inside a column.
+    Components to display inside the row, from left to right.
   */
   List<GUIViewElement> components,
   /**

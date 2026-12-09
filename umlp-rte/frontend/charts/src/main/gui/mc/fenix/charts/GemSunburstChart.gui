@@ -18,15 +18,19 @@ import mc.fenix.charts.GemChartTypes.LegendPosition;
 
   For example, it can be used to visualize the folder structure of a file system,
   or the breakdown of a company's revenue by region and then by product line.
+
+  The data is a tree: each `GemSunburstData` node has an `entry` (`label` and
+  `value`) and a list of `subEntries`, which are `GemSunburstData` nodes
+  themselves.
 */
 component GemSunburstChart (
-  /** The hierarchical data to be displayed in the chart. */
+  /** The hierarchical data to be displayed in the chart: the root `GemSunburstData` node of the tree. */
   GemSunburstData data,
   /** **Deprecated.** Legacy, short data format kept for backwards compatibility. */
   GemSDNshort dataShort,
   /** Colors used for the layers/segments of the chart. */
   List<String> colors,
-  /** Whether errors in the input data are ignored instead of raised. */
+  /** Whether inconsistent input data is ignored instead of raising an error. */
   Boolean ignoreError,
   /** Whether the chart's configuration panel is shown. */
   boolean showConfig = false,

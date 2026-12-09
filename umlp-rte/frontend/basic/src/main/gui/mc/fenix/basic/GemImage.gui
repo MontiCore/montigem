@@ -2,7 +2,9 @@
 package mc.fenix.basic;
 
 /**
-  The image component embeds image on a page.
+  The image component embeds an image on a page, loaded from a URL or from the
+  app's own files. It keeps the aspect ratio unless both `width` and `height`
+  are set; set only one of them to scale the image proportionally.
 */
 component GemImage(
   /**
@@ -21,7 +23,8 @@ component GemImage(
   */
   String source,
   /**
-    The text that is shown if image could not be loaded.
+    The text that is shown if the image could not be loaded. It is also read by
+    screen readers.
   */
   String alt = "",
   /** **Deprecated.** */

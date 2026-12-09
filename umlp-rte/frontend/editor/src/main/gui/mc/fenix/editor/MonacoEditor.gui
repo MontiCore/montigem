@@ -4,19 +4,35 @@ package mc.fenix.editor;
 import mc.fenix.editor.MonacoEditorTypes.InlineDecoration;
 
 /**
-  Embeds the Monaco code editor (the editor that powers VS Code), providing syntax
-  highlighting, code decorations, and hover content for a given programming language.
-  Find more options at
+  Embeds the [Monaco code editor](https://microsoft.github.io/monaco-editor/) (the
+  editor that powers VS Code), providing syntax highlighting, code decorations, and
+  hover content for a given programming language. Use it to let users edit source
+  code, models or other structured text. Find more options at
   https://microsoft.github.io/monaco-editor/typedoc/interfaces/editor.IStandaloneEditorConstructionOptions.html
+
+  `entry` is a two-way parameter: bound to an attribute, e.g. `entry = p.aboutMe`,
+  what the user types is written back to it. Decorations and hover texts are given
+  for a `Range` (start and end line and column) of the text.
+
+  The editor is not part of the default frontend dependencies: add `@umlp/editor`
+  to the `dependencies` in `config/package.override.json`, and copy the Monaco
+  assets from `node_modules/monaco-editor` to `/assets/monaco/` via the build
+  `assets` in `config/angular.override.json`.
 */
 component MonacoEditor(
-  /** Initial source code shown in the editor. */
+  /**
+    Text shown in the editor. Two-way: what the user types is written back, e.g.
+    to a bound domain attribute.
+  */
   ?String entry,
 
   /** Toggles read only mode. If true, the content cannot be edited. */
   boolean disabled = false,
 
-  /** Programming language used for syntax highlighting. */
+  /**
+    Programming language used for syntax highlighting, e.g. `"java"`. Unknown
+    names show plain text.
+  */
   String language = "Java",
 
   /** Editor color theme. Default dark theme is `"vs-dark"`.
@@ -39,10 +55,18 @@ component MonacoEditor(
   int initialScrollToLine,
   /** Line the editor jumps to, e.g. to reveal a specific position. */
   int jumpToLine,
-  /** Inline decorations (e.g. highlights, markers) applied to specific lines/ranges. */
+  /**
+    Inline decorations (e.g. highlights, markers) applied to specific
+    lines/ranges. Each `InlineDecoration` has a `Range` and a `cssClass` that
+    styles the text in that range.
+  */
   List<InlineDecoration> highlighting,
 
-  /** Content shown in a hover tooltip for specific lines/ranges. */
+  /**
+    Content shown in a hover tooltip for specific lines/ranges. Each
+    `HoverContent` has a `Range` and a list of Markdown strings shown in the
+    tooltip.
+  */
   List<HoverContent> hoverContents,
 
   /** Width of the component in `px`, `%`, `vh`, etc. */

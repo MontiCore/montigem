@@ -4,10 +4,15 @@ package mc.fenix.arrange;
 /**
   Combine multiple tree nodes to a tree. A tree displays hierarchical data. It provides a visual representation of
   parent-child relationships, allowing users to navigate and interact with a hierarchical dataset.
+  The user can expand and collapse each node.
+
+  A tree is a `GemTreeNode` without `content`, the root, whose `children` are
+  `GemTreeNode`s with `content`. Nested `@iterate` loops can build the nodes from
+  associations of the class diagram.
 */
 component GemTreeNode(
   /**
-    Whether subtree of this node is expanded
+    Whether the subtree of this node is initially expanded.
   */
   boolean isExpanded = false,
   /**
