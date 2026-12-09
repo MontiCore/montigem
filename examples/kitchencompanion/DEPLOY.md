@@ -244,6 +244,63 @@ The data survives because it's stored in `~/kitchencompanion/db_data`, not in th
 
 Show the logs of every container: `cd ~/kitchencompanion && docker compose logs --tail=200`
 
+## Inspecting the database
+
+The database is PostgreSQL in the `db` container. Its port is not published, so it can't be reached from outside the VM.
+
+> **Look, don't change.** The backend keeps the data in memory and doesn't notice changes made directly in the
+> database. Put changes in an SQL file and run it with `bash run-sql.sh yourfile.sql` (see [step 7](#7-add-the-initial-data-once)).
+
+### With psql on the VM
+
+`psql` runs inside the container and connects locally, so it doesn't ask for a password:
+
+```bash
+cd ~/kitchencompanion
+docker compose exec db psql -U admin umlpdb
+```
+
+Useful commands at the `umlpdb=#` prompt:
+
+| Command | What it does |
+|---|---|
+| `\dt` | list all tables |
+| `\d <table>` | show a table's columns |
+| `SELECT * FROM <table> LIMIT 20;` | show some rows |
+| `\x` | switch to vertical output for wide rows (again to switch back) |
+| `\q` | quit |
+
+> **Quote the table `"user"`.** `user` is a reserved word in PostgreSQL: `SELECT * FROM user;` doesn't read the
+> app's table but returns the current database login (`admin`), which looks as if all users were gone.
+> Write `SELECT * FROM "user";` instead.
+
+To run a single query without the prompt:
+
+```bash
+docker compose exec db psql -U admin umlpdb -c 'SELECT * FROM __internal_key_value__;'
+```
+
+### With a GUI tool on your machine (DBeaver, pgAdmin, IntelliJ, ...)
+
+Connect through an SSH tunnel to the container's internal IP. On the VM, look up the IP:
+
+```bash
+cd ~/kitchencompanion
+docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' $(docker compose ps -q db)
+```
+
+On **your machine**, open the tunnel and keep the terminal open while you work:
+
+```powershell
+ssh -L 5433:<container-IP>:5432 <user>@<IP>
+```
+
+Then connect the tool to host `localhost`, port `5433`, database `umlpdb`, user `admin`. The password is the
+`DB_PASSWORD` in `~/kitchencompanion/.env` on the VM (`grep DB_PASSWORD ~/kitchencompanion/.env`).
+
+The container IP can change when the containers are recreated (e.g. by `start.sh`); if the tunnel stops working,
+look it up again. Don't publish port 5432 in `docker-compose.yml` instead, because that opens the database to the network.
+
 ## Backup
 
 ```bash

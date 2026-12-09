@@ -25,12 +25,15 @@ BEGIN;
 CREATE TEMP TABLE new_offers (name, price, in_stock, product_type, img_source) AS VALUES
 -- name                    price  in_stock  type     image
   ('Kaffee',               0.25,  true,     'DRINK', 'assets/images/Kaffeebohnen.png'),
-  ('Wasser',               0.75,  true,     'DRINK', 'assets/images/Water.png'),
-  ('Cola/ Zero',           0.50,  true,     'DRINK', 'assets/images/Cola.png'),
-  ('Mate',                 1.00,  true,     'DRINK', 'assets/images/Mate.png'),
+  ('Wasser',               0.50,  true,     'DRINK', 'assets/images/Water.png'),
+  ('Cola/ Zero',           1.25,  true,     'DRINK', 'assets/images/Cola.png'),
+  ('Mate',                 1.15,  true,     'DRINK', 'assets/images/Mate.png'),
   ('Erdnüsse',             1.00,  true,     'SNACK', 'assets/images/Erdnuesse.png'),
   ('Müsli-/ Fruchtriegel', 0.25,  true,     'SNACK', 'assets/images/Muesli_Fruchtriegel.png'),
-  ('Instant Nudeln',       0.40,  true,     'SNACK', 'assets/images/InstantNudeln.png')
+  ('Instant Nudeln',       0.50,  true,     'SNACK', 'assets/images/InstantNudeln.png'),
+  ('Knusperriegel',        0.40,  true,     'SNACK', 'assets/images/Knusperriegel.png'),
+  ('Studentenfutter',      2.30,  true,     'SNACK', 'assets/images/Studentenfutter.png'),
+  ('Reiswaffeln',          0.50,  true,     'SNACK', 'assets/images/Reiswaffeln.png')
 ;
 
 -- Checks: valid types, non-negative prices, no duplicate names within the list
@@ -39,14 +42,14 @@ BEGIN
   IF EXISTS (SELECT 1 FROM new_offers WHERE product_type NOT IN ('DRINK', 'SNACK')) THEN
     RAISE EXCEPTION 'Invalid product_type: %', (SELECT string_agg(DISTINCT product_type, ', ') FROM new_offers
                                                  WHERE product_type NOT IN ('DRINK', 'SNACK'));
-  END IF;
+END IF;
   IF EXISTS (SELECT 1 FROM new_offers WHERE price < 0) THEN
     RAISE EXCEPTION 'Negative price for: %', (SELECT string_agg(name, ', ') FROM new_offers WHERE price < 0);
-  END IF;
+END IF;
   IF EXISTS (SELECT name FROM new_offers GROUP BY name HAVING count(*) > 1) THEN
     RAISE EXCEPTION 'Name used twice in the list: %', (SELECT string_agg(name, ', ') FROM
                      (SELECT name FROM new_offers GROUP BY name HAVING count(*) > 1) d);
-  END IF;
+END IF;
 END $$;
 
 -- IDs are handed out from the current value of the gemid counter
@@ -66,12 +69,12 @@ WITH ins AS (
 CREATE TEMP TABLE new_tallies AS
 SELECT nextval('seed_ids') AS tally_id, user_id, offer_id, kind
 FROM (
-  SELECT u.id AS user_id, i.id AS offer_id, k.kind
-  FROM "user" u
-  CROSS JOIN inserted i
-  CROSS JOIN (VALUES ('tallies'), ('prevTallies')) AS k(kind)
-  WHERE i.in_stock
-) AS missing
+         SELECT u.id AS user_id, i.id AS offer_id, k.kind
+         FROM "user" u
+                  CROSS JOIN inserted i
+                  CROSS JOIN (VALUES ('tallies'), ('prevTallies')) AS k(kind)
+         WHERE i.in_stock
+     ) AS missing
 ORDER BY user_id, kind, offer_id;
 
 INSERT INTO "tally" (id, "count")
