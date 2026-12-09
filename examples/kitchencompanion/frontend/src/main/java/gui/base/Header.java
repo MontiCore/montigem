@@ -32,8 +32,8 @@ public class Header extends HeaderTOP {
       this.passedSeconds = 0;
       Consumer<Void> lambda = $ -> {
         this.passedSeconds = this.passedSeconds + 0.1;
-        this.setProgress((float) (1 - (this.passedSeconds / 60)));
-        if (passedSeconds > 60) {
+        this.setProgress((float) (1 - (this.passedSeconds / 30)));
+        if (passedSeconds > 30) {
           clearInterval(this.timerInterval);
           Log.warn("User timed out go back to main page");
           AppRouter.navigateToGuiKitchenKitchenPage();

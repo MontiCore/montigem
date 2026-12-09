@@ -6,6 +6,7 @@ import umlp.test_rte.ClientSetup;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static kitchencompanion.KitchenCompanionTestData.offer;
 import static kitchencompanion.KitchenCompanionTestData.stock;
@@ -140,6 +141,76 @@ public class UserTest extends KitchenCompanionMockTestSetup {
     assertEquals(before, u.getSum(), DOUBLE_TOLERANCE);
   }
 
+  // endPurchase runs whenever a user page is opened or left; every count write is a command to the
+  // backend and a refresh on every client, so a visit without purchases must not write anything
+  @Test
+  public void endPurchaseWritesNothingWhenNothingWasTaken() {
+    Offer coffee = offer("Kaffee", 0.25);
+    Offer water = offer("Wasser", 0.75);
+    User u = user("Tom", "Hanks", "THa", KitchenCompanionRole.USER);
+    u.addTallies(tally(coffee, 0));
+    u.addTallies(tally(water, 0));
+    u.addPrevTallies(tally(coffee, 3));
+    u.addPrevTallies(tally(water, 1));
+    AtomicInteger writes = countCountWrites(u);
+
+    u.endPurchase();
+
+    assertEquals(0, writes.get());
+    assertEquals(3, Tally.countFor(u.getPrevTalliesList(), coffee));
+    assertEquals(1, Tally.countFor(u.getPrevTalliesList(), water));
+  }
+
+  @Test
+  public void endPurchaseOnlyWritesTheOffersThatWereTaken() {
+    Offer coffee = offer("Kaffee", 0.25);
+    Offer water = offer("Wasser", 0.75);
+    User u = user("Tom", "Hanks", "THa", KitchenCompanionRole.USER);
+    u.addTallies(tally(coffee, 2));
+    u.addTallies(tally(water, 0));
+    u.addPrevTallies(tally(coffee, 3));
+    u.addPrevTallies(tally(water, 1));
+    AtomicInteger writes = countCountWrites(u);
+
+    u.endPurchase();
+
+    // previous coffee tally += 2, current coffee tally = 0
+    assertEquals(2, writes.get());
+    assertEquals(5, Tally.countFor(u.getPrevTalliesList(), coffee));
+    assertEquals(0, Tally.countFor(u.getTalliesList(), coffee));
+  }
+
+  // an admin may lower the current count below zero to correct earlier purchases
+  @Test
+  public void endPurchaseAppliesNegativeAdminCorrections() {
+    Offer coffee = offer("Kaffee", 0.25);
+    User u = user("Tom", "Hanks", "THa", KitchenCompanionRole.USER);
+    u.addTallies(tally(coffee, -1));
+    u.addPrevTallies(tally(coffee, 3));
+
+    u.endPurchase();
+
+    assertEquals(2, Tally.countFor(u.getPrevTalliesList(), coffee));
+    assertEquals(0, Tally.countFor(u.getTalliesList(), coffee));
+  }
+
+  private static AtomicInteger countCountWrites(User u) {
+    AtomicInteger writes = new AtomicInteger();
+    TallyObserver counter = new TallyObserver() {
+      @Override
+      public void notifySetCount(Tally tally, Integer oldValue, Integer o) {
+        writes.incrementAndGet();
+      }
+    };
+    for (Tally t : u.getTalliesList()) {
+      t.addObserver(counter);
+    }
+    for (Tally t : u.getPrevTalliesList()) {
+      t.addObserver(counter);
+    }
+    return writes;
+  }
+
   @Test
   public void fillTalliesAddsMissingInStockOffersOnce() {
     Offer coffee = offer("Kaffee", 0.25);
@@ -195,6 +266,28 @@ public class UserTest extends KitchenCompanionMockTestSetup {
 
     assertEquals(List.of(mate, peanuts, coffee, water, noodles),
         Tally.offersOf(u.getPrevTalliesList()));
+  }
+
+  // every changed list position is a write to the backend; an already sorted list needs none
+  @Test
+  public void sortPrevTalliesWritesNothingWhenAlreadySorted() {
+    Offer coffee = offer("Kaffee", 0.25, true, ProductType.DRINK);
+    Offer water = offer("Wasser", 0.75, true, ProductType.DRINK);
+    User u = user("Tom", "Hanks", "THa", KitchenCompanionRole.USER);
+    u.addPrevTallies(tally(water, 2));
+    u.addPrevTallies(tally(coffee, 0));
+    AtomicInteger writes = new AtomicInteger();
+    u.addObserver(new UserObserver() {
+      @Override
+      public void notifySetPrevTallies(User user, int idx, long oldValue, long o) {
+        writes.incrementAndGet();
+      }
+    });
+
+    u.sortPrevTallies();
+
+    assertEquals(0, writes.get());
+    assertEquals(List.of(water, coffee), Tally.offersOf(u.getPrevTalliesList()));
   }
 
   // --- receipts --------------------------------------------------------------------------------

@@ -32,14 +32,23 @@ public class User extends UserTOP {
     if (list == null || list.size() < 2) {
       return;
     }
-    for (int i = 1; i < list.size(); i++) {
-      Tally current = list.get(i);
+    List<Tally> sorted = new ArrayList<>();
+    for (Tally t : list) {
+      sorted.add(t);
+    }
+    for (int i = 1; i < sorted.size(); i++) {
+      Tally current = sorted.get(i);
       int j = i - 1;
-      while (j >= 0 && Tally.compareForDisplay(list.get(j), current) > 0) {
-        list.set(j + 1, list.get(j));
+      while (j >= 0 && Tally.compareForDisplay(sorted.get(j), current) > 0) {
+        sorted.set(j + 1, sorted.get(j));
         j--;
       }
-      list.set(j + 1, current);
+      sorted.set(j + 1, current);
+    }
+    for (int i = 0; i < sorted.size(); i++) {
+      if (list.get(i).getGemId() != sorted.get(i).getGemId()) {
+        list.set(i, sorted.get(i));
+      }
     }
   }
 
@@ -167,7 +176,8 @@ public class User extends UserTOP {
   public void endPurchase() {
     for (Tally prev : getPrevTalliesList()) {
       for (Tally curr : getTalliesList()) {
-        if (prev.getOffer().getName().compareToIgnoreCase(curr.getOffer().getName()) == 0) {
+        if (curr.getCount() != 0
+            && prev.getOffer().getName().compareToIgnoreCase(curr.getOffer().getName()) == 0) {
           prev.setCount(prev.getCount() + curr.getCount());
           curr.setCount(0);
         }
