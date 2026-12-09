@@ -1,10 +1,7 @@
 /* (c) https://github.com/MontiCore/monticore */
 
 import { Component, HostBinding } from '@angular/core';
-import {
-  config,
-  GemBreadcrumbListComponent,
-} from '../../../../../../build/gui2java2ts/mc/fenix/navigation/GemBreadcrumbListComponent';
+import {config, GemBreadcrumbListComponent} from '../../../../../../build/gui2java2ts/mc/fenix/navigation/GemBreadcrumbListComponent';
 import { MatIconModule } from '@angular/material/icon';
 
 @Component({

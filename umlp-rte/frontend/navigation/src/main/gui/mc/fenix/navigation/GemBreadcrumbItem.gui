@@ -9,11 +9,11 @@ package mc.fenix.navigation;
  */
 component GemBreadcrumbItem(
 
-  /** Route associated with the breadcrumb entry. */
+  /** Text displayed for this breadcrumb entry. */
   String title,
 
   /** Name of the icon displayed alongside the breadcrumb entry. */
-  String iconName = null,
+  String iconName = "",
 
   /** Change the color of the GemBreadcrumbItem. */
   String color = "blue",

@@ -3,8 +3,7 @@
 <button
   type="button"
   class="gem-breadcrumb-item"
-  [class.gem-breadcrumb-item-active]="isActive"
-  [attr.aria-current]="isActive ? 'page' : null"
+  [style.color]="color"
   (click)="navigateOrAct()"
 >
   <mat-icon
@@ -14,11 +13,5 @@
     aria-hidden="true"
   ></mat-icon>
 
-  <span *ngIf="title" class="gem-breadcrumb-item-title">
-    {{ title }}
-  </span>
-
-  <ng-container *ngIf="component">
-    <ng-container *ngTemplateOutlet="component"></ng-container>
-  </ng-container>
+  <span class="gem-breadcrumb-item-title">{{ title }}</span>
 </button>
