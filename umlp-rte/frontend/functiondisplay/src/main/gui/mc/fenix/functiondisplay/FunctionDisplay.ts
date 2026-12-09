@@ -12,6 +12,9 @@ import { Channel4Display } from "../../../../../../build/gui2java2ts/mc/fenix/fu
 import { Port4Elk, Funktion4Elk } from "./FunctionStructure4Fenix";
 import { FunctionAction } from "../../../../../../build/gui2java2ts/mc/fenix/functiondisplay/functionstructure4fenix/FunctionAction";
 
+/** Names of the association lists of the <<pojoCD>> classes that are cached (see `listCache`). */
+type CachedListName = 'In' | 'Out' | 'SubFunction' | 'StateLabels' | 'Port4Display';
+
 /** One rendered label of a channel edge (a forked channel has one label per edge). */
 interface ChannelLabelSvg {
   bg: SVGRectElement;
@@ -130,28 +133,43 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
   private channelIdentityMap: Channel4Display[] = [];
 
   /**
-   * Caches the resolved plain-array contents of GemList/AsyncList-backed lists
-   * (Port4Display[], Function4Display[], String[]). These lists never support
-   * synchronous .toArray() (it always throws - see GemList#toArray), so every
-   * list reachable from the currently displayed function tree is resolved once
-   * asynchronously via `preloadLists` before any synchronous ELK/SVG processing
-   * starts. `getCachedList` is then a safe synchronous lookup.
+   * Caches the resolved plain-array contents of the association lists of the
+   * <<pojoCD>> classes (Port4Display[], Function4Display[], String[]). Their
+   * getters (e.g. `getInList()`) are async and return a fresh AsyncList on
+   * every call, so the cache is keyed by the owning object and the list name.
+   * Every list reachable from the currently displayed function tree is
+   * resolved once asynchronously via `preloadLists` before any synchronous
+   * ELK/SVG processing starts. `getCachedList` is then a safe synchronous lookup.
    */
-  private listCache = new Map<any, any[]>();
+  private listCache = new Map<any, Map<CachedListName, any[]>>();
 
-  private async resolveList<T>(list: any): Promise<T[]> {
-    if (list == null) return [];
-    if (Array.isArray(list)) return list;
-    if (this.listCache.has(list)) return this.listCache.get(list) as T[];
-    const arr = await GemListUtil.toArraySync(list);
-    this.listCache.set(list, arr);
-    return arr as T[];
+  private async resolveList<T>(owner: any, name: CachedListName): Promise<T[]> {
+    if (owner == null) return [];
+    const cached = this.listCache.get(owner)?.get(name);
+    if (cached) return cached as T[];
+    const list = await owner["get" + name + "List"]();
+    const arr: T[] = list == null ? [] : Array.isArray(list) ? list : await GemListUtil.toArraySync(list);
+    this.setCachedList(owner, name, arr);
+    return arr;
   }
 
-  private getCachedList<T>(list: any): T[] {
-    if (list == null) return [];
-    if (Array.isArray(list)) return list;
-    return (this.listCache.get(list) as T[]) ?? [];
+  private setCachedList(owner: any, name: CachedListName, arr: any[]): void {
+    let entry = this.listCache.get(owner);
+    if (!entry) {
+      entry = new Map<CachedListName, any[]>();
+      this.listCache.set(owner, entry);
+    }
+    entry.set(name, arr);
+  }
+
+  private getCachedList<T>(owner: any, name: CachedListName): T[] {
+    if (owner == null) return [];
+    const cached = this.listCache.get(owner)?.get(name);
+    if (cached) return cached as T[];
+    // Not preloaded: only a getter that already returns a plain array can be read synchronously.
+    const getter = owner["get" + name + "List"];
+    const list = typeof getter === "function" ? getter.call(owner) : null;
+    return Array.isArray(list) ? list : [];
   }
 
   /**
@@ -162,15 +180,15 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
    */
   private async preloadLists(funk: Function4Display): Promise<void> {
     if (!funk) return;
-    const inList = await this.resolveList<Port4Display>(funk.getInList());
-    const outList = await this.resolveList<Port4Display>(funk.getOutList());
-    const subList = await this.resolveList<Function4Display>(funk.getSubFunctionList());
-    await this.resolveList<string>(funk.getStateLabelsList());
+    const inList = await this.resolveList<Port4Display>(funk, 'In');
+    const outList = await this.resolveList<Port4Display>(funk, 'Out');
+    const subList = await this.resolveList<Function4Display>(funk, 'SubFunction');
+    await this.resolveList<string>(funk, 'StateLabels');
 
     for (const port of [...inList, ...outList]) {
       const channel = port.getChannel4Display();
       if (channel) {
-        await this.resolveList<Port4Display>(channel.getPort4DisplayList());
+        await this.resolveList<Port4Display>(channel, 'Port4Display');
       }
     }
     for (const sub of subList) {
@@ -198,7 +216,7 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
   }
 
   private getChannelPortKey(channel: Channel4Display): string {
-    const ports: Port4Display[] = this.getCachedList<Port4Display>(channel.getPort4DisplayList());
+    const ports: Port4Display[] = this.getCachedList<Port4Display>(channel, 'Port4Display');
     return ports.map(p => this.getPortKey(p)).sort().join('|');
   }
 
@@ -276,7 +294,7 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
   private getTopologySignature(funk: Function4Display): string {
     if (!funk) return '';
     let sig = funk.getName() || '';
-    const inList = this.getCachedList<Port4Display>(funk.getInList());
+    const inList = this.getCachedList<Port4Display>(funk, 'In');
     // visibility and line style of the connected channel belong to the topology: hiding a
     // channel (e.g. a flow type filter) needs a new layout, not an in-place value update
     const channelSig = (p: Port4Display) => {
@@ -286,12 +304,12 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
     for (const p of inList) {
       sig += `|in:${p.getName()}${channelSig(p)}`;
     }
-    const outList = this.getCachedList<Port4Display>(funk.getOutList());
+    const outList = this.getCachedList<Port4Display>(funk, 'Out');
     for (const p of outList) {
       sig += `|out:${p.getName()}${channelSig(p)}`;
     }
-    sig += `|states:${this.getCachedList<string>(funk.getStateLabelsList()).length}`;
-    const subList = this.getCachedList<Function4Display>(funk.getSubFunctionList());
+    sig += `|states:${this.getCachedList<string>(funk, 'StateLabels').length}`;
+    const subList = this.getCachedList<Function4Display>(funk, 'SubFunction');
     for (const s of subList) {
       sig += `|sub:[${this.getTopologySignature(s)}]`;
     }
@@ -306,7 +324,7 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
       if (!funk) return;
       const key = this.getFunctionKey(funk);
       const stateEntry = this.functionStateLabelsMap.get(key);
-      const stateLabels: string[] = this.getCachedList<string>(funk.getStateLabelsList());
+      const stateLabels: string[] = this.getCachedList<string>(funk, 'StateLabels');
       // unchanged labels are not redrawn (most updates change only a few values)
       const stateKey = stateLabels.join('|');
       if (stateEntry && stateEntry.group && stateEntry.key !== stateKey) {
@@ -317,8 +335,8 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
       }
 
       // Update channel labels connected to ports
-      const inList = this.getCachedList<Port4Display>(funk.getInList());
-      const outList = this.getCachedList<Port4Display>(funk.getOutList());
+      const inList = this.getCachedList<Port4Display>(funk, 'In');
+      const outList = this.getCachedList<Port4Display>(funk, 'Out');
       for (const p of [...inList, ...outList]) {
         const channel = p.getChannel4Display();
         if (channel) {
@@ -349,7 +367,7 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
         }
       }
 
-      const subList = this.getCachedList<Function4Display>(funk.getSubFunctionList());
+      const subList = this.getCachedList<Function4Display>(funk, 'SubFunction');
       for (const sub of subList) {
         updateFunctionRecursive(sub);
       }
@@ -365,7 +383,7 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
     // Reset internal state for the new model
     this.channelIdentityMap = [];
     if (!listsPreloaded) {
-      this.listCache = new Map<any, any[]>();
+      this.listCache = new Map<any, Map<CachedListName, any[]>>();
     }
     this.connectionMap = new Map<string, Channel4Display>();
     this.channelIdMap = new Map<string, Channel4Display>();
@@ -666,9 +684,7 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
     super.setSelectedChannels(c);
     if (c != null) {
       Promise.all(c.map(ch => {
-        if (!ch) return Promise.resolve([]);
-        const portList = ch.getPort4DisplayList();
-        return portList ? this.resolveList(portList) : Promise.resolve([]);
+        return ch ? this.resolveList(ch, 'Port4Display') : Promise.resolve([]);
       })).then(() => {
         this.applySelectedChannels();
       }).catch(() => {});
@@ -933,7 +949,11 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
   private addWrapper(funk: Function4Display): Function4Display {
     const wrapper = new Function4Display();
     wrapper.setName(FunctionDisplay.wrapperId);
-    (wrapper as any)._subFunction = [funk];
+    // The wrapper never leaves this component: its lists are only read via the cache.
+    this.setCachedList(wrapper, 'SubFunction', [funk]);
+    this.setCachedList(wrapper, 'In', []);
+    this.setCachedList(wrapper, 'Out', []);
+    this.setCachedList(wrapper, 'StateLabels', []);
     return wrapper;
   }
 
@@ -955,8 +975,8 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
     while (level.length > 0) {
       const next: Function4Display[] = [];
       for (const f of level) {
-        if (f && f.getSubFunctionList() != null) {
-          next.push(...this.getCachedList<Function4Display>(f.getSubFunctionList()).filter(s => s != null));
+        if (f) {
+          next.push(...this.getCachedList<Function4Display>(f, 'SubFunction').filter(s => s != null));
         }
       }
       if (next.length === 0) break;
@@ -981,14 +1001,14 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
     // Base case for recursion: the sub-functions below the displayed depth are counted, so that
     // the box can announce them instead of silently looking like a leaf function
     if (depth < 0){
-      const hidden = funk.getSubFunctionList() != null ? this.getCachedList<Function4Display>(funk.getSubFunctionList()).length : 0;
+      const hidden = funk != null ? this.getCachedList<Function4Display>(funk, 'SubFunction').length : 0;
       return {name: funk.getName(), parts: [], connections: [], ports:ports, self:funk, hiddenSubFunctions: hidden};
     }
 
     let subports : Port4Elk[] = [];
     let subfunkElks : Funktion4Elk[] = [];
-    if (funk.getSubFunctionList() != null) {
-      const subList: Function4Display[] = this.getCachedList<Function4Display>(funk.getSubFunctionList());
+    if (funk != null) {
+      const subList: Function4Display[] = this.getCachedList<Function4Display>(funk, 'SubFunction');
       for (let sf of subList) {
         let sfelk = this.funk2elkfunk(sf, depth - 1);
         subfunkElks.push(sfelk);
@@ -1000,7 +1020,7 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
     let connections : [Port4Elk,Port4Elk][] = [];
     for(let port of ports){
       if (port.self.getChannel4Display()) {
-        const innerPorts: Port4Display[] = this.getCachedList<Port4Display>(port.self.getChannel4Display().getPort4DisplayList());
+        const innerPorts: Port4Display[] = this.getCachedList<Port4Display>(port.self.getChannel4Display(), 'Port4Display');
         for (let innerPort of innerPorts){
           if (!this.portElkMap.has(innerPort)) continue;
           for (let innerPortElk of this.portElkMap.get(innerPort)) {
@@ -1019,7 +1039,7 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
 
       // Connections between ports of the same level (sibling connections)
       for(let toPort of ports){
-        const toPorts: Port4Display[] = toPort.self.getChannel4Display() ? this.getCachedList<Port4Display>(toPort.self.getChannel4Display().getPort4DisplayList()) : [];
+        const toPorts: Port4Display[] = toPort.self.getChannel4Display() ? this.getCachedList<Port4Display>(toPort.self.getChannel4Display(), 'Port4Display') : [];
         if (toPort != port && port.isIn && !toPort.isIn && toPort.self.getChannel4Display() && toPorts.includes(port.self)){
           connections.push([port,toPort]);
           this.connectionMap.set(this.portsToString(port, toPort), port.self.getChannel4Display());
@@ -1030,7 +1050,7 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
     // Connections from children's output ports to other sibling children's input ports
     for(let port of subports){
       if (!port.isIn && port.self.getChannel4Display()){
-        const toPortList: Port4Display[] = this.getCachedList<Port4Display>(port.self.getChannel4Display().getPort4DisplayList());
+        const toPortList: Port4Display[] = this.getCachedList<Port4Display>(port.self.getChannel4Display(), 'Port4Display');
         for (let toPort of toPortList){
           if (!this.portElkMap.has(toPort)){
             continue;
@@ -1055,8 +1075,8 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
    */
   private getTransformedPorts(funk : Function4Display, elkfunk: Funktion4Elk) : Port4Elk[] {
     let ports : Port4Elk[] = [];
-    if (funk.getInList() != null){
-      const inList: Port4Display[] = this.getCachedList<Port4Display>(funk.getInList());
+    if (funk != null) {
+      const inList: Port4Display[] = this.getCachedList<Port4Display>(funk, 'In');
       ports.push(...inList.map(p => {
         let ret = {id:funk.getName() + '.' + p.getName(), isIn: true, funktion:elkfunk, self:p}
         if (!this.portElkMap.has(p)) this.portElkMap.set(p, []);
@@ -1064,8 +1084,8 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
         return ret;
       }));
     }
-    if (funk.getOutList() != null) {
-      const outList: Port4Display[] = this.getCachedList<Port4Display>(funk.getOutList());
+    if (funk != null) {
+      const outList: Port4Display[] = this.getCachedList<Port4Display>(funk, 'Out');
       ports.push(...outList.map(p => {
         let ret = {id: funk.getName() + '.' + p.getName(), isIn: false, funktion: elkfunk, self: p}
         if (!this.portElkMap.has(p)) this.portElkMap.set(p, []);
@@ -1081,7 +1101,7 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
    * which includes specific layouting hints.
    */
   public transform(part: Funktion4Elk){
-    const labelLines = this.getCachedList<string>(part.self.getStateLabelsList()).length + ((part.hiddenSubFunctions ?? 0) > 0 ? 1 : 0);
+    const labelLines = this.getCachedList<string>(part.self, 'StateLabels').length + ((part.hiddenSubFunctions ?? 0) > 0 ? 1 : 0);
     const topLabel = part.parts.length > 0 || labelLines > 0;
     return {
       id: part.name,
@@ -1249,7 +1269,7 @@ export class FunctionDisplay extends FunctionDisplayComponent implements AfterVi
       }
 
       // State value labels inside the node (bottom-left area)
-      const stateLabels: string[] = this.getCachedList<string>(node.funktion4display.getStateLabelsList());
+      const stateLabels: string[] = this.getCachedList<string>(node.funktion4display, 'StateLabels');
       const stateLabelsGroup = document.createElementNS(svgNS, "g");
       stateLabelsGroup.setAttribute("class", "state-labels-group");
       stateLabelsGroup.setAttribute("data-function-key", this.getFunctionKey(node.funktion4display));

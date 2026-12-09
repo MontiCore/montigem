@@ -82,12 +82,23 @@ describe("FunctionDisplay", () => {
   describe("resolved lists", () => {
     it("reads arrays, cached lists, and missing lists", () => {
       const component = display();
-      const list = {};
-      component.listCache.set(list, ["a"]);
-      expect(component.getCachedList(["x"])).toEqual(["x"]);
-      expect(component.getCachedList(list)).toEqual(["a"]);
-      expect(component.getCachedList({})).toEqual([]);
-      expect(component.getCachedList(null)).toEqual([]);
+      const cachedOwner = { getInList: async () => ["not read"] };
+      component.setCachedList(cachedOwner, "In", ["a"]);
+      expect(component.getCachedList(fn("f", [], { in: ["x"] }), "In")).toEqual(["x"]);
+      expect(component.getCachedList(cachedOwner, "In")).toEqual(["a"]);
+      expect(component.getCachedList({ getInList: async () => ["b"] }, "In")).toEqual([]);
+      expect(component.getCachedList({}, "In")).toEqual([]);
+      expect(component.getCachedList(null, "In")).toEqual([]);
+    });
+
+    it("resolves async getters once per owner and list", async () => {
+      const component = display();
+      let calls = 0;
+      const owner = { getOutList: async () => { calls++; return ["p"]; } };
+      expect(await component.resolveList(owner, "Out")).toEqual(["p"]);
+      expect(await component.resolveList(owner, "Out")).toEqual(["p"]);
+      expect(component.getCachedList(owner, "Out")).toEqual(["p"]);
+      expect(calls).toBe(1);
     });
   });
 
