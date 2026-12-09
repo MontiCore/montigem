@@ -21,7 +21,7 @@ public class User extends UserTOP {
 
   @Override
   public double getSum() {
-    return calculateSum();
+    return Money.round(calculateSum());
   }
 
   /**
@@ -102,18 +102,18 @@ public class User extends UserTOP {
     sortPrevTallies();
     if (hasOrderedTallies() || !isPaid()) {
       double sum = getSum();
-      double balance = getBalance();
+      double balance = Money.round(getBalance());
       double debt = 0.;
       double amountPaid = 0.;
       boolean paid = false;
 
       if (!isPaid()) {
         Receipt r = getReceiptsList().get(0);
-        debt = r.getSum() + r.getDebt() - r.getPastBalance();
+        debt = Money.round(r.getSum() + r.getDebt() - r.getPastBalance());
       }
-      if (sum + debt <= getBalance()) {
+      if (Money.toCents(sum + debt) <= Money.toCents(balance)) {
         paid = true;
-        setBalance(getBalance() - (sum + debt));
+        setBalance(Money.round(balance - (sum + debt)));
         amountPaid = balance;
       } else {
         setBalance(0.);

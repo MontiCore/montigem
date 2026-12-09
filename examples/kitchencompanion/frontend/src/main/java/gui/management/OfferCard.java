@@ -1,11 +1,17 @@
 package gui.management;
 
+import kitchencompanion.Money;
 import kitchencompanion.Offer;
 import kitchencompanion.Tally;
 
 import java.util.function.Consumer;
 
 public class OfferCard extends OfferCardTOP {
+  @Override
+  public String offerTitle(Offer offer) {
+    return offer.getName() + ": " + Money.format(offer.getPrice());
+  }
+
   @Override
   public Consumer<Void> addTally(Offer offer) {
     return $ -> {

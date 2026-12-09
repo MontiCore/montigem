@@ -10,10 +10,10 @@ import java.util.Locale;
 
 public class Receipt extends ReceiptTOP {
   public double getAmountToPay() {
-    return getSum() + getDebt() - getPastBalance();
+    return Money.round(getSum() + getDebt() - getPastBalance());
   }
 
   public boolean isPaidFromBalance() {
-    return getSum() + getDebt() <= getPastBalance();
+    return Money.toCents(getSum() + getDebt()) <= Money.toCents(getPastBalance());
   }
 }

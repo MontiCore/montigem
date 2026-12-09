@@ -1,6 +1,7 @@
 package gui.management;
 
 import de.se_rwth.commons.logging.Log;
+import kitchencompanion.Money;
 import kitchencompanion.Receipt;
 import kitchencompanion.Offer;
 import kitchencompanion.Tally;
@@ -35,13 +36,17 @@ public class Subtotal extends SubtotalTOP {
 
   @Override
   public String priceSum(User user) {
-    return user.getSum() - user.getBalance() + " €";
+    return Money.format(user.getSum() - user.getBalance());
   }
 
   @Override
   public String getUserBalance(User user) {
-    double temp = user.getBalance();
-    return temp + " €";
+    return Money.format(user.getBalance());
+  }
+
+  @Override
+  public String formatPrice(Offer offer) {
+    return Money.format(offer.getPrice());
   }
 
   @Override
@@ -73,7 +78,7 @@ public class Subtotal extends SubtotalTOP {
 
   @Override
   public String priceOrdered(User u) {
-    return u.getSum() + " €";
+    return Money.format(u.getSum());
   }
 
   @Override
