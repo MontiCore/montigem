@@ -16,7 +16,6 @@ import dashboardmodule.PieExtraData;
 import static dashboardmodule.VizType.LINE;
 import java.util.function.Consumer;
 import java.util.Optional;
-import dashboardmodule.commands.InterpretPieChart;
 import dashboardmodule.commands.InterpretLineChart;
 import dashboardmodule.commands.InterpretNetworkGraph;
 import dashboardmodule.commands.InterpretBarChart;
@@ -178,7 +177,7 @@ public class CellDialog extends CellDialogTOP {
         }
         break;
       case PIE:
-        if (!CommandManager.executeCommand(new InterpretPieChart(cell.getData())).asSimpleResult().isSuccessful()) {
+        if (!PieChartInterpreter.interpret(cell.getData()).isSuccessful()) {
           result = DashboardModuleManager.getDashboardModuleApp().getError();
         }
         break;

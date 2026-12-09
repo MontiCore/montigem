@@ -143,14 +143,14 @@ public class MGScriptInterpreter {
     mgscript.MGScriptTypeCheck.init();
     // Class2MC
     IOOSymbolsGlobalScope globalScope = OOSymbolsMill.globalScope();
-    OOClass2MCResolver resolver = new OOClass2MCResolver();
+    OOClass2MCResolver resolver = createClassResolver();
     globalScope.addAdaptedOOTypeSymbolResolver(resolver);
     globalScope.addAdaptedTypeSymbolResolver(resolver);
     addAvailableClassesToGlobalScope();
 
     MGScriptTraverser traverser = MGScriptMill.inheritanceTraverser();
     traverser.setExpressionsBasisHandler(new ExpressionsBasisInterpreter(iData));
-    traverser.setCommonExpressionsHandler(new CommonExpressionsInterpreter(iData));
+    traverser.setCommonExpressionsHandler(createCommonExpressionsInterpreter(iData));
     traverser.setAssignmentExpressionsHandler(new AssignmentExpressionsInterpreter(iData));
     traverser.setLambdaExpressionsHandler(new LambdaExpressionsInterpreter(iData));
     traverser.setMCCommonLiteralsHandler(new MCCommonLiteralsInterpreter(iData));
@@ -161,6 +161,15 @@ public class MGScriptInterpreter {
     traverser.setMGScriptHandler(new MGScriptInterpreterVisitor(iData));
 
     interpreter = new StatementInterpreterWrapper(traverser, iData);
+  }
+
+  protected OOClass2MCResolver createClassResolver() {
+    return new OOClass2MCResolver();
+  }
+
+  protected CommonExpressionsInterpreter createCommonExpressionsInterpreter(
+      InterpreterDataForBasicSymbols data) {
+    return new CommonExpressionsInterpreter(data);
   }
 
   protected void addAvailableClassesToGlobalScope() {

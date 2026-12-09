@@ -14,6 +14,19 @@ java -jar .\frontend-7.9.1-SNAPSHOT-fullAppJar.jar
 ````
 Then open localhost:4200 in your browser. 
 
+### Browser interpreter
+
+With a GraalVM JDK that provides `native-image --tool:svm-wasm`, run the example with:
+
+```bash
+gradle :examples:dashboard:run -PdashboardWasmGraalVmHome=/path/to/graalvm
+```
+
+The example evaluates supported pie-chart scripts in a Web Worker for display, validation, and export.
+Scripts that require the application domain or Java members outside the WebAssembly image use
+the backend interpreter. The backend also handles other visualization types and all scripts when
+the example is built without WebAssembly.
+
 The `home/TestDashboard` page embeds one chat beside the dashboard. The shared `chatcomponents.Conversation` UI
 and message/history/source models come from `@montigem/chat` and `ChatModule`, backed by the
 `GemChat` primitives from the same module. Each page instance starts a new conversation.

@@ -10,7 +10,6 @@ import dashboardmodule.DashboardModuleManager;
 import dashboardmodule.ExtraData;
 import dashboardmodule.TableExtraData;
 import dashboardmodule.VizType;
-import dashboardmodule.commands.InterpretPieChart;
 import dashboardmodule.commands.InterpretLineChart;
 import dashboardmodule.commands.InterpretNetworkGraph;
 import dashboardmodule.commands.InterpretBarChart;
@@ -155,7 +154,7 @@ public class CellDisplay extends CellDisplayTOP{
 
   public GemPieChartData getPieData() {
     startInterpretation();
-    GemPieChartData data = CommandManager.executeCommand(new InterpretPieChart(this.getCell().getData())).asSimpleResult().get();
+    GemPieChartData data = PieChartInterpreter.interpret(this.getCell().getData()).get();
     finishInterpretation();
     return data;
   }
