@@ -10,8 +10,9 @@ import static def.dom.Globals.clearInterval;
 import static def.dom.Globals.setInterval;
 
 public class Header extends HeaderTOP {
+  private static final int TIMEOUT_SECONDS = 60;
   private double timerInterval;
-  private double passedSeconds;
+  private int passedSeconds;
 
   @Override
   public void init() {
@@ -31,15 +32,15 @@ public class Header extends HeaderTOP {
       this.setProgress(1f);
       this.passedSeconds = 0;
       Consumer<Void> lambda = $ -> {
-        this.passedSeconds = this.passedSeconds + 0.1;
-        this.setProgress((float) (1 - (this.passedSeconds / 60)));
-        if (passedSeconds > 60) {
+        this.passedSeconds = this.passedSeconds + 1;
+        this.setProgress((float) (1 - (this.passedSeconds / (double) TIMEOUT_SECONDS)));
+        if (passedSeconds >= TIMEOUT_SECONDS) {
           clearInterval(this.timerInterval);
           Log.warn("User timed out go back to main page");
           AppRouter.navigateToGuiKitchenKitchenPage();
         }
       };
-      this.timerInterval = setInterval(lambda, 100);
+      this.timerInterval = setInterval(lambda, 1000);
     } else {
       this.setProgress(0f);
     }
