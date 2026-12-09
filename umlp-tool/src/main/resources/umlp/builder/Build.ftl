@@ -1,6 +1,11 @@
 <#-- (c) https://github.com/MontiCore/monticore -->
 <#--
   The build method is generated to allow object creation.
+  The manager only registers the object; the build links the opposite sides of bidirectional associations
+  with GLOBAL scope, so local observers and the other participants learn about the link. The database already
+  holds the link from the insert of this object; the association DAOs write idempotently.
+  For objects built by a client, the server additionally links its loaded opposite sides when it receives the
+  create command (commands/create/DoRun.ftl), so it does not depend on the follow-up commands of the client.
 -->
 ${tc.signature("name", "managerName", "assocList", "isSingleton")}
 ${cd4c.method("public Optional<${name}> build()")}
@@ -42,9 +47,9 @@ if (!buildFinished) {
       <#assign thisType=assoc.getSymbol().getType().print()>
       for (${thisType} id: this._${assoc.getName()}) {
           <#if genService.isList(otherSide)>
-            id.add${otherSide.getName()?cap_first}(this, NotificationScope.MINIMAL);
+            id.add${otherSide.getName()?cap_first}(this, NotificationScope.GLOBAL);
           <#else>
-            id.set${otherSide.getName()?cap_first}(this, NotificationScope.MINIMAL);
+            id.set${otherSide.getName()?cap_first}(this, NotificationScope.GLOBAL);
           </#if>
       }
     </#if>

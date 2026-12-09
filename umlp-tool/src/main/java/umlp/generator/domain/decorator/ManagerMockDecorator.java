@@ -168,12 +168,7 @@ public class ManagerMockDecorator extends AbstractDecorator {
       getCD4C().addMethod(managerClass, "umlp.managermock.DoBuilderParam", name);
       getCD4C().addMethod(managerClass, "umlp.managermock.DoDeSerBuilder", name);
       if (!isSingleton) {
-        getCD4C().addMethod(managerClass, "umlp.managermock.DoAdd", name, managerName,
-            assocs.stream()
-                .filter(GenService::isBidirectional)
-                .filter(Predicate.not(GenService::isSymbolDerived))
-                .collect(Collectors.toList()),
-            keyObservers);
+        getCD4C().addMethod(managerClass, "umlp.managermock.DoAdd", name, managerName, keyObservers);
         getCD4C().addMethod(managerClass, "umlp.managermock.DoDelete", name, managerName,
             GemMapOwnerRole.holding(origCD, domainClass));
       }

@@ -2,16 +2,27 @@
 package umlp.generator.domain.decorator.commands;
 
 import com.google.common.collect.Lists;
+import de.monticore.cd._symboltable.CDSymbolTables;
 import de.monticore.cd.codegen.methods.AccessorDecorator;
+import de.monticore.cdassociation._ast.ASTCDAssocSide;
 import de.monticore.cdbasis._ast.ASTCDAttribute;
 import de.monticore.cdbasis._ast.ASTCDClass;
 import de.monticore.cdbasis._ast.ASTCDCompilationUnit;
 import de.monticore.cdbasis._ast.ASTCDPackage;
+import de.monticore.cdbasis._ast.ASTCDType;
 import de.monticore.generating.templateengine.GlobalExtensionManagement;
 import de.se_rwth.commons.StringTransformations;
 import umlp.UMLPMill;
 import umlp.generator.domain.decorator.DeSerDecorator;
+import umlp.generator.domain.decorator.GenService;
 import umlp.generator.util.PathUtil;
+import umlp.generator.util.UMLPSymbolTables;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 import static de.monticore.cd.facade.CDModifier.PUBLIC;
 import static umlp.generator.domain.decorator.commands.CommandDecorator.DE_SER;
@@ -47,7 +58,20 @@ public class CreateDecorator extends AbstractDeSerDecorator {
     ASTCDAttribute attr = addDomainAttr(ast, classname);
 
     addConstructor(ast, classname, packageName);
-    getCD4C().addMethod(ast, getDoRunTemplate(), classname, getCorrectManager(domainClass), domainPackage, hasOCL);
+    List<ASTCDAssocSide> assocs = CDSymbolTables.getAssociationsInHierarchy(domainClass).stream()
+        .filter(GenService::isBidirectional)
+        .filter(Predicate.not(GenService::isSymbolDerived))
+        .collect(Collectors.toList());
+    Map<String, String> sideToManager = new LinkedHashMap<>();
+    for (ASTCDAssocSide assoc : assocs) {
+      sideToManager.put(assoc.getName(), getCorrectManagerOfTargetType(assoc));
+      getCD4C().addImport(ast, getManagerOfTargetTypeQName(assoc));
+      ASTCDCompilationUnit typeCD = UMLPSymbolTables.getDiagramFor(
+          (ASTCDType) assoc.getSymbol().getType().getTypeInfo().getAstNode());
+      getCD4C().addImport(ast, getPackageName(typeCD, DEFAULT_PACKAGE) + "." + assoc.getSymbol().getType().print());
+    }
+    getCD4C().addMethod(ast, getDoRunTemplate(), classname, getCorrectManager(domainClass), domainPackage, hasOCL,
+        assocs, sideToManager);
     getCD4C().addMethod(ast, getGeneralCheckAccessPolicyTemplate(), domainClass.getName(), "Create");
     getCD4C().addMethod(ast, getGetEffectedGemIdsTemplate(), Lists.newArrayList(StringTransformations.uncapitalize(classname) + ".getGemId()"));
     AccessorDecorator accessor = new AccessorDecorator(glex);
@@ -65,6 +89,7 @@ public class CreateDecorator extends AbstractDeSerDecorator {
   protected void addImports(ASTCDCompilationUnit origCD, ASTCDClass domainClass, ASTCDClass ast,
       String classname) {
     getCD4C().addImport(ast, PathUtil.getBackendRTECommandPath("Command"));
+    getCD4C().addImport(ast, PathUtil.getBackendRTECommandPath("CommandManager"));
     getCD4C().addImport(ast, getPackageName(origCD, DEFAULT_PACKAGE) + "." + classname);
 
     getCD4C().addImport(ast, getPackageName(origCD, DEFAULT_PACKAGE)+"."+ getCorrectManager(domainClass));

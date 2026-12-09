@@ -1,6 +1,7 @@
 <#-- (c) https://github.com/MontiCore/monticore -->
 ${tc.signature("assocName", "startSideName", "endSideName","sourceType", "targetType", "navigableStartToEnd", "navigableEndToStart", "startIsList", "endIsList")}
 ${cd4c.method("public void ensureUpdate${endSideName?cap_first}Created()")}
+<#-- MERGE keeps the update idempotent when the updated link already exists -->
   if(update${endSideName?cap_first} == null) {
     update${endSideName?cap_first} = "<#t>
 <#lt> MATCH(start:${sourceType} {gemId:$p1})<#t>
@@ -19,9 +20,9 @@ ${cd4c.method("public void ensureUpdate${endSideName?cap_first}Created()")}
 <#lt> OPTIONAL MATCH (newEnd)-[oldStart:${startSideName}]->() DELETE oldStart WITH DISTINCT start, newEnd<#t>
 </#if>
 <#if navigableStartToEnd>
-    <#lt> CREATE (start)-[newStartToEnd:${endSideName}]->(newEnd) <#t>
+    <#lt> MERGE (start)-[newStartToEnd:${endSideName}]->(newEnd) <#t>
 </#if>
 <#if navigableEndToStart>
-    <#lt> CREATE (start)<-[newEndToStart:${startSideName}]-(newEnd) <#t>
+    <#lt> MERGE (start)<-[newEndToStart:${startSideName}]-(newEnd) <#t>
 </#if>";
 }

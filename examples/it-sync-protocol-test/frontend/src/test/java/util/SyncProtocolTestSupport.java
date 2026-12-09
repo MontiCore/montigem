@@ -30,7 +30,7 @@ public interface SyncProtocolTestSupport extends AssociationsTestSetup {
       Operation operation,
       LoadState loadState) {
     activateSource(contextPair);
-    SyncProtocolTestScenario scenario = createInitial(buildState, initialRelationCount(operation));
+    SyncProtocolTestScenario scenario = createInitial(buildState, operation, initialRelationCount(operation));
     preloadExpectedContext(contextPair, loadState, scenario);
     activateSource(contextPair);
     applyOperation(operation, scenario);
@@ -72,10 +72,11 @@ public interface SyncProtocolTestSupport extends AssociationsTestSetup {
     return count;
   }
 
-  default SyncProtocolTestScenario createInitial(BuildState buildState, int rhsCount) {
+  default SyncProtocolTestScenario createInitial(BuildState buildState, Operation operation, int rhsCount) {
     return switch (buildState) {
       case DONE_TO_DONE -> createDoneToDoneInitial(rhsCount);
-      case BUILDER_TO_DONE -> createBuilderToDoneInitial(rhsCount);
+      case BUILDER_TO_DONE -> operation == Operation.BUILD_OBJECT
+          ? createBuilderToDonePendingInitial(rhsCount) : createBuilderToDoneInitial(rhsCount);
       case BUILDER_TO_BUILDER -> createBuilderToBuilderInitial(rhsCount);
     };
   }
@@ -140,6 +141,8 @@ public interface SyncProtocolTestSupport extends AssociationsTestSetup {
   SyncProtocolTestScenario createDoneToDoneInitial(int rhsCount);
 
   SyncProtocolTestScenario createBuilderToDoneInitial(int rhsCount);
+
+  SyncProtocolTestScenario createBuilderToDonePendingInitial(int rhsCount);
 
   SyncProtocolTestScenario createBuilderToBuilderInitial(int rhsCount);
 
