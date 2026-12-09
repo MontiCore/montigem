@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.function.Consumer;
 
 public class OfferOverview extends OfferOverviewTOP {
+
   @Override
   public void init() {
     super.init();
@@ -21,7 +22,7 @@ public class OfferOverview extends OfferOverviewTOP {
   public Boolean search(Offer offer) {
     return UserFilter.matchesOffer(getSearchLetter(), offer) && getUser().isOfferVisible(offer);
   }
-
+  
   @Override
   public Consumer<String> selectLetter() {
     return letter -> setSearchLetter(letter);

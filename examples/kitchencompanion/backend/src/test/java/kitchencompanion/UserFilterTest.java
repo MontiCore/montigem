@@ -4,9 +4,12 @@ import kitchencompanion.test_infrastructure.KitchenCompanionMockTestSetup;
 import org.junit.jupiter.api.Test;
 import umlp.test_rte.ClientSetup;
 
+import java.util.Arrays;
+
 import static kitchencompanion.KitchenCompanionTestData.offer;
 import static kitchencompanion.KitchenCompanionTestData.tally;
 import static kitchencompanion.KitchenCompanionTestData.user;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -69,25 +72,39 @@ public class UserFilterTest extends KitchenCompanionMockTestSetup {
     assertFalse(UserFilter.matchesOffer("W", coffee));
   }
 
+  // the letter bar collects the first letters of all names in one pass instead of scanning every
+  // user once per letter (26 passes), then only looks each letter up with hasInitial
   @Test
-  public void noUserForChecksFirstAndLastNamesOfAllUsers() {
+  public void userInitialsCoverFirstAndLastNamesOfAllUsersOnce() {
     user("Tom", "Hanks", "THa", KitchenCompanionRole.VIP);
     user("Meryl", "Streep", "MSt", KitchenCompanionRole.USER);
+    user("tim", "Smith", "TSm", KitchenCompanionRole.USER);
+    String initials = UserFilter.userInitials();
 
-    assertFalse(UserFilter.noUserFor("T"));
-    assertFalse(UserFilter.noUserFor("h"));
-    assertFalse(UserFilter.noUserFor("S"));
-    assertTrue(UserFilter.noUserFor("Q"));
+    // each initial once, independent of the order the users are listed in
+    assertEquals("hmst", sortedChars(initials));
+    assertTrue(UserFilter.hasInitial(initials, "T"));
+    assertTrue(UserFilter.hasInitial(initials, "h"));
+    assertTrue(UserFilter.hasInitial(initials, "S"));
+    assertFalse(UserFilter.hasInitial(initials, "Q"));
   }
 
   @Test
-  public void noOfferForIgnoresOffersOutOfStock() {
+  public void hasInitialIsFalseForMissingInitialsOrLetter() {
+    assertFalse(UserFilter.hasInitial(null, "A"));
+    assertFalse(UserFilter.hasInitial("abc", ""));
+    assertFalse(UserFilter.hasInitial("abc", null));
+  }
+
+  @Test
+  public void offerInitialsIgnoreOffersOutOfStock() {
     offer("Kaffee", 0.25, true, ProductType.DRINK);
     offer("Mate", 1.0, false, ProductType.DRINK);
+    String initials = UserFilter.offerInitials();
 
-    assertFalse(UserFilter.noOfferFor("K"));
-    assertTrue(UserFilter.noOfferFor("M"));
-    assertTrue(UserFilter.noOfferFor("Z"));
+    assertTrue(UserFilter.hasInitial(initials, "K"));
+    assertFalse(UserFilter.hasInitial(initials, "M"));
+    assertFalse(UserFilter.hasInitial(initials, "Z"));
   }
 
   @Test
@@ -123,9 +140,15 @@ public class UserFilterTest extends KitchenCompanionMockTestSetup {
     took.addPrevTallies(tally(mate, 1));
     User didNot = user("Chris", "Evans", "CEv", KitchenCompanionRole.USER);
 
-    assertFalse(UserFilter.noVisibleOfferFor("M", took));
-    assertTrue(UserFilter.noVisibleOfferFor("M", didNot));
-    assertFalse(UserFilter.noVisibleOfferFor("K", didNot));
-    assertTrue(UserFilter.noVisibleOfferFor("Z", took));
+    assertTrue(UserFilter.hasInitial(UserFilter.visibleOfferInitials(took), "M"));
+    assertFalse(UserFilter.hasInitial(UserFilter.visibleOfferInitials(didNot), "M"));
+    assertTrue(UserFilter.hasInitial(UserFilter.visibleOfferInitials(didNot), "K"));
+    assertFalse(UserFilter.hasInitial(UserFilter.visibleOfferInitials(took), "Z"));
+  }
+
+  private static String sortedChars(String value) {
+    char[] chars = value.toCharArray();
+    Arrays.sort(chars);
+    return new String(chars);
   }
 }
