@@ -109,3 +109,5 @@ publishing {
 }
 
 defaultTasks 'build'
+
+apply from: 'wasm.gradle'

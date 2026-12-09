@@ -80,3 +80,26 @@ tasks.register("runAppNoBuild", NpxTask) {
   command = "ng"
   args = ["serve"]
 }
+
+// Opt in with -PdashboardWasmGraalVmHome=<Web Image JDK> or GRAALVM_HOME.
+def graalHome = providers.gradleProperty('dashboardWasmGraalVmHome')
+    .orElse(providers.environmentVariable('GRAALVM_HOME'))
+def lang = project(':modules:dashboard:lang')
+def stageDashboardWasm = tasks.register('stageDashboardWasm', Sync) {
+  dependsOn tasks.named('setupFrontend')
+  inputs.property('enabled', graalHome.isPresent())
+  into layout.buildDirectory.dir('app/src/assets/dashboard-wasm')
+  from 'src/main/wasm'
+  if (graalHome.isPresent()) {
+    dependsOn ':modules:dashboard:lang:buildBrowserInterpreter'
+    from(lang.layout.buildDirectory.dir('browser-interpreter')) {
+      include 'dashboard-interpreter.js', 'dashboard-interpreter.js.wasm'
+    }
+  }
+  doLast {
+    file("${destinationDir}/enabled.json").text = groovy.json.JsonOutput.toJson([enabled: graalHome.isPresent()])
+  }
+}
+['prepareBuildApp', 'runApp', 'runAppNoBuild'].each { taskName ->
+  tasks.named(taskName) { dependsOn(stageDashboardWasm) }
+}

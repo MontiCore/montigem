@@ -1,0 +1,80 @@
+// Web Image is only required by the dashboard example's optional browser interpreter.
+def graalHome = providers.gradleProperty('dashboardWasmGraalVmHome')
+    .orElse(providers.environmentVariable('GRAALVM_HOME'))
+def graalBin = { name ->
+  file("${graalHome.get()}/bin/${name}${org.gradle.internal.os.OperatingSystem.current().windows ? (name == 'javac' ? '.exe' : '.cmd') : ''}")
+}
+def wasmOutput = layout.buildDirectory.dir('browser-interpreter')
+
+def wasmJava = fileTree('src/wasm/java') { include '**/*.java' }
+def wasmClasses = layout.buildDirectory.dir('browser-interpreter-classes')
+def compileWasm = tasks.register('compileBrowserInterpreter', Exec) {
+  onlyIf { graalHome.isPresent() }
+  dependsOn tasks.named('classes')
+  inputs.files(wasmJava, sourceSets.main.runtimeClasspath)
+  inputs.property('dashboardWasmGraalVmHome', graalHome.orElse(''))
+  outputs.dir(wasmClasses)
+  doFirst {
+    def classes = wasmClasses.get().asFile
+    classes.mkdirs()
+    commandLine graalBin('javac'), '--add-modules', 'org.graalvm.webimage.api',
+        '-classpath', sourceSets.main.runtimeClasspath.asPath, '-d', classes
+    args wasmJava.files
+  }
+}
+
+def pieClasses = 'mc/fenix/charts/gempiecharttypes/**'
+def javaSymbols = [
+    'java/io/Serializable', 'java/lang/Boolean', 'java/lang/CharSequence', 'java/lang/Cloneable',
+    'java/lang/Comparable', 'java/lang/Integer', 'java/lang/Iterable', 'java/lang/Number',
+    'java/lang/Object', 'java/lang/String', 'java/util/AbstractCollection', 'java/util/AbstractList',
+    'java/util/ArrayList', 'java/util/Collection', 'java/util/List', 'java/util/Optional',
+    'java/util/RandomAccess', 'java/util/SequencedCollection'
+]
+def wasmJar = tasks.register('browserInterpreterJar', Jar) {
+  onlyIf { graalHome.isPresent() }
+  archiveClassifier = 'browser-interpreter'
+  manifest.attributes('Main-Class': 'mgscript.BrowserMGScript', 'Multi-Release': 'true')
+  duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+  exclude('META-INF/*.SF', 'META-INF/*.RSA', 'META-INF/*.DSA', '**/module-info.class')
+  dependsOn compileWasm
+  from(wasmClasses, 'src/wasm/resources', sourceSets.main.output)
+  def runtime = sourceSets.main.runtimeClasspath.filter { it.isFile() && it.name ==~
+      /(?:(?:cd4analysis|frontend|umlp-rte-backend|ocl|class2mc|monticore-(?:grammar|runtime)|se-commons-(?:logging|utilities)|guava|bcel|commons-(?:text|lang3|io|cli)|jackson-(?:annotations|core|databind)|antlr4-runtime|failureaccess|freemarker|slf4j-(?:api|simple))-\d.*)\.jar/ }
+  dependsOn sourceSets.main.runtimeClasspath
+  from({ runtime.collect { zipTree(it) } })
+  into('mgscript-symbols') {
+    from({ runtime.findAll { it.name.startsWith('frontend-') }.collect { zipTree(it) } }) {
+      include pieClasses
+      includeEmptyDirs = false
+      rename(/\.class$/, '.bin')
+    }
+    from({
+      graalHome.isPresent() ? zipTree(file("${graalHome.get()}/jmods/java.base.jmod")) : []
+    }) {
+      include javaSymbols.collect { "classes/${it}.class" }
+      includeEmptyDirs = false
+      eachFile {
+        path = path.replaceFirst('^mgscript-symbols/classes/', 'mgscript-symbols/')
+      }
+      rename(/\.class$/, '.bin')
+    }
+  }
+}
+
+tasks.register('buildBrowserInterpreter', Exec) {
+  group = 'build'
+  description = 'Compiles MGScript with the GraalVM Web Image tool.'
+  onlyIf { graalHome.isPresent() }
+  dependsOn wasmJar
+  inputs.file(wasmJar.flatMap { it.archiveFile })
+  inputs.property('dashboardWasmGraalVmHome', graalHome.orElse(''))
+  outputs.dir(wasmOutput)
+  workingDir(wasmOutput)
+  doFirst {
+    workingDir.mkdirs()
+    commandLine graalBin('native-image'), '--tool:svm-wasm', '--add-modules=org.graalvm.webimage.api',
+        '-H:+UnlockExperimentalVMOptions', '-H:-AutoRunVM', '--no-fallback',
+        '-jar', wasmJar.get().archiveFile.get().asFile, 'dashboard-interpreter'
+  }
+}

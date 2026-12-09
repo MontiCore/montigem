@@ -10,7 +10,6 @@ import dashboardmodule.commands.InterpretBoxPlot;
 import dashboardmodule.commands.InterpretGaugeChart;
 import dashboardmodule.commands.InterpretLineChart;
 import dashboardmodule.commands.InterpretNetworkGraph;
-import dashboardmodule.commands.InterpretPieChart;
 import dashboardmodule.commands.InterpretScatterPlot;
 import de.se_rwth.commons.logging.Log;
 import def.dom.CanvasRenderingContext2D;
@@ -54,6 +53,7 @@ import mc.fenix.networkgraph.networkgraphtypes.GraphNodeBuilder;
 import mc.fenix.networkgraph.networkgraphtypes.NodePos;
 import mc.fenix.networkgraph.networkgraphtypes.NodePosBuilder;
 import static def.dom.Globals.document;
+import static def.js.Globals.encodeURIComponent;
 import static jsweet.util.Lang.union;
 
 import def.dom.URL;
@@ -88,9 +88,14 @@ public class DownloadDialog extends DownloadDialogTOP{
         Object[] newEntries = new Object[oldEntries.length];
 
         for (int i = 0; i < oldEntries.length; i++) {
-          String entryString = (String) oldEntries.$get(i);
-          Object entryObject = JSON.parse((String) JSON.parse(entryString));
-          newEntries[i] = entryObject;
+          Object entry = oldEntries.$get(i);
+          if (entry instanceof String) {
+            entry = JSON.parse((String) entry);
+            if (entry instanceof String) {
+              entry = JSON.parse((String) entry);
+            }
+          }
+          newEntries[i] = entry;
         }
 
         parsed.$set("entries", newEntries);
@@ -98,7 +103,7 @@ public class DownloadDialog extends DownloadDialogTOP{
       String fixedJson = JSON.stringify(parsed, (Object[]) null, 2);
 
       HTMLAnchorElement a = (HTMLAnchorElement) document.createElement("a");
-      a.href = "data:application/json;charset=utf-8," + fixedJson;
+      a.href = "data:application/json;charset=utf-8," + encodeURIComponent(fixedJson);
       a.setAttribute("download", this.getCell().getName() + ".json");
       a.click();
     };
@@ -118,7 +123,7 @@ public class DownloadDialog extends DownloadDialogTOP{
       case BOX:
         return serializeBoxPlotData(CommandManager.executeCommand(new InterpretBoxPlot(this.getCell().getData())).asSimpleResult().get());
       case PIE:
-        return serializePieChartData(CommandManager.executeCommand(new InterpretPieChart(this.getCell().getData())).asSimpleResult().get());
+        return serializePieChartData(PieChartInterpreter.interpret(this.getCell().getData()).get());
       case NETWORK:
         return serializeNetworkGraph(CommandManager.executeCommand(new InterpretNetworkGraph(this.getCell().getData())).asSimpleResult().get());
       case FILTERABLE_TABLE:
