@@ -10,7 +10,7 @@ import mc.fenix.basic.GemText;
 /** Shares the current demo URL through a QR code or the clipboard. */
 component ShareDialog(?boolean dialogOpen = false, String shareUrl = "", String qrCodeUrl = "",
                       boolean qrAvailable = false, String copyMessage = "") {
-  openShareButton@GemButton(label = "Share", leftClick = openShare());
+  openShareButton@GemButton(label = "Share", width = "100%", margin = "0", leftClick = openShare());
   shareDialog@GemDialog(isOpen = dialogOpen, component =
     collabSharePanel@GemColumn(width = "420px", rowGap = "8px", components = [
       shareTitle@GemText(value = "Share this text", weight = "bold", size = "1.25rem"),

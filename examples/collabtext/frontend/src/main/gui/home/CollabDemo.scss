@@ -20,8 +20,33 @@
     min-width: 0;
   }
 
-  .currentUser {
-    white-space: nowrap;
+  .sessionPanel {
+    box-sizing: border-box;
+    padding: 14px;
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    background: var(--color-surface);
+  }
+
+  .sessionPanel .connectedUsers {
+    color: var(--text-muted);
+    font-size: 0.9375rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sessionPanel .dialogActions {
+    margin-block-start: 8px;
+
+    > .syncDetails,
+    > .share {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+
+    .moreInfoButton .gem-button,
+    .openShareButton .gem-button {
+      min-height: 40px;
+    }
   }
 
   .dialogActions .moreInfoButton .gem-button {

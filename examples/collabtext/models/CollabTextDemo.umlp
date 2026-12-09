@@ -2,6 +2,9 @@
 
 import CollabTextModule.*;
 
-// The collaborative text domain is provided by the module.
 umlp CollabTextDemo {
+  <<singleton>>
+  class DemoPresence {
+    int connectedUsers = 0;
+  }
 }

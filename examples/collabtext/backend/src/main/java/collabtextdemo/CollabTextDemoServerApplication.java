@@ -10,6 +10,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration;
 import org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration;
 import umlp.backendrte.command.CommandManager;
+import umlp.backendrte.command.ParticipantLifecycleListener;
 
 import java.io.IOException;
 
@@ -27,9 +28,26 @@ public class CollabTextDemoServerApplication extends CollabTextDemoServerApplica
   @Override
   public void init() throws IOException {
     super.init();
-    CommandManager.getInstance().addParticipantLifecycleListener(new CollabTextParticipantLifecycle());
     CollabText sharedNotes = CollabTextModuleManager.collabTextBuilder().build().get();
     sharedNotes.replace(0, 0,
         "Open this page in a second window and type in both of them.\n");
+
+    DemoPresence presence = CollabTextDemoManager.getDemoPresence();
+    CommandManager.getInstance().addParticipantLifecycleListener(new ParticipantLifecycleListener() {
+      @Override
+      public void participantRegistered(long participantId) {
+        updateCount(1);
+      }
+
+      @Override
+      public void participantDeregistered(long participantId) {
+        updateCount(-1);
+      }
+
+      private synchronized void updateCount(int change) {
+        presence.setConnectedUsers(presence.getConnectedUsers() + change);
+      }
+    });
+    CommandManager.getInstance().addParticipantLifecycleListener(new CollabTextParticipantLifecycle());
   }
 }
