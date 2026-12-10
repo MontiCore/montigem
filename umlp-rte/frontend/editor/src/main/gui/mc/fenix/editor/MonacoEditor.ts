@@ -65,6 +65,8 @@ export class MonacoEditor extends MonacoEditorComponent implements AfterViewInit
   private contentSizeListener: monacoTypes.IDisposable;
   private decorationsCollection: monacoTypes.editor.IEditorDecorationsCollection | null = null;
   private darkModeObserver: MutationObserver;
+  private lastEmittedLine: number = -1;
+  private keyboardCursorTimer: ReturnType<typeof setTimeout> | null = null;
 
   /**
    * Adapt the component here if you want to add any options
@@ -156,6 +158,10 @@ export class MonacoEditor extends MonacoEditorComponent implements AfterViewInit
     if (this.contentSizeListener) {
         this.contentSizeListener.dispose();
     }
+    if (this.keyboardCursorTimer) {
+      clearTimeout(this.keyboardCursorTimer);
+      this.keyboardCursorTimer = null;
+    }
     super.ngOnDestroy();
   }
 
@@ -177,6 +183,7 @@ export class MonacoEditor extends MonacoEditorComponent implements AfterViewInit
       // new instance, force redraw on new instance
       this.decorationsCollection = null;
       this.highlightingCache = "";
+      this.lastEmittedLine = -1;
     }
     this.editor = editorInstance;
     if(this.getHighlighting()) {
@@ -193,6 +200,11 @@ export class MonacoEditor extends MonacoEditorComponent implements AfterViewInit
 
     this.editor.onMouseDown((e: monacoTypes.editor.IEditorMouseEvent)=>{
       if(e.target && e.target.position){
+        this.lastEmittedLine = e.target.position.lineNumber;
+        if (this.keyboardCursorTimer) {
+          clearTimeout(this.keyboardCursorTimer);
+          this.keyboardCursorTimer = null;
+        }
         if(this.lineClick.observed) {
           const clickEventBuilder = new LineClickEventBuilder();
           clickEventBuilder.lineNumber(e.target.position.lineNumber);
@@ -202,6 +214,28 @@ export class MonacoEditor extends MonacoEditorComponent implements AfterViewInit
           // callback
           this.ngZone.run(() => this.lineClick.emit(clickEvent));
         }
+      }
+    });
+
+    this.editor.onDidChangeCursorPosition((e: monacoTypes.editor.ICursorPositionChangedEvent) => {
+      if (e.source === 'keyboard' && e.position && this.lineClick.observed) {
+        const lineNumber = e.position.lineNumber;
+        const column = e.position.column;
+        if (lineNumber === this.lastEmittedLine) {
+          return;
+        }
+        this.lastEmittedLine = lineNumber;
+        if (this.keyboardCursorTimer) {
+          clearTimeout(this.keyboardCursorTimer);
+        }
+        this.keyboardCursorTimer = setTimeout(() => {
+          this.keyboardCursorTimer = null;
+          const clickEventBuilder = new LineClickEventBuilder();
+          clickEventBuilder.lineNumber(lineNumber);
+          clickEventBuilder.column(column);
+          const clickEvent = clickEventBuilder.build();
+          this.ngZone.run(() => this.lineClick.emit(clickEvent));
+        }, 60);
       }
     });
 
