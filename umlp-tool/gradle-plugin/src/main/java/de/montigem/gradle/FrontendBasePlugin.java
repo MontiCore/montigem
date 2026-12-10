@@ -383,7 +383,7 @@ public abstract class FrontendBasePlugin implements Plugin<Project> {
 
   /**
    * @return the npm dist-tag of the libraries published by the build of {@code gradleVersion},
-   * e.g. `g-7.10.0` or `g-7.10.0-SNAPSHOT`.
+   * e.g. `g-7.10.0` or `g-7.10.1-SNAPSHOT`.
    * npm rejects tags that are valid semver ranges, such as `7.10.0`, hence the prefix.
    */
   public static String npmDistTag(String gradleVersion) {
