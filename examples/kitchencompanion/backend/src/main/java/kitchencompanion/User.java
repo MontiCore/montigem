@@ -24,27 +24,60 @@ public class User extends UserTOP {
     return Money.round(calculateSum());
   }
 
-  /**
-   * Highest count first, then by product type, then by offer name.
-   */
   public void sortPrevTallies() {
     List<Tally> list = getPrevTalliesList();
     if (list == null || list.size() < 2) {
       return;
     }
+    boolean keepLastMonthOrder = !getReceiptsList().isEmpty();
     List<Tally> sorted = new ArrayList<>();
+    List<Tally> notOrdered = new ArrayList<>();
     for (Tally t : list) {
-      sorted.add(t);
-    }
-    for (int i = 1; i < sorted.size(); i++) {
-      Tally current = sorted.get(i);
-      int j = i - 1;
-      while (j >= 0 && Tally.compareForDisplay(sorted.get(j), current) > 0) {
-        sorted.set(j + 1, sorted.get(j));
-        j--;
+      if (t.getCount() > 0 || !keepLastMonthOrder) {
+        int j = sorted.size();
+        while (j > 0 && Tally.compareForDisplay(sorted.get(j - 1), t) > 0) {
+          j--;
+        }
+        sorted.add(j, t);
+      } else {
+        notOrdered.add(t);
       }
-      sorted.set(j + 1, current);
     }
+    sorted.addAll(notOrdered);
+    applyPrevTalliesOrder(sorted);
+  }
+
+  public void restoreLastMonthOrder() {
+    if (hasOrderedTallies() || getReceiptsList().isEmpty()) {
+      return;
+    }
+    List<Tally> list = getPrevTalliesList();
+    List<Tally> sorted = new ArrayList<>();
+    for (Tally past : getReceiptsList().get(0).getPastTalliesList()) {
+      Tally t = findByOffer(list, past.getOffer());
+      if (t != null && !containsTally(sorted, t)) {
+        sorted.add(t);
+      }
+    }
+    for (Tally t : list) {
+      if (!containsTally(sorted, t)) {
+        sorted.add(t);
+      }
+    }
+    applyPrevTalliesOrder(sorted);
+  }
+
+  private boolean containsTally(List<Tally> tallies, Tally tally) {
+    for (Tally t : tallies) {
+      if (t.getGemId() == tally.getGemId()) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private void applyPrevTalliesOrder(List<Tally> sorted) {
+    List<Tally> list = getPrevTalliesList();
     for (int i = 0; i < sorted.size(); i++) {
       if (list.get(i).getGemId() != sorted.get(i).getGemId()) {
         list.set(i, sorted.get(i));
@@ -236,12 +269,16 @@ public class User extends UserTOP {
   }
 
   private boolean offerExists(List<Tally> tallyList, Offer offer) {
+    return findByOffer(tallyList, offer) != null;
+  }
+
+  private Tally findByOffer(List<Tally> tallyList, Offer offer) {
     for (Tally t : tallyList) {
       if (t.getOffer().getGemId() == offer.getGemId()) {
-        return true;
+        return t;
       }
     }
-    return false;
+    return null;
   }
 
   /**
@@ -252,14 +289,7 @@ public class User extends UserTOP {
    * @return
    */
   private Tally tallyExists(Offer offer) {
-    Tally found = null;
-    for (Tally t : getTalliesList()) {
-      if (t.getOffer().getGemId() == offer.getGemId()) {
-        found = t;
-        break;
-      }
-    }
-    return found;
+    return findByOffer(getTalliesList(), offer);
   }
 
   // static methods
@@ -277,10 +307,7 @@ public class User extends UserTOP {
     }
   }
 
-  /**
-   * Implements the derived attribute {@code formattedName} of the model, so that the GUI can
-   * bind {@code user.formattedName} directly instead of every component defining a getName().
-   */
+
   @Override
   public String getFormattedName() {
     if (this.getName().isEmpty() || this.getLastName().isEmpty()) {
