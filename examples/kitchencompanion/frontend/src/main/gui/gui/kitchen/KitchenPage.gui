@@ -27,7 +27,7 @@ page KitchenPage(List<User> users, String searchLetter = "") {
       extraPanel@UserPanel(allUsers = users, searchLetter = searchLetter, adminPage = false, role = KitchenCompanionRole.EXTRA),
       hiwiPanel@UserPanel(allUsers = users, searchLetter = searchLetter, adminPage = false, role = KitchenCompanionRole.HIWI)
     ],
-    footer = @Footer(
+    footer = adminFooter@Footer(
       title = "ADMIN PAGE",
       target = "/gui/admin/Admin"
     )
