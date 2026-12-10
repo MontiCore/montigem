@@ -1,0 +1,20 @@
+package home;
+
+import mc.fenix.arrange.GemColumn;
+import mc.fenix.arrange.GemDialog;
+import mc.fenix.basic.GemButton;
+import mc.fenix.basic.GemText;
+
+component SyncDetails(?boolean dialogOpen = false) {
+  moreInfoButton@GemButton(label = "More Info", width = "100%", margin = "0", leftClick = openDetails());
+  detailsDialog@GemDialog(isOpen = dialogOpen, component =
+    collabSyncPanel@GemColumn(width = "540px", rowGap = "12px", components = [
+      syncTitle@GemText(value = "How synchronization works", weight = "bold", size = "1.25rem"),
+      syncIntro@GemText(value = "Several people can write in the same document. Everyone can see each other's edits, where others are typing, and which text they select."),
+      syncChunks@GemText(value = "The document is an ordered list of text chunks. Editing changes the affected chunks. MontiGem's generated commands send those changes over WebSocket, and observers refresh the editor in other browsers."),
+      syncCursor@GemText(value = "Each connection has a cursor with an anchor and a head. These offsets mark the selection, and the head marks the caret. The server removes the cursor on disconnect."),
+      syncWalkthrough@GemText(value = "Try taking turns in two windows to see the text and selection updates, then open a third window to load the current text."),
+      closeDetailsButton@GemButton(label = "Close", leftClick = closeDetails())
+    ])
+  );
+}

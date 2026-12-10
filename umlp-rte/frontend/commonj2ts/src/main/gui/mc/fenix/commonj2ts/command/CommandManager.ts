@@ -1,7 +1,6 @@
 /* (c) https://github.com/MontiCore/monticore */
 import {Log} from '../logging/Log';
 import {LogUtil} from '../util/LogUtil';
-import {CommandObjectMapper} from './CommandObjectMapper';
 import {Command} from './Command';
 import {CommandResult} from './CommandResult';
 import {Participant} from './Participant';
@@ -55,7 +54,6 @@ export class CommandManager {
 
   public static async executeCommand<T>(command: Command<T>): Promise<CommandResult<T>> {
     Log.trace("Exec command " + command.getId() + " " + command.getCommandType() + " from client " + command.getParticipantId(), LogUtil.getLoggerName());
-    Log.trace((await CommandObjectMapper.serializeCommand(command)), LogUtil.getLoggerName());
     return await CommandManager.getInstance()._executeCommand<any>(command);
   }
 

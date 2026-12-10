@@ -39,7 +39,7 @@ page Subtotal(User user){
             @iterate(Offer o: getOfferList(user)){
                 @GemTableRow(cells = [
                   @GemTableRowCell(content = @GemText(value = o.name)),
-                  @GemTableRowCell(content = @GemText(value = o.price+ " €")),
+                  @GemTableRowCell(content = @GemText(value = formatPrice(o))),
                   @GemTableRowCell(content = @GemText(value = getAmount(o,user)))
                 ]);
             },

@@ -12,8 +12,8 @@ import java.util.List;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static loadingtests.e2e.E2EUtil.createDummyData;
+import static loadingtests.e2e.E2EUtil.waitUntilLoaded;
 import static loadingtests.e2e.E2EUtil.isLoadedPersonFunction;
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static umlp.test_rte.playwright.ComponentKind.GemButton;
 import static umlp.test_rte.playwright.ComponentKind.GemText;
 
@@ -39,10 +39,7 @@ public class TestUpdateAfterDelete extends AbstractLoadingTestsE2ETest {
     page.waitForLoadState(LoadState.NETWORKIDLE);
     waitForAngular(page);
 
-    // PlayWright cannot handle long values as args
-    personGemIds.forEach(id ->
-        assertEquals(Boolean.TRUE,page.evaluate(isLoadedPersonFunction, id.intValue()))
-    );
+    waitUntilLoaded(page, isLoadedPersonFunction, personGemIds);
 
     // Assert that all person names are displayed on page
     assertThat(page.locator(GemText.selector())).hasCount(personGemIds.size());

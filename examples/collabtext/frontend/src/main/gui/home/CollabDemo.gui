@@ -1,0 +1,36 @@
+package home;
+
+import CollabTextDemo.DemoPresence;
+import CollabTextModule.CollabText;
+import mc.fenix.advanced.GemMarkdown;
+import mc.fenix.collabtext.GemCollabTextarea;
+import mc.fenix.arrange.GemColumn;
+import mc.fenix.arrange.GemRow;
+import mc.fenix.basic.GemText;
+
+page CollabDemo(List<CollabText> texts, String userName = "", DemoPresence presence) {
+  pageContent@GemColumn(width = "100%", height = "100%", rowGap = "20px", colGap = "24px", components = [
+    sidebar@GemColumn(rowGap = "16px", components = [
+      sessionPanel@GemColumn(height = "fit-content", rowGap = "4px", components = [
+        currentUser@GemText(value = "You are: " + userName, weight = "600"),
+        connectedUsers@GemText(value = "Connected users: " + presence.connectedUsers),
+        dialogActions@GemRow(height = "fit-content", colGap = "8px", components = [
+          syncDetails@SyncDetails(),
+          share@ShareDialog()
+        ])
+      ]),
+      instructions@GemColumn(rowGap = "12px", components = [
+        introduction@GemText(value = "Write together and see each other's edits as they happen."),
+        usage@GemMarkdown(height = "auto",
+          value = "Multiple users can edit the shared notes at the same time. To try it out, open this page in two windows, side by side. Type, move your cursor, or select text in one window and watch the other. Alternatively, use **Share** to send a link or show a QR code. Anyone who opens the link can edit without signing in.")
+      ]),
+      brands@BrandLinks()
+    ]),
+    editors@GemColumn(width = "100%", components = [
+      editorLabel@GemText(value = "Shared notes", weight = "600", size = "0.875rem"),
+      @iterate(CollabText text : texts) {
+        editor@GemCollabTextarea(text = text, userName = userName, placeholder = "Shared notes");
+      }
+    ])
+  ]);
+}

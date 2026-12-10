@@ -16,6 +16,29 @@ public class KitchenCompanionServerApplication extends KitchenCompanionServerApp
   public void init() throws IOException {
     super.init();
     loadDummyDataIfNotDeployed();
+    roundStoredAmounts();
+  }
+
+  private void roundStoredAmounts() {
+    for (User u : KitchenCompanionManager.getUserList()) {
+      if (u.getBalance() != Money.round(u.getBalance())) {
+        u.setBalance(Money.round(u.getBalance()));
+      }
+    }
+    for (Receipt r : KitchenCompanionManager.getReceiptList()) {
+      if (r.getSum() != Money.round(r.getSum())) {
+        r.setSum(Money.round(r.getSum()));
+      }
+      if (r.getDebt() != Money.round(r.getDebt())) {
+        r.setDebt(Money.round(r.getDebt()));
+      }
+      if (r.getPastBalance() != Money.round(r.getPastBalance())) {
+        r.setPastBalance(Money.round(r.getPastBalance()));
+      }
+      if (r.getAmountPaid() != Money.round(r.getAmountPaid())) {
+        r.setAmountPaid(Money.round(r.getAmountPaid()));
+      }
+    }
   }
 
   private void loadDummyDataIfNotDeployed() {

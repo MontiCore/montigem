@@ -1,50 +1,42 @@
 package gui.admin;
+import gui.base.Header;
+import gui.base.Footer;
 import mc.fenix.basic.GemButton;
+import mc.fenix.basic.GemImage;
 import mc.fenix.arrange.GemCard;
 import mc.fenix.arrange.GemRow;
 import mc.fenix.arrange.GemColumn;
-import mc.fenix.basic.GemText;
 import mc.fenix.input.GemTextInput;
-import gui.admin.UserForm;
-import gui.kitchen.LeadUserPanel;
-import gui.kitchen.OrdinaryUserPanel;
-import gui.kitchen.ExtraUserPanel;
-import gui.navigation.NavContainer;
-import mc.fenix.navigation.GemNavItem;
-import KitchenCompanion.User;
-import mc.fenix.navigation.GemNavItem;
-import KitchenCompanion.Offer;
-import mc.fenix.basic.GemImage;
 import mc.fenix.input.GemCheckBoxInput;
-import gui.base.Footer;
+import KitchenCompanion.Offer;
 
 page OfferEdit(Offer offer){
-  @GemCard(title = "Offer Edit", component =
-    @GemRow(wrap = "wrap", colGap = "1rem", rowGap = "1rem", components = [
-      @GemColumn(width = "min(40ch, calc(100vw - 4rem))", rowGap = "5px",components = [
-        @GemTextInput(
-          labelText = "Offer Name",
+  offerEditHeader@Header(headline = offer.name, backBtnNeeded = true);
+  offerEditCard@GemCard(title = "Edit Offer", component =
+    offerEditBody@GemRow(wrap = "wrap", colGap = "1.5rem", rowGap = "1rem", vAlign = "start", height = "fit-content", components = [
+      offerPreview@GemImage(
+        source = offer.imgSource,
+        alt = offer.name
+      ),
+      offerFields@GemColumn(rowGap = "0.75rem", height = "fit-content", components = [
+        offerName@GemTextInput(
+          labelText = "Name",
           entry = offer.name
         ),
-        @GemTextInput(
+        offerPrice@GemTextInput(
           inputType = "number",
-          labelText = "Offer Price",
+          labelText = "Price (€)",
           entry = offer.price
         ),
-        @GemCheckBoxInput(
-        labelText = offer.name + " is in Stock",
-        labelPosition = "left",
-        checked = offer.inStock
+        offerInStock@GemCheckBoxInput(
+          labelText = "In stock",
+          checked = offer.inStock
         ),
-        @GemButton(
-          label = "Back",
+        offerBackBtn@GemButton(
+          label = "Back to offers",
           leftClick = navigateBack()
         )
-      ]),
-      @GemImage(
-          width = "min(500px, calc(100vw - 4rem))",
-          source = offer.imgSource
-      )
+      ])
     ])
   );
   @Footer(

@@ -1,0 +1,23 @@
+package home;
+
+import mc.fenix.arrange.GemColumn;
+import mc.fenix.basic.GemButton;
+import mc.fenix.basic.GemImage;
+import mc.fenix.basic.GemText;
+
+/** Links to the framework and the Chair of Software Engineering. */
+component BrandLinks(String montiGemUrl = "https://www.montigem.de/", String softwareEngineeringUrl = "https://www.se-rwth.de/") {
+  brandLogos@GemColumn(hAlign = "left", rowGap = "4px", components = [
+    montiGemBrand@GemButton(margin = "0",
+      leftClick = openMontiGem(), content = [
+        montiGemLabel@GemText(value = "Build with MontiGem", size = "0.875rem"),
+        montiGemLogo@GemImage(source = "assets/images/Gem.svg", height = "24px")
+      ]
+    ),
+    softwareEngineeringBrand@GemButton(ariaLabel = "Chair of Software Engineering, RWTH Aachen University", margin = "0",
+      leftClick = openSoftwareEngineering(), content = [
+        softwareEngineeringLogo@GemImage(source = "assets/images/logo/rwth_se_rgb.png", height = "32px")
+      ]
+    )
+  ]);
+}

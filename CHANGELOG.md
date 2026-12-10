@@ -36,10 +36,52 @@ For MontiGem users:
   * line 11 - allow lists in `iterate`
   
 -->
+## 2026-11-27: 7.10.0-SNAPSHOT
+* New module `@montigem/collabtext` with the component `GemCollabTextarea`, in which several users
+  edit a plain text at the same time and see each other's cursors.
+* See demo application in examples/collabtext
+
+## 2026-11-23: 7.10.0-SNAPSHOT
+* New components:
+    * `GemToggle` (`mc.fenix.advanced`): on/off switch with
+    * `GemStatusIcon` (`mc.fenix.advanced`): icon whose color (and optionally symbol) depends on a
+    status value, e.g. an enum constant.
+    * `GemDivider` (`mc.fenix.arrange`): separator line with, swap `width` and `height` for a vertical divider
+* All charts (line, pie, radar, scatter, sunburst, time series, timeline, Venn) have the attribute
+  `legendPosition` (`LEFT`, `TOP`, `RIGHT`, `BOTTOM`; `NONE` hides the legend), which can also be
+  changed in the chart's configuration panel. A legend next to the plot that doesn't fit moves
+  above the plot.
+* `GemNumberInput` has the attribute `min`
+* Fixes: 
+    * `GemDropdownInput` shows its initial entry
+    * `GemCard` sizes itself and its content correctly
+* Karma is removed completely, including the shared `karma.conf.js`. Angular library tests use the
+  builder `@angular/build:unit-test` instead of `@angular-devkit/build-angular:karma`
+    * Use `vitest`
+
 ## 2026-11-05: 7.10.0-SNAPSHOT
 * New module `@montigem/chat` with the components `GemChat`, `GemChatMessage` and `GemChatSource`
   for AI chats.
 * Integration of the chat module into the dashboard module and example.
+
+## 2026-11-03: 7.10.0-SNAPSHOT
+* Attribute qualified associations become maps (GemMaps), keyed by an attribute or a to-one
+  association role of the value:
+  ```
+  association Course [[login]] -> (byLogin) Student [1];
+  ```
+  The owner gets `putByLogin(student)`, `getByLogin(key)`, `containsKeyByLogin(key)`,
+  `removeByLogin(key)` and the live `java.util.Map` `getByLoginMap()`; changing the key attribute
+  of a value moves it in every map holding it. Primitive and `String` keys make a `GemValueMap`,
+  domain object keys a `GemEntryMap`. The association must be unidirectional (`0xCDC6A`) and the
+  value side `[1]` (`0xCDC6C`); the qualifier must be an attribute or a role of the value
+  (`0xCDC69`), an attribute of a primitive, `String` or domain class type, not `Optional`, a
+  collection or an array (`0xCDC68`), and a role with the cardinality `[1]` (`0xCDC6B`).
+  Qualified roles are not supported in GUI models yet (`0x00032`).
+* **Breaking:** `java.util.Map` in transpiled Java becomes the asynchronous `IUMLPMap` of
+  `@umlp/commonj2ts`, like `java.util.List` becomes `IUMLPList`: handwritten TypeScript has to
+  `await` its methods, e.g. `await BaseClassObjectMapper.getInstance().getBaseDeSers().get(name)`
+* `@umlp/commonj2ts` moved to version 9.1.0
 
 ## 2026-10-28: 7.10.0-SNAPSHOT
 * The domain model can be copied into the assets of the app, where it is served as

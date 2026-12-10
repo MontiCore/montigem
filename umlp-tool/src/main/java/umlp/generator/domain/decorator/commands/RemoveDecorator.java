@@ -20,6 +20,7 @@ import umlp.UMLPMill;
 import umlp.generator.domain.decorator.BaseClassObjectMapperDecorator;
 import umlp.generator.domain.decorator.GenService;
 import umlp.generator.util.PathUtil;
+import umlp.generator.util.TagLookUp;
 import umlp.generator.util.UMLPSymbolTables;
 
 import java.util.Optional;
@@ -66,13 +67,14 @@ public class RemoveDecorator extends AbstractDeSerDecorator {
                     .stream()
                     .filter(Predicate.not(GenService::isSymbolDerived))
                     .filter(Predicate.not(GenService::isBidirectional))
-                    .filter(GenService::isList)
+                    .filter(GenService::isMultiValued)
                     .forEach(a -> {
                       astcdPackage.addCDElement(withOrigin(createClass(origCD,
                                                                        a.getName(),
                                                                        a.getSymbol().getType(),
                                                                        c,
-                                                                       true)));
+                                                                       true,
+                                                                       GenService.isMap(a))));
                       astcdPackage.addCDElement(withOrigin(createDeSer(origCD, a.getName(), getSymType("long"), c, true)));
                     });
     });
@@ -90,9 +92,10 @@ public class RemoveDecorator extends AbstractDeSerDecorator {
               .stream()
               .filter(Predicate.not(GenService::isSymbolDerived))
               .filter(Predicate.not(GenService::isBidirectional))
-              .filter(GenService::isList)
+              .filter(GenService::isMultiValued)
               .forEach(a -> {
-                astcdPackage.addCDElement(withOrigin(createClass(origCD, a.getName(), a.getSymbol().getType(), c, true)));
+                astcdPackage.addCDElement(withOrigin(createClass(origCD, a.getName(), a.getSymbol().getType(), c, true,
+                    GenService.isMap(a))));
                 astcdPackage.addCDElement(withOrigin(createDeSer(origCD, a.getName(), getSymType("long"), c, true)));
               });
         });
@@ -100,6 +103,17 @@ public class RemoveDecorator extends AbstractDeSerDecorator {
 
 
   protected ASTCDClass createClass(ASTCDCompilationUnit origCD, String name, SymTypeExpression type, ASTCDType domainClass, boolean isGem) {
+    return createClass(origCD, name, type, domainClass, isGem, false);
+  }
+
+  /**
+   * @param isMap the command removes from the GemMap of an attribute qualified association: it effects the owner only.
+   *              Maps are unidirectional, only the participants that loaded the owner have the map; with the value,
+   *              sending the command would subscribe the receivers to it, so they would receive (and load) the value
+   *              with its next setter command.
+   */
+  protected ASTCDClass createClass(ASTCDCompilationUnit origCD, String name, SymTypeExpression type, ASTCDType domainClass,
+                                   boolean isGem, boolean isMap) {
     String classname = domainClass.getName() + SUFFIX
         + StringTransformations.capitalize(name);
     String attrName = isGem ? name + "GemId" : name;
@@ -117,9 +131,11 @@ public class RemoveDecorator extends AbstractDeSerDecorator {
     addConstructor(ast, classname, getPackageName(origCD, COMMAND_PACKAGE),
         attrName, isGem ? "long" : type.print());
 
-    getCD4C().addMethod(ast, getDoRunTemplate(), name, domainClass.getName(), getCorrectManager(domainClass), isGem, name, hasOCL);
+    boolean skipUncachedOwner = isGem && !TagLookUp.isSingleton(domainClass.getSymbol());
+    getCD4C().addMethod(ast, getDoRunTemplate(), name, domainClass.getName(), getCorrectManager(domainClass),
+        isGem, name, hasOCL, skipUncachedOwner);
     getCD4C().addMethod(ast, getCheckAccessPolicyTemplate(), domainClass.getName(), "Delete");
-    if (isGem) {
+    if (isGem && !isMap) {
       getCD4C().addMethod(ast, getGetEffectedGemIdsTemplate(), Lists.newArrayList("getGemId()", name + "GemId"));
     } else {
       getCD4C().addMethod(ast, getGetEffectedGemIdsTemplate(), Lists.newArrayList("getGemId()"));
@@ -147,6 +163,7 @@ public class RemoveDecorator extends AbstractDeSerDecorator {
     getCD4C().addImport(ast, PathUtil.getBackendRTECommandPath("ValidationResult"));
     getCD4C().addImport(ast, PathUtil.getBackendRTECommandPath("StatusResult"));
     getCD4C().addImport(ast, PathUtil.getBackendRTECommandPath("Command"));
+    getCD4C().addImport(ast, PathUtil.getBackendRTECommandPath("CommandManager"));
     getCD4C().addImport(ast, PathUtil.getBackendRTEUtilPath("LogUtil"));
     getCD4C().addImport(ast, PathUtil.getBackendRTECommonPath("NotificationScope"));
     getCD4C().addImport(ast, PathUtil.getBackendRTECommonPath("GeneralErrorCollector"));

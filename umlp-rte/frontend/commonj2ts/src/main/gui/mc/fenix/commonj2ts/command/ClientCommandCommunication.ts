@@ -17,6 +17,12 @@ export interface ClientCommandCommunication {
    */
   init(): Promise<number>;
 
+  /** Reports the participant ID assigned to each registered session. */
+  onParticipantRegistration(observer: (participantId: number) => void): void;
+
+  /** Signals that a registered session has disconnected. */
+  onDisconnected(observer: () => void): void;
+
   onCommandReceived(observer: CommandReceiveObserver): ClientCommandCommunication;
 
   onCommandResultReceived(observer: CommandResultReceiveObserver): ClientCommandCommunication;

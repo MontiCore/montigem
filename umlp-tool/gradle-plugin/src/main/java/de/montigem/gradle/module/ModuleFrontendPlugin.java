@@ -12,6 +12,7 @@ import de.montigem.gradle.DependencyPlugin;
 import de.montigem.gradle.MGBasePlugin;
 import de.montigem.gradle.specific.CreateNpmrcTask;
 import de.montigem.gradle.specific.GUIJava2TSTask;
+import de.montigem.gradle.specific.PrepareGeneratorDiffTask;
 import de.montigem.gradle.specific.GUI2JavaTask;
 import de.montigem.gradle.specific.GUI2SymTask;
 import de.montigem.gradle.specific.integrationtesting.LocalNpmAdduserTask;
@@ -529,6 +530,24 @@ public class ModuleFrontendPlugin extends ALazyPublishingPlugin implements Plugi
           task.onlyIf(t -> guiPresent);
         });
 
+        // writes where the generated code is, for the scripts in devScripts/generatorcompare
+        TaskProvider<PrepareGeneratorDiffTask> prepareGeneratorDiff = PrepareGeneratorDiffTask.register(subproject);
+        prepareGeneratorDiff.configure(task -> {
+          task.dependsOn(umlpJava2ts, guiJava2ts, gui2sym, cd2java, cd2sym);
+          // only exist if the lib has a domain model
+          task.addDir(umlpJava2ts.flatMap(UMLPJava2TSTask::getOutputDir));
+          task.addDir(umlpJava2ts.flatMap(UMLPJava2TSTask::getJSweetAdapterDir));
+          task.addDir(guiJava2ts.flatMap(GUIJava2TSTask::getOutputDir));
+          // the symbols of a lib are written by gui2sym, guiJava2ts has no symbol folder here
+          task.addDir(gui2sym.flatMap(GUI2SymTask::getOutputDir));
+          task.addDir(guiJava2ts.flatMap(GUIJava2TSTask::getJSweetAdapterDir));
+          task.addDir(guiJava2ts.flatMap(GUIJava2TSTask::getCD2JavaJSweetAdapterDir));
+          // only exist if the lib has .cd files
+          task.addDir(cd2java.flatMap(CD2JavaTask::getOutputDir));
+          task.addDir(cd2sym.flatMap(CD2SymTask::getOutput));
+          task.addDir(cd2java.flatMap(CD2JavaTask::getSymbolOutDir));
+        });
+
         gui2symJar.configure(task -> {
           task.from(
               gui2java.flatMap(GUI2JavaTask::getOutputDir),
@@ -550,6 +569,11 @@ public class ModuleFrontendPlugin extends ALazyPublishingPlugin implements Plugi
             }
             task.getOutputDir().set(umlp2tsDir);
             task.getTslib().set(libQName);
+          });
+          prepareGeneratorDiff.configure(task -> {
+            task.dependsOn(umlp2ts);
+            task.addDir(umlp2ts.flatMap(UMLP2TSTask::getOutputDir));
+            task.addDir(umlp2ts.flatMap(UMLP2TSTask::getSymbolOutDir));
           });
 
           umlp2impJar.configure(task -> {

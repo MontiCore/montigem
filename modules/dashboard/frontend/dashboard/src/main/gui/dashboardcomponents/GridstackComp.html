@@ -1,6 +1,11 @@
-<gridstack [options]="gridOptions">
-  <div empty-content class="empty-gridstack">
-    <div style="margin-bottom: 50px">This view is currently empty</div>
-    <gem-icon class="empty-icon" name="inventory_2" color="#A3A3A3" size="200px"></gem-icon>
-  </div>
-</gridstack>
+<div #chartViewport class="chartViewport" role="region" aria-label="Dashboard tiles" tabindex="0">
+  <gridstack [options]="gridOptions">
+    <div empty-content class="empty-gridstack">
+      <div style="margin-bottom: 50px">This view is currently empty</div>
+      <gem-icon class="empty-icon" name="inventory_2" color="#A3A3A3" size="200px"></gem-icon>
+    </div>
+  </gridstack>
+</div>
+<div class="scrollHint" aria-hidden="true">
+  <span>Dashboard continues below ↓</span>
+</div>

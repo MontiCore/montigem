@@ -13,7 +13,7 @@ public class SyncError extends Command<Void> {
 
   @Override
   public StatusResult doAction() {
-    GeneralErrorCollector.reportSyncError();
+    GeneralErrorCollector.notifySyncError();
     return StatusResult.ok(getId());
   }
 

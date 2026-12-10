@@ -21,7 +21,7 @@ public class User extends UserTOP {
 
   @Override
   public double getSum() {
-    return calculateSum();
+    return Money.round(calculateSum());
   }
 
   /**
@@ -32,14 +32,23 @@ public class User extends UserTOP {
     if (list == null || list.size() < 2) {
       return;
     }
-    for (int i = 1; i < list.size(); i++) {
-      Tally current = list.get(i);
+    List<Tally> sorted = new ArrayList<>();
+    for (Tally t : list) {
+      sorted.add(t);
+    }
+    for (int i = 1; i < sorted.size(); i++) {
+      Tally current = sorted.get(i);
       int j = i - 1;
-      while (j >= 0 && Tally.compareForDisplay(list.get(j), current) > 0) {
-        list.set(j + 1, list.get(j));
+      while (j >= 0 && Tally.compareForDisplay(sorted.get(j), current) > 0) {
+        sorted.set(j + 1, sorted.get(j));
         j--;
       }
-      list.set(j + 1, current);
+      sorted.set(j + 1, current);
+    }
+    for (int i = 0; i < sorted.size(); i++) {
+      if (list.get(i).getGemId() != sorted.get(i).getGemId()) {
+        list.set(i, sorted.get(i));
+      }
     }
   }
 
@@ -69,12 +78,20 @@ public class User extends UserTOP {
     return 0;
   }
 
+  public boolean isOfferVisible(Offer offer) {
+    return offer.isInStock()
+        || Tally.countFor(getTalliesList(), offer) + Tally.countFor(getPrevTalliesList(), offer) > 0;
+  }
+
   public boolean canRemoveTally(boolean adminRights, Offer offer) {
     Tally tally = tallyExists(offer);
     if (tally == null) {
       return false;
     }
-    return tally.getCount() > 0 || adminRights;
+    if (tally.getCount() > 0) {
+      return true;
+    }
+    return adminRights && tally.getCount() + Tally.countFor(getPrevTalliesList(), offer) > 0;
   }
 
   public void removeTally(boolean adminRights, Offer offer) {
@@ -94,18 +111,18 @@ public class User extends UserTOP {
     sortPrevTallies();
     if (hasOrderedTallies() || !isPaid()) {
       double sum = getSum();
-      double balance = getBalance();
+      double balance = Money.round(getBalance());
       double debt = 0.;
       double amountPaid = 0.;
       boolean paid = false;
 
       if (!isPaid()) {
         Receipt r = getReceiptsList().get(0);
-        debt = r.getSum() + r.getDebt() - r.getPastBalance();
+        debt = Money.round(r.getSum() + r.getDebt() - r.getPastBalance());
       }
-      if (sum + debt <= getBalance()) {
+      if (Money.toCents(sum + debt) <= Money.toCents(balance)) {
         paid = true;
-        setBalance(getBalance() - (sum + debt));
+        setBalance(Money.round(balance - (sum + debt)));
         amountPaid = balance;
       } else {
         setBalance(0.);
@@ -159,7 +176,8 @@ public class User extends UserTOP {
   public void endPurchase() {
     for (Tally prev : getPrevTalliesList()) {
       for (Tally curr : getTalliesList()) {
-        if (prev.getOffer().getName().compareToIgnoreCase(curr.getOffer().getName()) == 0) {
+        if (curr.getCount() != 0
+            && prev.getOffer().getName().compareToIgnoreCase(curr.getOffer().getName()) == 0) {
           prev.setCount(prev.getCount() + curr.getCount());
           curr.setCount(0);
         }

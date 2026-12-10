@@ -1,0 +1,10 @@
+/* (c) https://github.com/MontiCore/monticore */
+
+import CollabTextModule.*;
+
+umlp CollabTextDemo {
+  <<singleton>>
+  class DemoPresence {
+    int connectedUsers = 0;
+  }
+}

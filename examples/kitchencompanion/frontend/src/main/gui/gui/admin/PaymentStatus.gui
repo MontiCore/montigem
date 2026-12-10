@@ -1,4 +1,5 @@
 package gui.admin;
+import gui.base.Header;
 import KitchenCompanion.User;
 import KitchenCompanion.Receipt;
 import mc.fenix.basic.GemText;
@@ -11,6 +12,7 @@ import mc.fenix.input.GemCheckBoxInput;
 import gui.management.AlphabetSearch;
 
 page PaymentStatus(List<User> users){
+  paymentStatusHeader@Header(headline = "Receipts", backBtnNeeded = true);
   @GemColumn( hAlign = "center", vAlign = "center", rowGap="1rem", components = [
     @guard(hasAny1Receipt()){
       @GemRow(hAlign = "center", wrap = "wrap", colGap = "1rem", rowGap = "1rem", components = [
