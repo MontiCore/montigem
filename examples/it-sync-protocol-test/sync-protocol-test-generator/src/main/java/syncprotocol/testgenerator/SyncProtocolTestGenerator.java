@@ -240,7 +240,7 @@ public final class SyncProtocolTestGenerator {
         .append("() {\n");
     appendActivation(content, sourceContext(contextPair));
     content.append("    SyncProtocolTestScenario scenario = ")
-        .append(createInitialMethod(buildState))
+        .append(createInitialMethod(buildState, operation))
         .append("(")
         .append(initialRelationCount(operation, association.rhsCardinality()))
         .append(");\n");
@@ -271,10 +271,12 @@ public final class SyncProtocolTestGenerator {
     content.append("    ").append(contextExpression).append(".activate();\n");
   }
 
-  private static String createInitialMethod(BuildState buildState) {
+  private static String createInitialMethod(BuildState buildState, Operation operation) {
     return switch (buildState) {
       case DONE_TO_DONE -> "createDoneToDoneInitial";
-      case BUILDER_TO_DONE -> "createBuilderToDoneInitial";
+      // BUILD_OBJECT builds the lhs as the operation, after the expected context has loaded the done rhs objects
+      case BUILDER_TO_DONE -> operation == Operation.BUILD_OBJECT
+          ? "createBuilderToDonePendingInitial" : "createBuilderToDoneInitial";
       case BUILDER_TO_BUILDER -> "createBuilderToBuilderInitial";
     };
   }
@@ -380,7 +382,7 @@ public final class SyncProtocolTestGenerator {
     }
 
     // TODO: make more specific
-    if(buildState.hasBuilder
+    if(buildState == BuildState.BUILDER_TO_BUILDER
         && contextPair != ContextPair.SERVER_TO_SERVER // No cross participant sync -> ok
     ){
       return false;
@@ -454,14 +456,19 @@ public final class SyncProtocolTestGenerator {
     content.append("  }\n\n");
 
     content.append("  default SyncProtocolTestScenario createBuilderToDoneInitial(int rhsCount) {\n");
+    content.append("    SyncProtocolTestScenario scenario = createBuilderToDonePendingInitial(rhsCount);\n");
+    content.append("    scenario.buildPendingLhs();\n");
+    content.append("    return scenario;\n");
+    content.append("  }\n\n");
+
+    content.append("  default SyncProtocolTestScenario createBuilderToDonePendingInitial(int rhsCount) {\n");
     content.append("    SyncProtocolTestScenario scenario = new SyncProtocolTestScenario();\n");
     content.append("    ").append(lhsBuilder).append(" lhsBuilder = AssociationsManager.")
         .append(lowerFirst(lhsType)).append("Builder();\n");
     appendCreateDoneRhsAndAddToBuilder(content, association, "0", "rhs0Id", rhsType, lhsToRhsLower);
     appendCreateDoneRhsAndAddToBuilder(content, association, "1", "rhs1Id", rhsType, lhsToRhsLower);
     appendCreateDoneRhsAndAddToBuilder(content, association, "2", "rhs2Id", rhsType, lhsToRhsLower);
-    content.append("    ").append(lhsType).append(" lhs = lhsBuilder.build().orElseThrow();\n");
-    content.append("    scenario.lhsId = lhs.getGemId();\n");
+    content.append("    scenario.pendingLhsBuild = () -> lhsBuilder.build().orElseThrow().getGemId();\n");
     content.append("    return scenario;\n");
     content.append("  }\n\n");
 
@@ -544,10 +551,14 @@ public final class SyncProtocolTestGenerator {
       String lhsToRhs,
       String lhsToRhsLower) {
     content.append("  default void applyOperation(Operation operation, SyncProtocolTestScenario scenario) {\n");
+    content.append("    if (operation == Operation.BUILD_OBJECT) {\n");
+    content.append("      scenario.buildPendingLhs();\n");
+    content.append("      scenario.targetRhsId = scenario.rhs0Id;\n");
+    content.append("      return;\n");
+    content.append("    }\n");
     content.append("    ").append(lhsType).append(" lhs = AssociationsManager.get").append(lhsType)
         .append("Sure(scenario.lhsId);\n");
     content.append("    switch (operation) {\n");
-    content.append("      case BUILD_OBJECT -> scenario.targetRhsId = scenario.rhs0Id;\n");
 
     content.append("      case ADD_AT_BEGINNING_OR_SET_OPTIONAL -> {\n");
     content.append("        ").append(rhsType).append(" rhs = newRhsForLink();\n");
