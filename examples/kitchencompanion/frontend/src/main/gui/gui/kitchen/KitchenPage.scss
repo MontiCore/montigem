@@ -4,6 +4,11 @@
   :host ::ng-deep {
     .wholeColumn {
       row-gap: 0.5rem !important;
+      padding-bottom: 0;
+    }
+
+    .adminFooter {
+      display: none;
     }
 
     .columnOverflow {
