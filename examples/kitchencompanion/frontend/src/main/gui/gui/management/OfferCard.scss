@@ -1,7 +1,8 @@
 :host ::ng-deep {
   .minusBtn > button:disabled {
     .minusIcon {
-      color: transparent !important;
+      color: var(--text-muted) !important;
+      opacity: 0.4;
     }
 
     cursor: auto;
@@ -83,6 +84,11 @@
   }
 
   .minusBtnOut > button:disabled .minusIconOut {
-    color: transparent;
+    color: var(--text-muted);
+    opacity: 0.4;
+  }
+
+  .minusBtnOut > button:disabled {
+    cursor: auto;
   }
 }

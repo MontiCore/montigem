@@ -96,6 +96,54 @@
   }
 }
 
+@include tablet-portrait {
+  :host ::ng-deep {
+    .row {
+      width: 100% !important;
+      column-gap: 0.75rem !important;
+      row-gap: 0.5rem !important;
+    }
+
+    gem-row > offer-card {
+      width: calc((100% - 1.5rem) / 3);
+    }
+
+    .gem-card-header {
+      height: 2.75rem !important;
+      font-size: 0.95rem;
+      overflow-wrap: anywhere;
+    }
+
+    .offerImage, .offerImageOut {
+      height: clamp(5rem, calc(25dvh - 10rem), 11rem) !important;
+    }
+
+    .tallyColumn, .tallyColumnOut {
+      row-gap: 0 !important;
+    }
+
+    .offerBtn > button.gem-button {
+      padding: 4px;
+    }
+
+    .tallyColumnOut .offerCardOut {
+      padding: 6px;
+    }
+
+    .minusBtn, .plusBtn, .minusBtnOut {
+      margin: 0 !important;
+    }
+
+    .minusBtn > button, .plusBtn > button, .minusBtnOut > button {
+      padding: 4px;
+    }
+
+    .tallyColumnOut .tallyRowOut {
+      min-height: 32px;
+    }
+  }
+}
+
 @include phone {
   :host ::ng-deep {
     .row {
