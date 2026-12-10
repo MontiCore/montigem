@@ -16,7 +16,14 @@ public class KitchenCompanionServerApplication extends KitchenCompanionServerApp
   public void init() throws IOException {
     super.init();
     loadDummyDataIfNotDeployed();
+    restoreLastMonthOrders();
     roundStoredAmounts();
+  }
+
+  private void restoreLastMonthOrders() {
+    for (User u : KitchenCompanionManager.getUserList()) {
+      u.restoreLastMonthOrder();
+    }
   }
 
   private void roundStoredAmounts() {
