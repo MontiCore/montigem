@@ -138,6 +138,63 @@ class MA2FuStruMoToolTest {
   }
 
   @Test
+  void convertsMixedInMemoryModelSources() {
+    MA2FuStruMoTool tool = new MA2FuStruMoTool();
+    tool.init();
+
+    tool.executeSourceFiles(List.of(new InMemorySourceFile("../Types.cd", """
+        package memory;
+        classdiagram Types {
+          public class Part {}
+        }
+        """), new InMemorySourceFile("models/Root.arc", """
+        package memory;
+        import memory.Types.Part;
+        component Root {
+          port out Part part;
+        }
+        """), new InMemorySourceFile("tags/TypesTags.tags", """
+        tags TypesTags {
+          tag memory.Root with mqttNamespace = "test/";
+        }
+        """)), symbolDir, "memory.Root", true);
+
+    assertEquals("test/", tool.getResult().getMetadata("mqttNamespace"));
+  }
+
+  @Test
+  void convertsNamedMontiArcFilesThroughConverter() {
+    var converter = new SimpleMontiArc2Function4DisplayConverter(symbolDir.toString());
+
+    var result = assertDoesNotThrow(() -> converter.convertSourceFiles("memory.Root",
+                                                                       List.of(new InMemorySourceFile(
+                                                                           "Root.arc",
+                                                                           """
+                                                                               package memory;
+                                                                               component Root {
+                                                                                 port out int value;
+                                                                               }
+                                                                               """))),
+                                    () -> String.join("\n", converter.getErrors()));
+
+    assertEquals(1, result.sizeOut());
+    assertEquals("value", result.getOut(0).getName());
+  }
+
+  @Test
+  void rejectsUnsupportedInMemorySourceFileTypes() {
+    MA2FuStruMoTool tool = new MA2FuStruMoTool();
+    tool.init();
+
+    assertThrows(IllegalArgumentException.class,
+                 () -> tool.executeSourceFiles(List.of(new InMemorySourceFile("Root.java", "")),
+                                               symbolDir,
+                                               "memory.Root",
+                                               true));
+    assertNull(tool.getResult());
+  }
+
+  @Test
   void rejectsInvalidSourceWithoutChangingLogging() {
     MA2FuStruMoTool tool = new MA2FuStruMoTool();
     tool.init();
