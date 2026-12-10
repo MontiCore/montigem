@@ -59,6 +59,23 @@ public class UserEndMonthTest extends KitchenCompanionMockTestSetup {
     assertEquals(5.0, u.getBalance(), DOUBLE_TOLERANCE);
   }
 
+  // 3 x 0.70 is 2.0999999999999996 as a double; the stored amounts must still be whole cents,
+  // because they are shown in input fields and compared when payments are confirmed
+  @Test
+  public void storedAmountsAreWholeCents() {
+    Offer water = offer("Wasser", 0.7, true, ProductType.DRINK);
+    User u = userWithBalance(5.0);
+    stock(u, water);
+    order(u, water, 3);
+
+    u.endMonth();
+
+    Receipt r = u.getReceipts(0);
+    assertEquals(2.1, r.getSum());
+    assertEquals(2.9, u.getBalance());
+    assertTrue(r.isPaid());
+  }
+
   @Test
   public void ordersCoveredByTheBalanceArePaidFromIt() {
     User u = userWithBalance(10.0);
