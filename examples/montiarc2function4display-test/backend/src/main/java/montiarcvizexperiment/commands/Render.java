@@ -3,13 +3,15 @@ package montiarcvizexperiment.commands;
 import ma2fustrumo.SimpleMontiArc2Function4DisplayConverter;
 import mc.fenix.functiondisplay.functionstructure4fenix.Function4Display;
 import montiarcvizexperiment.MontiArcVizExperimentManager;
+import montiarcvizexperiment.SourceFile;
 import umlp.backendrte.command.SimpleResult;
 import umlp.backendrte.common.LoadingState;
 import umlp.jsweet.extension.annotation.BackendOnly;
 import umlp.jsweet.extension.annotation.BackendOnlyModes;
 
-public class Render extends RenderTOP {
+import java.util.List;
 
+public class Render extends RenderTOP {
 
   public Render(long dataGemId) {
     super(dataGemId);
@@ -23,7 +25,7 @@ public class Render extends RenderTOP {
       return replyFail(LoadingState.EMPTY);
     }
     if (!data.get().isValid()) {
-      String errors = "Enter a main function name and MontiArc source.";
+      String errors = "Enter a main function name and MontiArc source files.";
       if (!data.get().getErrors().equals(errors)) {
         data.get().setErrors(errors);
       }
@@ -31,12 +33,15 @@ public class Render extends RenderTOP {
     }
 
     var mainFunctionName = data.get().getMainFunctionName();
-    var maSrc = data.get().getSrc();
+    var sourceFiles = data.get().getSourceFileList();
+    var sources = sourceFiles != null && !sourceFiles.isEmpty() ?
+        sourceFiles.stream().map(SourceFile::getContent).toList() :
+        List.of(data.get().getSrc());
 
     var converter = new SimpleMontiArc2Function4DisplayConverter(
         "../frontend/build/cd2pojo_symbols");
     try {
-      var mainFunction = converter.convert(mainFunctionName, maSrc);
+      var mainFunction = converter.convertSources(mainFunctionName, sources);
       if (!data.get().getErrors().isEmpty()) {
         data.get().setErrors("");
       }

@@ -13,8 +13,15 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MA2FuStruMoToolTest {
   private static final String SOURCE = """
@@ -54,7 +61,7 @@ class MA2FuStruMoToolTest {
     assertEquals(failQuick, Log.isFailQuickEnabled());
     assertEquals(0, logger.failQuickChanges);
     assertEquals(1, tool.getResult().getOutPorts().size());
-    assertEquals("value", tool.getResult().getOutPorts().get(0).getName());
+    assertEquals("value", tool.getResult().getOutPorts().getFirst().getName());
     assertEquals(0, Log.getErrorCount());
   }
 
@@ -91,7 +98,7 @@ class MA2FuStruMoToolTest {
       pathsBefore = paths.sorted().toList();
     }
 
-    var result = converter.convert("memory.Root", """
+    var result = converter.convertSource("memory.Root", """
         package memory;
         component Root {
           port out int fromString;
@@ -106,6 +113,28 @@ class MA2FuStruMoToolTest {
     try (var paths = Files.walk(directory)) {
       assertEquals(pathsBefore, paths.sorted().toList());
     }
+  }
+
+  @Test
+  void convertsMultipleInMemorySourcesTogether() {
+    var converter = new SimpleMontiArc2Function4DisplayConverter(symbolDir.toString());
+
+    var result = converter.convertSources("memory.Root", List.of("""
+                                                                     package memory;
+                                                                     component Child {
+                                                                       port out int value;
+                                                                     }
+                                                                     """, """
+                                                                     package memory;
+                                                                     component Root {
+                                                                       port out int result;
+                                                                       Child child;
+                                                                     }
+                                                                     """));
+
+    assertEquals(1, result.sizeOut());
+    assertEquals("result", result.getOut(0).getName());
+    assertEquals(0, Log.getErrorCount());
   }
 
   @Test
@@ -130,12 +159,12 @@ class MA2FuStruMoToolTest {
     Log.enableFailQuick(failQuick);
     logger.failQuickChanges = 0;
 
-    assertThrows(RuntimeException.class, () -> converter.convert("Missing", SOURCE));
+    assertThrows(RuntimeException.class, () -> converter.convertSource("Missing", SOURCE));
     assertTrue(converter.getErrors().stream()
                    .anyMatch(error -> error.contains("Main component not found")));
     assertEquals(0, logger.failQuickChanges);
 
-    assertNotNull(converter.convert("Root", SOURCE));
+    assertNotNull(converter.convertSource("Root", SOURCE));
     assertTrue(converter.getErrors().isEmpty());
     assertEquals(0, logger.failQuickChanges);
   }
@@ -147,7 +176,7 @@ class MA2FuStruMoToolTest {
     Log.error("Unrelated error before conversion");
 
     assertThrows(IllegalArgumentException.class,
-                 () -> converter.convert("Root", "component Root {"));
+                 () -> converter.convertSource("Root", "component Root {"));
 
     assertFalse(converter.getErrors().isEmpty());
     assertTrue(converter.getErrors().stream().noneMatch(error -> error.contains("Unrelated")));

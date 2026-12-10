@@ -19,7 +19,11 @@ public class SimpleMontiArc2Function4DisplayConverter {
     this.frontendCd2PojoSymbolsDirectoryPath = frontendCd2PojoSymbolsDirectoryPath;
   }
 
-  public Function4Display convert(String mainFunctionName, String source) {
+  public Function4Display convertSource(String mainFunctionName, String source) {
+    return convertSources(mainFunctionName, List.of(source));
+  }
+
+  public Function4Display convertSources(String mainFunctionName, List<String> sources) {
     // MontiArc's mills and symbol tables are global, so conversions must not overlap.
     synchronized (MA2FuStruMoTool.class) {
       errors.clear();
@@ -41,10 +45,10 @@ public class SimpleMontiArc2Function4DisplayConverter {
       try {
         var tool = new MA2FuStruMoTool();
         tool.init();
-        tool.execute(source,
-                     Path.of(frontendCd2PojoSymbolsDirectoryPath),
-                     mainFunctionName,
-                     true);
+        tool.executeSources(sources,
+                            Path.of(frontendCd2PojoSymbolsDirectoryPath),
+                            mainFunctionName,
+                            true);
         if (!errors.isEmpty()) {
           throw new IllegalArgumentException("The MontiArc model contains errors.");
         }

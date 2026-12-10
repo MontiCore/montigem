@@ -15,8 +15,10 @@ import org.apache.commons.cli.Options;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 public class MA2FuStruMoTool extends MontiArcTool {
@@ -216,6 +218,20 @@ public class MA2FuStruMoTool extends MontiArcTool {
    */
   public void execute(String source, Path symbolDir, String mainFunctionFqn, boolean useClass2MC) {
     Preconditions.checkNotNull(source);
+    executeSources(List.of(source), symbolDir, mainFunctionFqn, useClass2MC);
+  }
+
+  /**
+   * Converts multiple in-memory MontiArc models together. Call {@link #init()} before executing.
+   * Symbols and tags are loaded from {@code symbolDir}.
+   */
+  public void executeSources(List<String> sources,
+                             Path symbolDir,
+                             String mainFunctionFqn,
+                             boolean useClass2MC) {
+    Preconditions.checkNotNull(sources);
+    Preconditions.checkArgument(!sources.isEmpty());
+    sources.forEach(Preconditions::checkNotNull);
     Preconditions.checkNotNull(symbolDir);
     Preconditions.checkNotNull(mainFunctionFqn);
     result = null;
@@ -225,14 +241,16 @@ public class MA2FuStruMoTool extends MontiArcTool {
     this.initGlobalScope(symbolDir);
     try {
       TagLoader.load(new String[]{symbolDir.toString()});
-      Set<ASTMACompilationUnit> compilationUnits;
-      try {
-        ASTMACompilationUnit compilationUnit = MontiArcMill.parser().parse_String(source)
-            .orElseThrow(() -> new IllegalArgumentException("Failed to parse MontiArc source."));
-        compilationUnits = Set.of(compilationUnit);
-      } catch (IOException e) {
-        throw new IllegalArgumentException("Failed to parse MontiArc source.", e);
-      }
+      Set<ASTMACompilationUnit> compilationUnits = sources.stream().map(source -> {
+        try {
+          return MontiArcMill
+              .parser()
+              .parse_String(source)
+              .orElseThrow(() -> new IllegalArgumentException("Failed to parse MontiArc source."));
+        } catch (IOException e) {
+          throw new IllegalArgumentException("Failed to parse MontiArc source.", e);
+        }
+      }).collect(Collectors.toSet());
       this.runAfterParserCoCos(compilationUnits);
       this.defaultImportTrafo(compilationUnits, useClass2MC);
       this.runAfterParsingTrafos(compilationUnits);

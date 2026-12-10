@@ -9,6 +9,11 @@ umlp MontiArcVizExperiment {
     /boolean valid;
   }
 
+  class SourceFile {
+    String name;
+    String content;
+  }
+
   <<singleton>>
   class DemoApp {
     String mainFunctionNameInput = "demo.Main";
@@ -18,4 +23,5 @@ umlp MontiArcVizExperiment {
   }
 
   association [*] DemoApp -> (renderedFunction) RenderData [0..1];
+  association RenderData -> SourceFile [*];
 }
