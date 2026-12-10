@@ -1,0 +1,17 @@
+<!-- (c) https://github.com/MontiCore/monticore -->
+
+<button
+  type="button"
+  class="gem-breadcrumb-item"
+  [style.color]="color"
+  (click)="navigateOrAct()"
+>
+  <mat-icon
+    *ngIf="iconName"
+    class="gem-breadcrumb-item-icon"
+    [fontIcon]="iconName"
+    aria-hidden="true"
+  ></mat-icon>
+
+  <span class="gem-breadcrumb-item-title">{{ title }}</span>
+</button>
