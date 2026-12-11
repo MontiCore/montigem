@@ -36,6 +36,47 @@ For MontiGem users:
   * line 11 - allow lists in `iterate`
   
 -->
+
+## 2026-12-02: 7.10.1-SNAPSHOT
+* Improvements towards a functioning MontiGem module system
+  * Modules publish the Java sources of their backend and frontend as sources jar (task `moduleSourcesJar`,
+    classifier `jsweet-sources`, generated sources included; The task `extractModuleSources` extracts them,
+    `umlpJava2ts` and `guiJava2ts` pass them to JSweet as sources that are not transpiled. Without them, JSweet
+    does not add the default methods of module interfaces (e.g., the observers of a module class that a class
+    of the application extends) to the implementing classes
+  * introduced `managed` tag (next to `pojo` tag) to treat classes of domain models and module models equally
+  * enable usage of mock managers with modules
+  * Next to the observer of a domain (`<Domain>Observer`) the full observer `<Domain>FullObserver` extends it
+    and the observers of all (transitive) modules. (Required by JSweet & TS) the Empty observer was replaced by
+    `Empty<Domain>FullObserver`
+
+* **Breaking:** JSweet changes:
+  * Removed JSweet adapters: `GUIAdapter`, `PluginGUIAdapter`, `ModuleUMLPAdapter`,
+    `ModuleDomainCDAdapter`, `umlp.UMLPDomainImportAdapter`, `gui.GUITypesImportAdapter`, `gui.TSImportMap`,
+    `module.RelativeImportAdapter`, `cd.UMLPRTEImportAdapter` and the generated
+    `umlp.<Domain>ImportAdapter`. The defaults are `UMLPAdapter` (domain) and
+    `gui.GUIComponentObserverPatternAdapter` + `UMLPAdapter` (GUI);
+  * From where the transpiled TypeScript code imports a type is declared by the annotation
+  `@TSModule` (`umlp.jsweet.extension.annotation.TSModule`, in `umlp-rte`) on the type or on a package
+  (`package-info.java`, applies to subpackages), instead of by per-domain JSweet import adapters:
+  ```java
+  @TSModule("@montigem/dashboard")                   // consumers import from the npm package
+  package dashboardmodule;
+  ```
+  ```java
+  @TSModule(internal = TSModule.Style.ROOT_RELATIVE) // also within the package: 'mydomain/Foo'
+  package mydomain;
+  ```
+  * `umlp2java` generates the `package-info.java` of the domain package: applications import their
+    domain root-relatively (`internal = ROOT_RELATIVE`), modules file-relatively (default). A
+    hand-written `package-info.java` of the domain package replaces the generated one.
+    `getTSModuleInternal()` of `umlp2java` (tool option `-ts_module_internal`, `FILE_RELATIVE` or
+    `ROOT_RELATIVE`) sets the style explicitly
+  * The key `domainName` of `jsweetconfig.json` and the property `domain` of the tasks
+    `umlpJava2ts` and `umlp2jsweetAdapter` are removed
+  * Libraries (modules, RTE) declare their npm package on their packages,
+    e.g. `@TSModule("@umlp/basic")` on `mc.fenix.basic`
+
 ## 2026-11-25: 7.10.1-SNAPSHOT
 * Update to Spring Boot 4.2.0 (Spring Framework 7, Spring Security 7, Jackson 3) and Spring Shell 4.0.4.
   Steps for projects using the generator:
@@ -61,7 +102,6 @@ For MontiGem users:
     now given without the `--` prefix in `longName`.
   * Not verified: the shell generation (`-use_shell`) compiles with the new annotations, but was not run
     interactively. It still fails on qualified associations (`...ByMatNr`) as before.
-
 
 ## 2026-11-27: 7.10.0-SNAPSHOT
 * New module `@montigem/collabtext` with the component `GemCollabTextarea`, in which several users

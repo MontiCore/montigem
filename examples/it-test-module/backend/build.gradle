@@ -1,0 +1,43 @@
+/* (c) https://github.com/MontiCore/monticore */
+
+import de.montigem.gradle.specific.UMLP2JavaTask
+
+plugins {
+  id 'de.rwth.se.montigem-backend'
+  id 'org.springframework.boot' version "${spring_version}"
+}
+
+bootJar {
+  mainClass = 'ittestmodule.ItTestModuleServerApplication'
+}
+
+dependencies {
+  def withoutSpringLogging = {
+    exclude module: 'spring-boot-starter-logging'
+    exclude module: 'logback-classic'
+    exclude module: 'log4j-to-slf4j'
+  }
+  implementation "com.h2database:h2:${h2_database}"
+
+  // Spring Boot Dependencies
+  implementation group: 'org.springframework.boot', name: 'spring-boot-starter-webmvc', version: spring_version, withoutSpringLogging
+  implementation group: 'org.springframework.boot', name: 'spring-boot-starter-websocket', version: spring_version, withoutSpringLogging
+  implementation group: 'org.springframework.boot', name: 'spring-boot-starter-webflux', version: spring_version
+  implementation group: 'org.springframework.shell', name: 'spring-shell-starter-jni', version: spring_shell_version
+
+  implementation group: 'org.slf4j', name: 'slf4j-simple', version: slf4j_version
+
+  testImplementation group: 'org.springframework.boot', name: 'spring-boot-starter-test', version: spring_version, withoutSpringLogging
+  testImplementation 'org.junit.jupiter:junit-jupiter-api:5.9.2'
+  testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.9.2'
+  implementation project(':umlp-rte')
+  implementation project(':umlp-rte:frontend')
+  // The test module (domain and hand-written backend code)
+  montigemModule project(':modules:test-module')
+  montigemModuleUMLPModels project(':modules:test-module')
+}
+
+tasks.named("umlp2java", UMLP2JavaTask) {
+  // Resolve the imported TestModule diagram
+  modelDir.from(configurations.montigemModuleUMLPModels)
+}

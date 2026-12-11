@@ -33,12 +33,12 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 
-import static de.montigem.gradle.FrontendPlugin.GUI_JAVA2TS_TASK;
 import static de.montigem.gradle.MGBasePlugin.MONTIGEM_MODULE_GUI_SYMBOLS_CONFIG;
 import static de.montigem.gradle.MGBasePlugin.MONTIGEM_MODULE_IMPORT_MAP_CONFIG;
 import static de.montigem.gradle.MGBasePlugin.MONTIGEM_MODULE_UMLP_MODELS_CONFIG;
 import static de.montigem.gradle.module.ModuleFrontendPlugin.BUILD_LIB_TASK;
 import static de.montigem.gradle.module.ModuleFrontendPlugin.INSTALL_TEST_BROWSER_TASK;
+import static de.montigem.gradle.module.ModuleFrontendPlugin.PREPARE_LIB_TASK;
 
 /**
  * Common UMLP frontend setup.
@@ -190,7 +190,7 @@ public abstract class FrontendBasePlugin implements Plugin<Project> {
         // Alternative: use pnpm or yarn or something like this
         for (Project subproject : rteFrontend.getSubprojects()) {
           // the links point to the lib sources, which import the lib's generated code
-          task.dependsOn(subproject.getTasks().named(GUI_JAVA2TS_TASK));
+          task.dependsOn(subproject.getTasks().named(PREPARE_LIB_TASK));
 
           task.getLinks().put(
               project.getLayout().getBuildDirectory().dir("app/libs/@umlp/" + subproject.getName()).get().getAsFile(),

@@ -32,9 +32,6 @@ The module originates from a master thesis, which describes its design in more d
     montigemModuleGUISymbols "umlp.modules:dashboard:$mg3_version"
     montigemModuleImportMap "umlp.modules:dashboard:$mg3_version"
   }
-  tasks.named("gui2java") {
-    symbolPath.from(configurations.montigemModuleUMLPSymbols)
-  }
   ```
 - Extend the domain of the module: `import DashboardModule.*;` and `<<extends="DashboardModule">>`
 - Show the dashboard using the `dashboardcomponents.Dashboard` component, e.g.,

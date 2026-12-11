@@ -2,8 +2,11 @@ package de.montigem.gradle.module;
 
 import com.github.gradle.node.NodeExtension;
 import com.github.gradle.node.NodePlugin;
+import com.github.gradle.node.npm.task.NpmInstallTask;
+import com.github.gradle.node.npm.task.NpmSetupTask;
 import com.github.gradle.node.npm.task.NpmTask;
 import com.github.gradle.node.npm.task.NpxTask;
+import com.github.gradle.node.task.NodeSetupTask;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -12,6 +15,7 @@ import de.montigem.gradle.DependencyPlugin;
 import de.montigem.gradle.MGBasePlugin;
 import de.montigem.gradle.specific.CreateNpmrcTask;
 import de.montigem.gradle.specific.GUIJava2TSTask;
+import de.montigem.gradle.specific.GenerateLibIndexTask;
 import de.montigem.gradle.specific.PrepareGeneratorDiffTask;
 import de.montigem.gradle.specific.GUI2JavaTask;
 import de.montigem.gradle.specific.GUI2SymTask;
@@ -87,9 +91,12 @@ import static de.montigem.gradle.FrontendPlugin.GUI_JAVA2TS_TASK;
 import static de.montigem.gradle.FrontendPlugin.JSWEET_TOOL_CONFIG;
 import static de.montigem.gradle.FrontendPlugin.SRC_UMLP_CONFIG;
 import static de.montigem.gradle.FrontendPlugin.UMLP_JAVA2TS_TASK;
+import static de.montigem.gradle.FrontendPlugin.addModuleSources;
+import static de.montigem.gradle.FrontendPlugin.registerExtractModuleSources;
 import static de.montigem.gradle.FrontendPlugin.defaultExcludedSources;
 import static de.montigem.gradle.FrontendPlugin.setupJSweetClasspath;
 import static de.montigem.gradle.MGBasePlugin.MONTIGEM_MODULE_GUI_SYMBOLS_CONFIG;
+import static de.montigem.gradle.MGBasePlugin.MONTIGEM_MODULE_UMLP_SYMBOLS_CONFIG;
 import static de.montigem.gradle.MGBasePlugin.MONTIGEM_MODULE_IMPORT_MAP_CONFIG;
 import static de.montigem.gradle.module.ModulePlugin.UMLP2SYM_TASK;
 
@@ -100,6 +107,8 @@ public class ModuleFrontendPlugin extends ALazyPublishingPlugin implements Plugi
   public static final String UMLP2TS_TASK = "umlp2ts";
   public static final String GUI2SYM_JAR_TASK = "gui2symJar";
   public static final String BUILD_LIB_TASK = "buildLib";
+  public static final String GENERATE_INDEX_TASK = "generateIndex";
+  public static final String PREPARE_LIB_TASK = "prepareLib";
   public static final String TEST_LIB_TASK = "testLib";
   public static final String PUBLISH_LIBS_LOCAL_TASK = "publishLibsToLocalNpmRepo";
   public static final String INSTALL_TEST_BROWSER_TASK = "installTestBrowser";
@@ -263,11 +272,28 @@ public class ModuleFrontendPlugin extends ALazyPublishingPlugin implements Plugi
 
     project.afterEvaluate(p -> {
       for (Project subproject : extension.getLibs()) {
+        // The npm tasks of the lib (buildLib, testLib, publishLib) need the node plugin in the lib, but they run in
+        // the workspace (this project: package.json, angular.json, node_modules) with the node of the workspace.
+        // Only the workspace sets node up and installs the packages: the setup tasks of a lib would download node
+        // again, or, in the node directory of the workspace, empty it while tasks of the workspace use it
         subproject.getPluginManager().apply(NodePlugin.class);
         subproject.getPlugins().withId("com.github.node-gradle.node", plugin -> {
           NodeExtension node = subproject.getExtensions().getByType(NodeExtension.class);
+          NodeExtension workspaceNode = project.getExtensions().getByType(NodeExtension.class);
           node.getNodeProjectDir().set(project.getLayout().getProjectDirectory());
           node.getFastNpmInstall().set(true);
+          node.getDownload().set(workspaceNode.getDownload());
+          node.getVersion().set(workspaceNode.getVersion());
+          node.getNpmVersion().set(workspaceNode.getNpmVersion());
+          node.getDistBaseUrl().set(workspaceNode.getDistBaseUrl());
+          node.getWorkDir().set(workspaceNode.getWorkDir());
+          node.getNpmWorkDir().set(workspaceNode.getNpmWorkDir());
+          for (String setupTask : List.of(NodeSetupTask.NAME, NpmSetupTask.NAME, NpmInstallTask.NAME)) {
+            subproject.getTasks().named(setupTask).configure(task -> {
+              task.setEnabled(false);
+              task.dependsOn(project.getTasks().named(setupTask));
+            });
+          }
         });
         if (!inRTE(subproject)) {
           subproject.getPluginManager().apply(MGBasePlugin.class);
@@ -335,10 +361,6 @@ public class ModuleFrontendPlugin extends ALazyPublishingPlugin implements Plugi
         TaskProvider<UMLPJava2TSTask> umlpJava2ts = subproject.getTasks().register(UMLP_JAVA2TS_TASK, UMLPJava2TSTask.class, task -> {
           task.setGroup(UMLP_GROUP_NAME);
 
-          if (!domainNames.isEmpty()) {
-            task.getDomain().set(domainNames);
-          }
-
           task.getJSweetAdapterDir().set(umlp2jsweetAdapterDir);
           if (srcUMLPJSweet.getAsFile().exists()) {
             task.getHandWrittenJSweetDir().set(srcUMLPJSweet);
@@ -405,6 +427,11 @@ public class ModuleFrontendPlugin extends ALazyPublishingPlugin implements Plugi
           task.getOutputDir().set(subproject.getLayout().getBuildDirectory().dir("gui2sym"));
 
           task.getTSlib().set(libQName);
+          // as gui2java: calls of domain methods are generated as command executions of the main domain
+          if (!domainNames.isEmpty()) {
+            task.getDomain().set(Collections.emptyList());
+            task.getDomain().addAll(domainNames);
+          }
           task.dependsOn(cd2sym);
           task.onlyIf(t -> guiPresent);
         });
@@ -449,6 +476,8 @@ public class ModuleFrontendPlugin extends ALazyPublishingPlugin implements Plugi
           if (!inRTE(subproject)) {
             task.getSymbolPath().from(subproject.getConfigurations().named(MONTIGEM_MODULE_GUI_SYMBOLS_CONFIG));
             task.getSymbolPath().from(subproject.getConfigurations().named(MONTIGEM_MODULE_IMPORT_MAP_CONFIG));
+            // the domain symbols of the used modules, whose classes are tagged 'managed'
+            task.getSymbolPath().from(subproject.getConfigurations().named(MONTIGEM_MODULE_UMLP_SYMBOLS_CONFIG));
           }
           if (!domainNames.isEmpty()) {
             task.getDomain().set(Collections.emptyList());
@@ -530,6 +559,11 @@ public class ModuleFrontendPlugin extends ALazyPublishingPlugin implements Plugi
           task.onlyIf(t -> guiPresent);
         });
 
+        // the Java sources of other modules this lib uses
+        if (!inRTE(subproject)) {
+          addModuleSources(registerExtractModuleSources(subproject), umlpJava2ts, guiJava2ts);
+        }
+
         // writes where the generated code is, for the scripts in devScripts/generatorcompare
         TaskProvider<PrepareGeneratorDiffTask> prepareGeneratorDiff = PrepareGeneratorDiffTask.register(subproject);
         prepareGeneratorDiff.configure(task -> {
@@ -585,9 +619,28 @@ public class ModuleFrontendPlugin extends ALazyPublishingPlugin implements Plugi
           });
         }
 
+        // the entry file of the lib exports every transpiled domain class and GUI component,
+        // unless the lib has a hand-written index.ts
+        TaskProvider<GenerateLibIndexTask> generateIndex = subproject.getTasks().register(
+            GENERATE_INDEX_TASK, GenerateLibIndexTask.class, task -> {
+              task.setGroup("build");
+              task.setDescription("Generates the entry file index.ts of the lib, unless it is hand-written.");
+              task.getDomainSources().from(umlpJava2ts.flatMap(UMLPJava2TSTask::getOutputDir));
+              task.getGuiSources().from(guiJava2ts.flatMap(GUIJava2TSTask::getOutputDir));
+              task.getHandWrittenSources().from(srcGUI);
+              task.getIndexFile().set(subproject.getLayout().getProjectDirectory().file("index.ts"));
+            });
+        // Everything needed to compile against the lib sources: the transpiled code and the entry file.
+        // Apps that link the lib folder (e.g., app/libs/@montigem/<lib>) depend on this task only
+        TaskProvider<Task> prepareLib = subproject.getTasks().register(PREPARE_LIB_TASK, task -> {
+          task.setGroup("build");
+          task.setDescription("Generates the sources of the lib: the transpiled code and index.ts.");
+          task.dependsOn(umlpJava2ts, guiJava2ts, generateIndex);
+        });
+
         TaskProvider<NpmTask> buildLib = subproject.getTasks().register(BUILD_LIB_TASK, NpmTask.class, task -> {
           task.setGroup("build");
-          task.dependsOn(npmInstall, guiJava2ts);
+          task.dependsOn(npmInstall, prepareLib);
           if (inUMLP(subproject) && !inRTE(subproject) && useLocalDependencies(subproject)) {
             task.dependsOn(subproject.project(":umlp-rte:frontend").getTasks().named("build"));
           }

@@ -17,9 +17,8 @@ module's backend/frontend structure.
 Add `montigemModule` and `montigemModuleUMLPModels` dependencies on `umlp.modules:chat` to the
 backend. Include `configurations.montigemModuleUMLPModels` in the `umlp2java` task's `modelDir`.
 The frontend needs `montigemModuleUMLPModels`, `montigemModuleUMLPSymbols`,
-`montigemModuleGUISymbols`, and `montigemModuleImportMap` dependencies on the same module.
-Add the UMLP symbols configuration to the `gui2java` task's `symbolPath`, and install
-`@montigem/chat` and its runtime peer dependencies.
+`montigemModuleGUISymbols`, and `montigemModuleImportMap` dependencies on the same module,
+and install `@montigem/chat` and its runtime peer dependencies.
 See [the dashboard example](../../examples/dashboard) for project dependencies and source linking.
 
 Import `ChatModule.*` in the application's domain model to compose it with the chat domain.

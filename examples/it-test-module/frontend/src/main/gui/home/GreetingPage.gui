@@ -1,0 +1,10 @@
+package home;
+
+import TestModule.Greeter;
+import mc.fenix.basic.GemText;
+
+// Calls the domain method greet of the module singleton Greeter:
+// the generated command execution must import testmodule.commands.Greet
+page GreetingPage(Greeter greeter, String name = "World") {
+  greeting@GemText(value = greeter.greet(name));
+}

@@ -172,6 +172,10 @@ public class BEDecorator extends AbstractDecorator {
     clientDelegationManagerDecorator.transform(cdAST, decoratedAST);
     Log.debug("After decorator: ClientDelegationManagerDecorator", BEDecorator.class.getName());
 
+    MockDelegationManagerDecorator mockDelegationManagerDecorator = new MockDelegationManagerDecorator(glex);
+    mockDelegationManagerDecorator.transform(cdAST, decoratedAST);
+    Log.debug("After decorator: MockDelegationManagerDecorator", BEDecorator.class.getName());
+
     ManagerImplDecorator managerImplDecorator = new ManagerImplDecorator(glex);
     managerImplDecorator.transform(cdAST, decoratedAST);
     Log.debug("After decorator: ManagerImplDecorator", BEDecorator.class.getName());

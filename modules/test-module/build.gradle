@@ -1,0 +1,18 @@
+plugins {
+  id 'de.rwth.se.montigem-module' // create models-jar
+}
+
+// Only a test module: it is published to the local build directory, never to Nexus
+publishing {
+  publications {
+    mavenJava(MavenPublication) {
+      from components.java
+      // The plugin publishes moduleGenTime & the models jar
+    }
+  }
+  repositories {
+    maven {
+      url "file://${project.layout.buildDirectory.get().asFile}/repo"
+    }
+  }
+}

@@ -29,10 +29,12 @@ import de.monticore.ocl.setexpressions._ast.ASTSetCollectionItem;
 import de.monticore.ocl.setexpressions._ast.ASTSetEnumeration;
 import de.monticore.ocl.setexpressions._visitor.SetExpressionsVisitor2;
 import de.monticore.prettyprint.IndentPrinter;
+import de.monticore.symbols.basicsymbols._symboltable.TypeSymbol;
 import de.monticore.symbols.basicsymbols._symboltable.VariableSymbol;
-import de.monticore.symbols.oosymbols._symboltable.OOTypeSymbol;
+import de.monticore.symbols.oosymbols.types3.OOSymbolsSymTypeRelations;
 import de.monticore.types.MCTypeFacade;
 import de.monticore.types.check.SymTypeExpression;
+import de.monticore.types.check.SymTypeOfObject;
 import de.monticore.types.mcbasictypes._ast.ASTMCType;
 import de.monticore.types3.SymTypeRelations;
 import de.se_rwth.commons.Joiners;
@@ -72,7 +74,9 @@ public class GUI2JavaClassDecorator extends GUI2ClassDecorator implements GUIDSL
   protected GUIDSLTraverser traverser;
 
   protected List<Method> addedMethods = new ArrayList<>();
-  protected boolean extendedDomainObserver = false;
+  /** Domains (class diagrams) with whose managers the class registers as observer */
+  protected Set<String> observedDomains = new LinkedHashSet<>();
+  protected boolean extendedEmptyFullObserver = false;
   boolean getScopeAdded = false;
   boolean isRTELibrary = false;
   protected Set<String> implementedAssocObservers = new LinkedHashSet<>();
@@ -140,12 +144,14 @@ public class GUI2JavaClassDecorator extends GUI2ClassDecorator implements GUIDSL
 
     // remove
     for (NotifyMethodTemplate notifyDeleted : this.notifyDeleted.values()) {
-      getCD4C().addMethod(clazz, notifyDeleted.getTemplate(), notifyDeleted.getArguments().toArray());
+      ASTCDMethodSignature me = getCD4C().addMethod(clazz, notifyDeleted.getTemplate(), notifyDeleted.getArguments().toArray());
+      glex.replaceTemplate("cd2java.Annotations", me, new StringHookPoint("@Override"));
     }
 
     // add
     for (NotifyMethodTemplate notifyAdded : this.notifyAdded.values()) {
-      getCD4C().addMethod(clazz, notifyAdded.getTemplate(), notifyAdded.getArguments().toArray());
+      ASTCDMethodSignature me = getCD4C().addMethod(clazz, notifyAdded.getTemplate(), notifyAdded.getArguments().toArray());
+      glex.replaceTemplate("cd2java.Annotations", me, new StringHookPoint("@Override"));
     }
 
     for (NotifyMethodTemplate notifyAssocAdded : this.notifyAssocAdded.values()) {
@@ -296,23 +302,23 @@ public class GUI2JavaClassDecorator extends GUI2ClassDecorator implements GUIDSL
       String manager = getAndImportManager(util.getDomainListInnerType(typeSTE).get().asObjectType());
 
       // add list item observer
-      if (gui.getGUIComponentDeclaration().isPage()) {
-        addDomainObserverMethods();
+      SymTypeOfObject innerTypeSTE = util.getDomainListInnerType(typeSTE).get().asObjectType();
+      if (gui.getGUIComponentDeclaration().isPage()
+          && OOSymbolsSymTypeRelations.isInterface(innerTypeSTE)) {
+        // TODO: Neither the domain observer (e.g., notifyMyInterfaceAdded) nor the
+        //  _subscribeManagerEvents command exist for interfaces - do we need them?
+        Log.warn("0xTODO: " + innerTypeSTE.printFullName() + " is an interface, the list is not observed. This MIGHT be a bug.");
+      }
+      else if (gui.getGUIComponentDeclaration().isPage()) {
+        addDomainObserverMethods(innerTypeSTE);
         if (!subscribedManagerEvents.contains(simpleInnerType.printType())) {
           subscribedManagerEvents.add(simpleInnerType.printType());
           addImport(PathUtil.getBackendRTECommandPath("CommandManager"));
           /*
             CommandManager.executeCommand(new Person_subscribeManagerEvents());
            */
-          if (((OOTypeSymbol) util.getDomainListInnerType(typeSTE).get().getTypeInfo()).isIsInterface()) {
-            Log.warn("0xTODO: " + util.getDomainListInnerType(typeSTE).get().printFullName() + " is an interface, no _subscribeManagerEvents is generated. This MIGHT be a bug.");
-            // TODO: We do not have the SubscribeManagerEvent generated for interfaces - do we need them?
-            // Right now, we just fix the compilation errors
-          }
-          else {
-            importCommand(innerType);
-            glex.addAfterTemplate(getInitBodyHookpoint(), new TemplateHookPoint(getSubscribeManagerEventsTemplate(), simpleInnerType));
-          }
+          importCommand(innerType);
+          glex.addAfterTemplate(getInitBodyHookpoint(), new TemplateHookPoint(getSubscribeManagerEventsTemplate(), simpleInnerType));
         }
 
         // TODO: simple name clash, e.g., foo.Person and bar.Person
@@ -1016,7 +1022,8 @@ public class GUI2JavaClassDecorator extends GUI2ClassDecorator implements GUIDSL
       String name = method.getName();
       if (!addedMethods.contains(method)) {
         addedMethods.add(method);
-        if (util.isCommandCall(this.gui, node)) {
+        Optional<TypeSymbol> singletonType = util.getCommandSingleton(this.gui, node);
+        if (singletonType.isPresent()) {
           getCD4C().addImport(clazz, PathUtil.getBackendRTECommandPath("CommandResult"));
           getCD4C().addImport(clazz, PathUtil.getBackendRTECommandPath("CommandManager"));
           SymTypeExpression symTypeExpression = method.getReturnType();
@@ -1026,7 +1033,7 @@ public class GUI2JavaClassDecorator extends GUI2ClassDecorator implements GUIDSL
             commandResultTypeParameter = innerType.print();
           }
           getSimpleType(createTypeAndAddImports(method.getReturnType()));
-          String cmdQPath = Joiners.DOT.join(util.getMainDomainModelSimpleName().get().toLowerCase(),
+          String cmdQPath = Joiners.DOT.join(singletonType.get().getPackageName().toLowerCase(),
               "commands", StringTransformations.capitalize(method.getName()));
           getCD4C().addImport(clazz, cmdQPath);
 
@@ -1304,30 +1311,46 @@ public class GUI2JavaClassDecorator extends GUI2ClassDecorator implements GUIDSL
     return ownerType.printFullName() + "#" + assocName;
   }
 
-  protected void extendDomainObserver() {
-    // extend observer
+  /**
+   * Extends the empty implementation of the full observer of the main domain, e.g., EmptyItTestModuleFullObserver,
+   * which also observes the domains the main domain extends (e.g., of modules)
+   */
+  protected void extendEmptyFullObserver() {
+    if (extendedEmptyFullObserver) {
+      return;
+    }
+    extendedEmptyFullObserver = true;
+    Optional<String> observer = getAndImportEmptyFullObserver();
+    if (observer.isEmpty()) {
+      return;
+    }
     if (!clazz.isPresentCDExtendUsage()) {
       clazz.setCDExtendUsage(CD4CodeMill.cDExtendUsageBuilder()
           .setSuperclassList(new ArrayList<>()).build());
     }
-    clazz.getSuperclassList().add(MCTypeFacade.getInstance()
-        .createQualifiedType(getAndImportDomainObserver()));
+    clazz.getSuperclassList().add(MCTypeFacade.getInstance().createQualifiedType(observer.get()));
   }
 
-  protected void addDomainObserverMethods() {
-    if (!extendedDomainObserver) {
-      extendDomainObserver();
-      extendedDomainObserver = true;
+  /**
+   * Observes the domain of the given type, i.e., extends the empty full observer of the main domain and registers
+   * with (and deregisters from) the manager of the domain. A page with lists of classes of several domains (e.g., of
+   * the app and of a module) registers with the managers of each of these domains.
+   */
+  protected void addDomainObserverMethods(SymTypeOfObject domainType) {
+    String domain = domainType.getTypeInfo().getPackageName();
+    if (!observedDomains.contains(domain)) {
+      observedDomains.add(domain);
+      extendEmptyFullObserver();
       // add observer init
       glex.addAfterTemplate(
           getInitBodyHookpoint(),
-          new TemplateHookPoint(getAddObserverTemplate(), getAndImportManager())
+          new TemplateHookPoint(getAddObserverTemplate(), getAndImportManager(domainType))
       );
 
       // add observer destroy
       glex.addAfterTemplate(
           getDestroyBodyHookpoint(),
-          new TemplateHookPoint(getRemoveObserverTemplate(), getAndImportManager())
+          new TemplateHookPoint(getRemoveObserverTemplate(), getAndImportManager(domainType))
       );
 
       // implement getScope method of observer

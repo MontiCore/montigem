@@ -13,7 +13,6 @@ import chatmodule.MessageHistory;
 import dashboard.test_infrastructure.DashboardMockTestSetup;
 import dashboardmodule.CellConfig;
 import dashboardmodule.DashboardModuleManager;
-import dashboardmodule.DashboardModuleMock;
 import dashboardmodule.ViewConfig;
 import dashboardmodule.VizType;
 import dev.langchain4j.agent.tool.ToolExecutionRequest;
@@ -59,13 +58,6 @@ class CellToolsTest extends DashboardMockTestSetup {
   @BeforeAll
   static void registerDomain() {
     InterpreterWithErrorHandling.addDomain("dashboard", DashboardManager.class);
-  }
-
-  @Override
-  protected void initBackendManager() {
-    super.initBackendManager();
-    chatmodule.ChatModuleMock.init();
-    DashboardModuleMock.init();
   }
 
   @BeforeEach

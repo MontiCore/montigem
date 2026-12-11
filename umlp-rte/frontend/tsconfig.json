@@ -71,7 +71,8 @@
     ]
   },
   "exclude": [
-    "**/*.spec.ts"
+    "**/*.spec.ts",
+    "**/build"
   ],
   "angularCompilerOptions": {
     "enableI18nLegacyMessageIdFormat": false,

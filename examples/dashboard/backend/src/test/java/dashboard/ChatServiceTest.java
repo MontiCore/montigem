@@ -44,13 +44,6 @@ class ChatServiceTest extends DashboardMockTestSetup {
     super(ClientSetup.of(0));
   }
 
-  @Override
-  protected void initBackendManager() {
-    super.initBackendManager();
-    chatmodule.ChatModuleMock.init();
-    dashboardmodule.DashboardModuleMock.init();
-  }
-
   @BeforeEach
   void setUp() {
     getBackend().activate();

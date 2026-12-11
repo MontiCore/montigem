@@ -48,6 +48,10 @@ import static de.montigem.gradle.module.ModulePlugin.GENERATOR_EXTENSION_COMPILE
 public abstract class BackendPlugin implements Plugin<Project> {
 
   public final static String UMLP2JAVA_TASK = "umlp2java";
+
+  /** Values of {@link UMLP2JavaTask#getTSModuleInternal()} (see the TSModule annotation) */
+  public final static String TS_MODULE_FILE_RELATIVE = "FILE_RELATIVE";
+  public final static String TS_MODULE_ROOT_RELATIVE = "ROOT_RELATIVE";
   public final static String OCL2JAVA_TASK = "ocl2java";
   public final static String MERGE_UMLP_TASK = "mergeUMLP";
 
@@ -135,6 +139,9 @@ public abstract class BackendPlugin implements Plugin<Project> {
       task.getOutputDir().set(project.getLayout().getBuildDirectory().dir("umlp2java"));
       task.getSymbolOutDir().set(project.getLayout().getBuildDirectory().dir("umlp2sym"));
       task.getModelDir().from(project.getConfigurations().named(MONTIGEM_MODULE_GUI_SYMBOLS_CONFIG));
+      // in applications, the domain classes import each other root-relatively in the TypeScript code,
+      // modules use file-relative imports (see ModulePlugin)
+      task.getTSModuleInternal().convention(TS_MODULE_ROOT_RELATIVE);
     });
 
     TaskProvider<OCL2JavaTask> ocl2java = project.getTasks().register(OCL2JAVA_TASK, OCL2JavaTask.class, task -> {

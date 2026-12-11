@@ -38,6 +38,7 @@ import umlp.generator.gui.gentypescript.printer.TypeScriptTypes;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 public abstract class GUI2ClassDecorator extends AbstractDecorator {
@@ -314,13 +315,19 @@ public abstract class GUI2ClassDecorator extends AbstractDecorator {
     return manager;
   }
 
-  protected String getAndImportDomainObserver() {
+  /**
+   * Constructs and imports the empty implementation of the full observer of the main domain, e.g.,
+   * ittestmodule.EmptyItTestModuleFullObserver. The full observer also observes the domains the main domain
+   * extends (e.g., of modules), cf. {@link DiagramObserverDecorator}.
+   *
+   * @return the simple name of the empty full observer, empty if the main domain is unknown
+   */
+  protected Optional<String> getAndImportEmptyFullObserver() {
     if (util.getMainDomainModelSimpleName().isEmpty() || util.getMainDomainModelQName().isEmpty()) {
-      Log.error("0x00007 Could not identify the manager name: domain class diagram is missing");
+      Log.error("0x00007 Could not identify the domain observer: domain class diagram is missing");
+      return Optional.empty();
     }
-    String observer = DiagramObserverDecorator.PREFIX
-        + util.getMainDomainModelSimpleName().get()
-        + DiagramObserverDecorator.SUFFIX;
+    String observer = DiagramObserverDecorator.getEmptyFullObserverName(util.getMainDomainModelSimpleName().get());
     String qObserver = observer;
     int lastDotIdx = util.getMainDomainModelQName().get().lastIndexOf(".");
     if (lastDotIdx > 0) {
@@ -329,7 +336,7 @@ public abstract class GUI2ClassDecorator extends AbstractDecorator {
     String domain = util.getMainDomainModelSimpleName().get().toLowerCase();
 
     addImport(insertDomain2QType(qObserver, domain));
-    return observer;
+    return Optional.of(observer);
   }
 
   protected String insertDomain2QType(String qType, String domain) {

@@ -21,6 +21,7 @@ import org.gradle.api.Action;
 import org.gradle.api.Plugin;
 import org.gradle.api.Project;
 import org.gradle.api.Task;
+import org.gradle.api.artifacts.Configuration;
 import org.gradle.api.artifacts.Dependency;
 import org.gradle.api.artifacts.ExternalModuleDependency;
 import org.gradle.api.artifacts.ProjectDependency;
@@ -65,7 +66,9 @@ import static de.montigem.gradle.FrontendBasePlugin.inUMLP;
 import static de.montigem.gradle.FrontendBasePlugin.useLocalDependencies;
 import static de.montigem.gradle.FrontendBasePlugin.umlpVersion;
 import static de.montigem.gradle.MGBasePlugin.MONTIGEM_MODULE_GUI_SYMBOLS_CONFIG;
+import static de.montigem.gradle.MGBasePlugin.MONTIGEM_MODULE_UMLP_SYMBOLS_CONFIG;
 import static de.montigem.gradle.MGBasePlugin.MONTIGEM_MODULE_IMPORT_MAP_CONFIG;
+import static de.montigem.gradle.MGBasePlugin.MONTIGEM_MODULE_SOURCES_CONFIG;
 import static de.montigem.gradle.MGBasePlugin.MONTIGEM_MODULE_UMLP_MODELS_CONFIG;
 
 public abstract class FrontendPlugin implements Plugin<Project> {
@@ -82,6 +85,7 @@ public abstract class FrontendPlugin implements Plugin<Project> {
   public static final String MERGE_GUI_MODELS_TASK = "mergeGuiModels";
   public static final String CD2JAVA_TASK = "cd2java";
   public static final String CD2SYM_TASK = "cd2sym";
+  public static final String EXTRACT_MODULE_SOURCES_TASK = "extractModuleSources";
 
   public static final String SRC_UMLP_CONFIG = "srcUMLPConfig";
   public static final String JSWEET_CONFIG = "jsweetConfig";
@@ -100,7 +104,10 @@ public abstract class FrontendPlugin implements Plugin<Project> {
       "glob:**/*DAOFactory.java",
       "glob:**/*DAONeo4J.java",
       "glob:**/*DAOInterface.java",
-      "glob:**/*DBObserver.java"
+      // the suffix of the generator (DbObserverDecorator.SUFFIX); globs are case-sensitive on Linux
+      "glob:**/*DbObserver.java",
+      // the Neo4j query builders (genNeo4j, QueryBuilderMapDecorator.SUFFIX) only exist in the backend
+      "glob:**/*QueryBuilderMap.java"
   );
 
   @Override
@@ -246,8 +253,6 @@ public abstract class FrontendPlugin implements Plugin<Project> {
       task.setGroup(UMLP_GROUP_NAME);
       task.dependsOn(mergeUMLP);
 
-      task.getDomain().set(Collections.emptyList());
-      task.getDomain().add(umlpName);
       task.getJSweetAdapterDir().set(umlp2jsweetAdapterDir);
       if (srcUMLPJSweet.getAsFile().exists()) {
         task.getHandWrittenJSweetDir().set(srcUMLPJSweet);
@@ -309,6 +314,9 @@ public abstract class FrontendPlugin implements Plugin<Project> {
       if (!inRTE(project)) {
         task.getSymbolPath().from(project.getConfigurations().named(MONTIGEM_MODULE_GUI_SYMBOLS_CONFIG));
         task.getSymbolPath().from(project.getConfigurations().named(MONTIGEM_MODULE_IMPORT_MAP_CONFIG));
+        // the domain symbols of the modules: their classes are tagged 'managed' (in their .tags),
+        // so GUI models can use them like the classes of the app's domain
+        task.getSymbolPath().from(project.getConfigurations().named(MONTIGEM_MODULE_UMLP_SYMBOLS_CONFIG));
       }
       // the Java sources umlpJava2ts translates: the generator only checks which classes exist,
       // .java and .ts alike, so it need not wait for the backend compilation and JSweet
@@ -403,6 +411,10 @@ public abstract class FrontendPlugin implements Plugin<Project> {
       }
     });
 
+    if (!inRTE(project)) {
+      addModuleSources(registerExtractModuleSources(project), umlpJava2ts, guiJava2ts);
+    }
+
     TaskProvider<UMLP2JSweetObserverTask> umlp2jsweetObserver = project.getTasks().register(
         UMLP2JSWEET_OBSERVER_TASK, UMLP2JSweetObserverTask.class, task -> {
           task.setGroup(UMLP_GROUP_NAME);
@@ -492,6 +504,43 @@ public abstract class FrontendPlugin implements Plugin<Project> {
             cd2guiDir.get().getAsFile()
         );
       }
+    });
+  }
+
+  /**
+   * Extracts the sources jars of the used modules ({@code montigemModuleSources}) for the JSweet tasks.
+   * JSweet compiles these sources together with the ones it transpiles, but does not transpile them:
+   * their TypeScript code is imported from the npm packages of the modules (cf. {@code @TSModule}).
+   * Without them, JSweet does not know, e.g., the default methods of a module interface and does not add them
+   * to the classes that implement it
+   */
+  public static TaskProvider<Sync> registerExtractModuleSources(Project project) {
+    Provider<Configuration> moduleSources = project.getConfigurations().named(MONTIGEM_MODULE_SOURCES_CONFIG);
+    return project.getTasks().register(EXTRACT_MODULE_SOURCES_TASK, Sync.class, task -> {
+      task.setGroup(UMLP_GROUP_NAME);
+      task.dependsOn(moduleSources);
+      task.from(moduleSources.map(config -> config.getFiles().stream().map(project::zipTree).toList()));
+      task.include("**/*.java");
+      task.setDuplicatesStrategy(DuplicatesStrategy.EXCLUDE);
+      task.setIncludeEmptyDirs(false);
+      task.into(project.getLayout().getBuildDirectory().dir("montigemModuleSources"));
+    });
+  }
+
+  /**
+   * Adds the extracted sources of the used modules to the JSweet tasks, as sources that are not transpiled
+   */
+  public static void addModuleSources(TaskProvider<Sync> extractModuleSources,
+                                      TaskProvider<UMLPJava2TSTask> umlpJava2ts,
+                                      TaskProvider<GUIJava2TSTask> guiJava2ts) {
+    umlpJava2ts.configure(task -> {
+      task.getInput().from(extractModuleSources);
+      task.getExcludeTranspileFiles().from(extractModuleSources);
+    });
+    guiJava2ts.configure(task -> {
+      // as the sources of srcUMLPConfig: guiJava2ts passes these to JSweet as sources
+      task.getInput4RelativePathCalculation().from(extractModuleSources);
+      task.getExcludeTranspileFiles().from(extractModuleSources);
     });
   }
 

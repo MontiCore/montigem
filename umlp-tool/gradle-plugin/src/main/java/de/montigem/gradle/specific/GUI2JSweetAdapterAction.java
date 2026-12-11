@@ -32,9 +32,9 @@ public abstract class GUI2JSweetAdapterAction extends Model2JSweetAdapterAction<
           srcDirs
       );
     } else if (getParameters().getDomain().isPresent() && !getParameters().getDomain().get().isEmpty()) {
-      generator.generate(
+      generator.generateWithDomain(
           getParameters().getJSweetAdapterDir().get().getAsFile().getAbsolutePath(),
-          getParameters().getDomain().get().get(0), false,
+          false,
           srcDirs
       );
     } else if(!getParameters().getDomain().isPresent() || getParameters().getDomain().get().isEmpty()) {

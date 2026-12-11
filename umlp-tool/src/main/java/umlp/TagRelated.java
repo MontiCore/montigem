@@ -58,6 +58,14 @@ public class TagRelated {
 
   // We use the Symtab cmd option here to store our tagmodels
   public static void doStoreTagStereos(ASTCDCompilationUnit ast, UMLPTool tool, IUMLPArtifactScope symbolTable, CommandLine cmd) {
+    doStoreTagStereos(ast, tool, symbolTable, cmd, false);
+  }
+
+  /**
+   * @param isDomain whether the CD is a domain model, whose classes get a manager
+   *                 (they are tagged with 'managed', see {@link ManagedTagVisitor})
+   */
+  public static void doStoreTagStereos(ASTCDCompilationUnit ast, UMLPTool tool, IUMLPArtifactScope symbolTable, CommandLine cmd, boolean isDomain) {
     String s = UMLPToolOptions.SYMTAB.getValue(cmd);
     if (s != null && !s.isEmpty()) {
       String pn = Names.getPathFromPackage(symbolTable.getPackageName());
@@ -67,17 +75,17 @@ public class TagRelated {
               + File.separator
               + symbolTable.getName()
               + ".tags");
-      doStoreTagStereos(ast, tool, cmd, tagPath);
+      doStoreTagStereos(ast, tool, cmd, tagPath, isDomain);
     } else {
-      doStoreTagStereos(ast, tool, cmd, null);
+      doStoreTagStereos(ast, tool, cmd, null, isDomain);
     }
   }
   
   public static void doStoreTagStereos(ASTCDCompilationUnit ast, UMLPTool tool, IUMLPArtifactScope symbolTable, CommandLine cmd, Path tagPath) {
-    doStoreTagStereos(ast, tool, cmd, tagPath);
+    doStoreTagStereos(ast, tool, cmd, tagPath, false);
   }
 
-  private static void doStoreTagStereos(ASTCDCompilationUnit ast, UMLPTool tool, CommandLine cmd, Path tagPath) {
+  private static void doStoreTagStereos(ASTCDCompilationUnit ast, UMLPTool tool, CommandLine cmd, Path tagPath, boolean isDomain) {
     // Extract singleton stereotypes and store them ina
     ASTTagUnit tagUnit = TagRepository.loadTempTagModel(ast.getCDDefinition().getName()).get();
     boolean[] hasTags = new boolean[1];
@@ -92,6 +100,9 @@ public class TagRelated {
     SimpleSymbolTagger tagger = new SimpleSymbolTagger(() -> Collections.singleton(tagUnit));
     traverser.add4CDBasis(new DomainModelTagVisitor(tagger, hasTags));
     traverser.add4CDBasis(new PojoTaggerVisitor(tagger, hasTags, isPojoCD));
+    if (isDomain && !isPojoCD) {
+      traverser.add4CDBasis(new ManagedTagVisitor(tagger, hasTags));
+    }
     traverser.add4CDAssociation(new AttributeQualifiedRoleTagVisitor(tagger, hasTags));
     ast.accept(traverser);
 
@@ -273,6 +284,30 @@ public class TagRelated {
     }
   }
 
+  /**
+   * Tags the classes of a domain model, which get a manager (i.e. all but POJOs), with 'managed'.
+   * The class diagram symbols do not tell domain classes apart from e.g. the POJOs of GUI
+   * libraries, but the GUI generation needs to know which types are loaded via their manager.
+   */
+  public static class ManagedTagVisitor implements CDBasisVisitor2 {
+    SimpleSymbolTagger tagger;
+    boolean[] hasTags;
+
+    protected ManagedTagVisitor(SimpleSymbolTagger tagger, boolean[] hasTags) {
+      this.tagger = tagger;
+      this.hasTags = hasTags;
+    }
+
+    @Override
+    public void visit(ASTCDClass node) {
+      if (!PojoTaggerVisitor.isPojoClass(node)) {
+        ASTTag astTag = TagsMill.simpleTagBuilder().setName(TagLookUp.MANAGED).build();
+        hasTags[0] = true;
+        tagger.addTag(node.getSymbol(), astTag);
+      }
+    }
+  }
+
   public static class PojoTaggerVisitor implements CDBasisVisitor2 {
     SimpleSymbolTagger tagger;
     boolean[] hasTags;
@@ -298,7 +333,7 @@ public class TagRelated {
       }
     }
 
-    public boolean isPojoClass(ASTCDClass node) {
+    public static boolean isPojoClass(ASTCDClass node) {
       if(node.getModifier().isPresentStereotype()) {
         return node.getModifier().getStereotype().contains("pojo");
       }

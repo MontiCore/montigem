@@ -63,13 +63,13 @@ public class ClientDelegationManagerDecorator extends ManagerDecorator {
 
   protected ASTCDClass createManagerClasses(DiagramSymbol parentCD, LinkedHashSet<DiagramSymbol> extendingCDs) {
 
-    String delegationManagerName = parentCD.getName() +"4"+this.origCDName+ SUFFIX+CLIENT_IMPL_SUFFIX;
+    String delegationManagerName = getDelegationManagerName(parentCD);
 
     ASTCDClass delegationManagerClass = UMLPMill.cDClassBuilder()
         .setModifier(PUBLIC.build())
         .setName(delegationManagerName)
         .setCDExtendUsage(getExtendUsageFacade()
-            .createCDExtendUsage(parentCD.getName()+ManagerDecorator.SUFFIX+CLIENT_IMPL_SUFFIX))
+            .createCDExtendUsage(getSuperManagerName(parentCD)))
         .build();
 
     MonitorDecorator.Stereotype.NEEDS_MONITOR.addTo(delegationManagerClass);
@@ -89,7 +89,7 @@ public class ClientDelegationManagerDecorator extends ManagerDecorator {
     getCD4C().addImport(delegationManagerClass, Joiners.DOT.join(parentCD.getName().toLowerCase(),
         parentCD.getName()+SUFFIX));
     getCD4C().addImport(delegationManagerClass, Joiners.DOT.join(parentCD.getName().toLowerCase(),
-        parentCD.getName()+SUFFIX+CLIENT_IMPL_SUFFIX));
+        getSuperManagerName(parentCD)));
 
     extendingCDs.forEach(extendingCD -> {
       String importingManager = getPackageName(extendingCD, "").isEmpty()?
@@ -100,6 +100,21 @@ public class ClientDelegationManagerDecorator extends ManagerDecorator {
 
 
     return delegationManagerClass;
+  }
+
+  /**
+   * @return the name of the manager that delegates for the extended CD, e.g., TestModule4ItTestModuleManagerClientImpl
+   */
+  protected String getDelegationManagerName(DiagramSymbol parentCD) {
+    return parentCD.getName() + "4" + this.origCDName + SUFFIX + CLIENT_IMPL_SUFFIX;
+  }
+
+  /**
+   * @return the name of the manager of the extended CD that the delegation manager extends,
+   * e.g., TestModuleManagerClientImpl
+   */
+  protected String getSuperManagerName(DiagramSymbol parentCD) {
+    return parentCD.getName() + ManagerDecorator.SUFFIX + CLIENT_IMPL_SUFFIX;
   }
 
   protected void addManagerInit(ASTCDClass delegationManagerClass, String extendedCDName, String delegationManagerName) {
