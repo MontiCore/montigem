@@ -1,0 +1,13 @@
+/* (c) https://github.com/MontiCore/monticore */
+package typecheck;
+
+import typecheck.Domain.Person;
+
+component HierarchicalList(List<List<Person>> list) {
+  @iterate(List<Person> sublist : list) {
+    @Text(value = "Names:");
+    @iterate(Person p : sublist) {
+      @Text(value = p.name);
+    }
+  }
+}
