@@ -70,7 +70,7 @@ public class SpringSecurityConfigDecorator extends AbstractDecorator {
     getCD4C().addImport(ast, "java.util.Map");
     getCD4C().addImport(ast, "java.util.HashMap");
 
-    getCD4C().addImport(ast, "com.fasterxml.jackson.databind.ObjectMapper");
+    getCD4C().addImport(ast, "tools.jackson.databind.ObjectMapper");
     getCD4C().addImport(ast, "org.springframework.context.annotation.Bean");
     getCD4C().addImport(ast, "org.springframework.context.annotation.Configuration");
     getCD4C().addImport(ast, "org.springframework.http.MediaType");

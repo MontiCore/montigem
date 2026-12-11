@@ -63,22 +63,18 @@ describe("MetricInformationComponent", () => {
     expect(spy).toHaveBeenCalled();
   });
 
-  it("should hide overlay panel when escape key is pressed", () => {
+  it("should hide overlay panel when escape key is pressed", async () => {
     const overlayPanel = component["overlayPanel"];
     expect(overlayPanel).toBeDefined();
     const spy = vi.spyOn(overlayPanel!, "hide");
 
-    fixture.whenStable().then(() => {
-      const event = new KeyboardEvent("keydown", {
-        key: "Escape",
-      });
-      window.dispatchEvent(event);
+    await fixture.whenStable();
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
 
-      expect(spy).toHaveBeenCalled();
-    });
+    expect(spy).toHaveBeenCalled();
   });
 
-  it("should update metric information when overlay panel is shown", () => {
+  it("should update metric information when overlay panel is shown", async () => {
     const spy = vi.spyOn(component as any, "updateMetricInformation");
     // Create a mouse click event
     const mouseEvent = new MouseEvent("click", {
@@ -94,10 +90,8 @@ describe("MetricInformationComponent", () => {
 
     fixture.detectChanges();
 
-    fixture.whenStable().then(() => {
-      // Check if the updateMetricInformation method was called
-      expect(spy).toHaveBeenCalled();
-    });
+    await fixture.whenStable();
+    expect(spy).toHaveBeenCalled();
   });
 
   it("should initialize metric keys from GraphManagerService", () => {

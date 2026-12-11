@@ -4,15 +4,12 @@ package jsweettest;
 import de.se_rwth.commons.logging.Log;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
-import org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration;
-import org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration;
 
 import jakarta.annotation.PostConstruct;
 import java.io.IOException;
 import java.time.LocalDateTime;
 
 @SpringBootApplication(
-    exclude={ DataSourceAutoConfiguration.class, HibernateJpaAutoConfiguration.class},
     scanBasePackages={"umlp.backendrte.service.websocket", "umlp.backendrte.service.rest", "jsweettest.service"}
 )
 public class JsweettestServerApplication extends JsweettestServerApplicationTOP {

@@ -40,31 +40,28 @@ public class ShellAPIDecorator extends AbstractDecorator {
         .setCDExtendUsage(getExtendUsageFacade().createCDExtendUsage(PathUtil.getBackendRTEShellApiPath("UMLPShellAPI")))
         .build();
     glex.replaceTemplate("cd2java.Annotations", shellapi,
-        new StringHookPoint("@ShellComponent\n@jsweet.lang.Erased"));
+        new StringHookPoint("@org.springframework.stereotype.Component\n@jsweet.lang.Erased"));
 
     addImports(origCD, shellapi);
 
     // Methods
     ASTCDMethodSignature init = getCD4C().addMethod(shellapi, "umlp.shellapi.Init");
-    String annotation = "@ShellMethod(key = \"init\", value = \"Initialize the connection to the server\")";
+    String annotation = "@org.springframework.shell.core.command.annotation.Command(name = \"init\", description = \"Initialize the connection to the server\")";
     glex.replaceTemplate("cd2java.Annotations", init, new StringHookPoint(annotation));
     addAnnotationToParameters(init, Arrays.asList(
-        "@ShellOption(value = \"--url\", defaultValue = \"localhost\")",
-        "@ShellOption(value = \"--port\", defaultValue = \"8081\")",
-        String.format("@ShellOption(value = \"--appName\", defaultValue = \"umlp\")", name.toLowerCase()),
-        "@ShellOption(value = \"--api\", defaultValue = \"api/command\")",
-        "@ShellOption(value = \"--user\", defaultValue = \"\")",
-        "@ShellOption(value = \"--password\", defaultValue = \"\")",
-        "@ShellOption(value = \"scheme\", defaultValue = \"ws\")"
+        "@org.springframework.shell.core.command.annotation.Option(longName = \"url\", defaultValue = \"localhost\")",
+        "@org.springframework.shell.core.command.annotation.Option(longName = \"port\", defaultValue = \"8081\")",
+        String.format("@org.springframework.shell.core.command.annotation.Option(longName = \"appName\", defaultValue = \"umlp\")", name.toLowerCase()),
+        "@org.springframework.shell.core.command.annotation.Option(longName = \"api\", defaultValue = \"api/command\")",
+        "@org.springframework.shell.core.command.annotation.Option(longName = \"user\", defaultValue = \"\")",
+        "@org.springframework.shell.core.command.annotation.Option(longName = \"password\", defaultValue = \"\")",
+        "@org.springframework.shell.core.command.annotation.Option(longName = \"scheme\", defaultValue = \"ws\")"
     ));
 
     return shellapi;
   }
 
   private void addImports(ASTCDCompilationUnit origCD, ASTCDClass clazz) {
-    getCD4C().addImport(clazz, "org.springframework.shell.standard.ShellComponent");
-    getCD4C().addImport(clazz, "org.springframework.shell.standard.ShellMethod");
-    getCD4C().addImport(clazz, "org.springframework.shell.standard.ShellOption");
     getCD4C().addImport(clazz, PathUtil.getBackendRTECommandPath("CommandResult"));
     getCD4C().addImport(clazz, PathUtil.getBackendRTECommandPath("SimpleResult"));
     getCD4C().addImport(clazz, PathUtil.getBackendRTECommonPath("LoadingState"));

@@ -168,7 +168,7 @@ public class E2ETestDecorator extends AbstractDecorator {
     cd4C.addImport(res, "umlp.test_rte.playwright.AbstractPlaywrightE2ETest");
     cd4C.addImport(res, "org.springframework.boot.web.server.WebServerFactoryCustomizer");
     cd4C.addImport(res,
-                   "org.springframework.boot.web.servlet.server.ConfigurableServletWebServerFactory");
+                   "org.springframework.boot.web.server.servlet.ConfigurableServletWebServerFactory");
 
     //add component annotation
     cd4C.addImport(res, "org.springframework.stereotype.Component");
