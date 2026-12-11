@@ -13,7 +13,6 @@ import de.monticore.tagging.SimpleSymbolTagger;
 import de.monticore.tagging.TagRepository;
 import de.monticore.tagging.tags._ast.ASTSimpleTag;
 import de.monticore.tagging.tags._ast.ASTTag;
-import de.se_rwth.commons.logging.Log;
 import org.jetbrains.annotations.NotNull;
 
 public class TagLookUp {
@@ -83,15 +82,12 @@ public class TagLookUp {
     return isSingletonCacheSymbol.getUnchecked(typeSymbol);
   }
 
+  /**
+   * Checks the stereotype as well, since tags are not always stored (e.g., in the language server).
+   */
   public static boolean isSingleton(ASTCDClass astcdClass) {
     boolean stereo = astcdClass.getModifier().isPresentStereotype() && astcdClass.getModifier().getStereotype().contains(SINGLETON);
-    boolean tag = isSingleton(astcdClass.getSymbol());
-    if (stereo != tag) {
-      // Ensure tagging does work like it should
-      // Only here for testing purposes
-      Log.warn("Missing tag for " + astcdClass.getName(), astcdClass.get_SourcePositionStart());
-    }
-    return tag || stereo;
+    return stereo || astcdClass.isPresentSymbol() && isSingleton(astcdClass.getSymbol());
   }
 
   public static boolean isCommand(CDMethodSignatureSymbol methodSignatureSymbol) {
