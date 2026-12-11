@@ -62,6 +62,7 @@ export class GemLineChart extends GemLineChartComponent implements OnInit, After
     showlegend: true,
     legend: { orientation: 'v', yanchor: 'auto', y: 0.5, xanchor: 'left', x: 1.02 },
     xaxis: {
+      type: 'category',
       automargin: true,
       tickangle: 0,
       tickfont: { size: 12 }

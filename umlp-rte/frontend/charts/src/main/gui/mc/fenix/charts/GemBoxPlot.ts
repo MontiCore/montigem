@@ -95,6 +95,8 @@ export class GemBoxPlot extends GemBoxPlotComponent implements OnInit, AfterView
       automargin: true
     },
     yaxis: {
+      // category axis of the default horizontal orientation, see horizontal setter
+      type: 'category',
       autorange: true,
       automargin: true
     }
@@ -242,6 +244,7 @@ export class GemBoxPlot extends GemBoxPlotComponent implements OnInit, AfterView
     // value and category axis swap, so settings of the previous orientation must not leak into the new one
     this._layout.xaxis = { automargin: true };
     this._layout.yaxis = { autorange: true, automargin: true };
+    this._layout[horizontal ? 'yaxis' : 'xaxis'].type = 'category';
     this.rebuildPlot();
   }
 
