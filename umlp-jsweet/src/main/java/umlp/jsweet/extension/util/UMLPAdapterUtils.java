@@ -11,12 +11,10 @@ import org.jsweet.transpiler.ModuleImportDescriptor;
 import org.jsweet.transpiler.OverloadScanner;
 import org.jsweet.transpiler.extension.PrinterAdapter;
 import org.jsweet.transpiler.util.Util;
-import standalone.com.sun.tools.javac.code.Symbol;
 
 import javax.lang.model.element.Element;
 import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.ExecutableElement;
-import javax.lang.model.element.Name;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.element.VariableElement;
 import javax.lang.model.type.TypeMirror;
@@ -295,6 +293,10 @@ public class UMLPAdapterUtils {
         || qualifiedName.startsWith("sun.")
         || qualifiedName.startsWith("com.sun.")
         || qualifiedName.startsWith("jdk.");
+  }
+
+  public static boolean isNativeType(TypeElement type) {
+    return type.getQualifiedName().toString().startsWith("def.");
   }
 
   /**

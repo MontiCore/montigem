@@ -9,13 +9,21 @@ umlp MontiArcVizExperiment {
     /boolean valid;
   }
 
+  class SourceFile {
+    String name;
+    String content;
+  }
+
   <<singleton>>
   class DemoApp {
     String mainFunctionNameInput = "demo.Main";
-    String srcInput = "package demo;\n\ncomponent Main {\n    port in int i1;\n    component Inner {\n        port in int i2;\n    }\n\n    Inner inner;\n\n    i1 -> inner.i2;\n}";
+    /boolean sourceRemovalAllowed;
+    String uploadError = "";
 
     Function4Display render(RenderData data);
   }
 
   association [*] DemoApp -> (renderedFunction) RenderData [0..1];
+  association [*] DemoApp -> (sourceFile) SourceFile [*];
+  association RenderData -> SourceFile [*];
 }

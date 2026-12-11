@@ -191,6 +191,7 @@ public class AsyncConstructorAdapter extends AbstractAdapter {
     String className = newClass.getTypeAsElement().getSimpleName().toString();
 
     if(!UMLPAdapterUtils.isJdkType((TypeElement) newClass.getTypeAsElement()) &&
+       !UMLPAdapterUtils.isNativeType((TypeElement) newClass.getTypeAsElement()) &&
         newClass.getTypeAsElement().getKind() != ElementKind.ENUM) {
       if(context.hasAnnotationType(newClass.getConstructor(), JSweetConfig.ANNOTATION_ASYNC) ||
           UMLPAdapterUtils.isRTEIncluded(newClass.getConstructor().getReturnType().toString())) {

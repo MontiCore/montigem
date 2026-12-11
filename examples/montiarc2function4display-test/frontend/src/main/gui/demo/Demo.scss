@@ -27,6 +27,16 @@
     border: 1px solid var(--color-border, #e5e7eb);
     border-radius: 6px;
     box-sizing: border-box;
+    gap: 0.75rem;
+  }
+
+  .sourceEditors {
+    overflow-y: auto;
+    gap: 1rem;
+  }
+
+  .sourceFileEditor {
+    gap: 0.5rem;
   }
 
   .functionInput {

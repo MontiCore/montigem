@@ -9,6 +9,7 @@ import org.jspecify.annotations.NullMarked;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 @NullMarked
 public class SimpleMontiArc2Function4DisplayConverter {
@@ -19,7 +20,26 @@ public class SimpleMontiArc2Function4DisplayConverter {
     this.frontendCd2PojoSymbolsDirectoryPath = frontendCd2PojoSymbolsDirectoryPath;
   }
 
-  public Function4Display convert(String mainFunctionName, String source) {
+  public Function4Display convertSource(String mainFunctionName, String source) {
+    return convertSources(mainFunctionName, List.of(source));
+  }
+
+  public Function4Display convertSources(String mainFunctionName, List<String> sources) {
+    return convert(tool -> tool.executeSources(sources,
+                                               Path.of(frontendCd2PojoSymbolsDirectoryPath),
+                                               mainFunctionName,
+                                               true));
+  }
+
+  public Function4Display convertSourceFiles(String mainFunctionName,
+                                             List<InMemorySourceFile> sourceFiles) {
+    return convert(tool -> tool.executeSourceFiles(sourceFiles,
+                                                   Path.of(frontendCd2PojoSymbolsDirectoryPath),
+                                                   mainFunctionName,
+                                                   true));
+  }
+
+  private Function4Display convert(Consumer<MA2FuStruMoTool> conversion) {
     // MontiArc's mills and symbol tables are global, so conversions must not overlap.
     synchronized (MA2FuStruMoTool.class) {
       errors.clear();
@@ -41,10 +61,7 @@ public class SimpleMontiArc2Function4DisplayConverter {
       try {
         var tool = new MA2FuStruMoTool();
         tool.init();
-        tool.execute(source,
-                     Path.of(frontendCd2PojoSymbolsDirectoryPath),
-                     mainFunctionName,
-                     true);
+        conversion.accept(tool);
         if (!errors.isEmpty()) {
           throw new IllegalArgumentException("The MontiArc model contains errors.");
         }
