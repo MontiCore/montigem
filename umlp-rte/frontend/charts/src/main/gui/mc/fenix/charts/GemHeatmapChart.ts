@@ -81,8 +81,8 @@ export class GemHeatmapChart extends GemHeatmapChartComponent implements OnInit,
     autosize: true,
     margin: { t: 30, b: 60, l: 50, r: 20 },
     showlegend: false,
-    xaxis: { automargin: true },
-    yaxis: { automargin: true }
+    xaxis: { type: 'category', automargin: true },
+    yaxis: { type: 'category', automargin: true }
   };
 
   _config: any = { displaylogo: false, responsive: true };
