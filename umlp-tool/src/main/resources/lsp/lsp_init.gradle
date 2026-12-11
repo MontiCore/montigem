@@ -6,6 +6,32 @@ import java.util.regex.Pattern
 // within a Gradle setup however, since the server starts a second Gradle instance and the outer
 // instead blocks the new instance w.r.t. file access.
 
+// Maps the GUI symbol jar of each GUI library project in this build to the model dirs of its
+// gui2sym tasks and the output dirs of its cd2sym tasks
+Map<String, Map<String, List<String>>> guiLibrariesBuiltLocally(Project root) {
+  Map<String, Map<String, List<String>>> res = [:]
+  root.allprojects.each { p ->
+    def jar = p.tasks.findByName("gui2symJar")
+    if(jar == null){
+      return
+    }
+    def producers = jar.taskDependencies.getDependencies(jar)
+    res[jar.archiveFile.get().asFile.toString()] = [
+        modelDirs: producers.findAll { it.name == "gui2sym" }
+            .collect { it.getModelDir().get().asFile.toString() },
+        cdSymbolDirs: producers.findAll { it.name == "cd2sym" }
+            .collect { it.getOutput().get().asFile.toString() }
+    ]
+  }
+  return res
+}
+
+// Collected after configuration, as creating tasks of other projects is not safe while projects
+// execute in parallel
+gradle.projectsEvaluated {
+  gradle.rootProject.ext.guiLibrarySources = guiLibrariesBuiltLocally(gradle.rootProject)
+}
+
 gradle.rootProject { root ->
     root.ext.subprojectCollection = []
 
@@ -34,91 +60,106 @@ gradle.rootProject { root ->
 allprojects {
   task manifestTask(){
     doLast{
-      tasks.each {
-        if(it.class.name.contains("UMLP2JavaTask")){
-          try{
-            def subproj = new MCLSMultiprojectPluginExtension.SubprojectLayoutExtension();
-            def model = it.getInput().getAsFileTree().getFiles().findAll {it.name.endsWith(".umlp")}[0]
+      // MGBasePlugin exposes the task class; withType only creates the matching tasks. Creating all
+      // tasks fails with a ConcurrentModificationException while other projects run in parallel.
+      def umlp2JavaTaskType = project.findProperty("UMLP2JavaTask")
+      if(umlp2JavaTaskType == null){
+        return
+      }
+      tasks.withType(umlp2JavaTaskType).each {
+        try{
+          def subproj = new MCLSMultiprojectPluginExtension.SubprojectLayoutExtension();
+          def model = it.getInput().getAsFileTree().getFiles().findAll {it.name.endsWith(".umlp")}[0]
 
-            if(model != null){
-              // Extract package
-              def modelText = model.text
-              def matcher = Pattern.compile("^\\s*package\\s+([\\w\\.]+)", Pattern.MULTILINE).matcher(modelText)
-              def packName = matcher.find() ? matcher.group(1) : null
+          if(model != null){
+            // Extract package
+            def modelText = model.text
+            def matcher = Pattern.compile("^\\s*package\\s+([\\w\\.]+)", Pattern.MULTILINE).matcher(modelText)
+            def packName = matcher.find() ? matcher.group(1) : null
 
-              subproj.name = model.parentFile.parentFile.name
-              subproj.projectpath = model.parentFile.parentFile.toString()
-              List<String> resources = new ArrayList<>()
-              Set<String> guiSymbolPaths = new HashSet<>();
+            subproj.name = model.parentFile.parentFile.name
+            subproj.projectpath = model.parentFile.parentFile.toString()
+            List<String> resources = new ArrayList<>()
+            Set<String> guiSymbolPaths = new HashSet<>();
 
-              resources.addAll(it.getModelDir().getFiles().collect { it.toString() })
+            resources.addAll(it.getModelDir().getFiles().collect { it.toString() })
 
-              if(packName == null){
-                resources.add(model.parentFile.toString())
-              } else {
-                File f = model
-                for(String part : packName.split("[.]")){
-                  f = model.parentFile
-                }
-                resources.add(f.toString())
+            if(packName == null){
+              resources.add(model.parentFile.toString())
+            } else {
+              File f = model
+              for(String part : packName.split("[.]")){
+                f = model.parentFile
               }
+              resources.add(f.toString())
+            }
 
-              subproj.modelDirs = []
-              rootProject.ext.subprojectCollection << subproj
+            subproj.modelDirs = []
+            rootProject.ext.subprojectCollection << subproj
 
-              if(project.path.endsWith(":backend")){
-                def frontendPath = project.path.substring(0, project.path.lastIndexOf(':')) + ":frontend"
-                println("Searching frontend under " + frontendPath)
-                def frontend = findProject(frontendPath)
-                if(frontend != null){
-                  println("Found frontend")
-                  Configuration config = frontend.configurations.findByName("guiLib")
-                  if(config != null){
-                    println("Found config")
-                    guiSymbolPaths.addAll(config.files.collect{ it.toString() })
-                  }else{
-                    println("Did not find config")
+            if(project.path.endsWith(":backend")){
+              def frontendPath = project.path.substring(0, project.path.lastIndexOf(':')) + ":frontend"
+              println("Searching frontend under " + frontendPath)
+              def frontend = findProject(frontendPath)
+              if(frontend != null){
+                println("Found frontend")
+                Configuration config = frontend.configurations.findByName("guiLib")
+                if(config != null){
+                  println("Found config")
+                  guiSymbolPaths.addAll(config.files.collect{ it.toString() })
+                }else{
+                  println("Did not find config")
+                }
+
+                // Extract gui model dir(s) and symbol path(s)
+                // the GUI generator task, named gui2java2ts in plugin versions before it got its own task
+                def generator = frontend.tasks.findByName("gui2java") ?: frontend.tasks.findByName("gui2java2ts")
+                if(generator != null){
+                  println("Frontend Task " + generator.path + " matches")
+                  generator.getModelDir().getFiles().each {
+                    println("Adding frontend resource " + it)
+                    resources.add(it.toString())
                   }
-
-                  // Extract gui model dir(s) and symbol path(s)
-                  // the GUI generator task, named gui2java2ts in plugin versions before it got its own task
-                  def generator = frontend.tasks.findByName("gui2java") ?: frontend.tasks.findByName("gui2java2ts")
-                  if(generator != null){
-                    println("Frontend Task " + generator.path + " matches")
-                    generator.getModelDir().getFiles().each {
-                      println("Adding frontend resource " + it)
-                      resources.add(it.toString())
+                  generator.getSymbolPath().getFiles().each {
+                    if(it.toString().endsWith(".jar")){
+                      println("Adding frontend symbol path " + it)
+                      guiSymbolPaths.add(it.toString())
                     }
-                    generator.getSymbolPath().getFiles().each {
-                      if(it.toString().endsWith(".jar")){
-                        println("Adding frontend symbol path " + it)
-                        guiSymbolPaths.add(it.toString())
-                      }
-                    }
-                  }else{
-                    println("Did not find the GUI generator task")
                   }
                 }else{
-                  println("Did not find frontend")
+                  println("Did not find the GUI generator task")
                 }
               }else{
-                println("Project path '${project.path}' does not end with :backend")
+                println("Did not find frontend")
               }
-
-              subproj.resources = resources.toArray(new String[0])
-              subproj.symbolPath = guiSymbolPaths.toArray(new String[0])
-
-              def generator = new groovy.json.JsonGenerator.Options()
-                  .excludeFieldsByName('contentHash', 'originalClassName')
-                  .build()
-
-              println(new JsonBuilder(subproj, generator))
-            } else {
-              println("Can not find model, input files where " + it.getInput().getFiles())
+            }else{
+              println("Project path '${project.path}' does not end with :backend")
             }
-          }catch(Exception e){
-            e.printStackTrace()
+
+            // GUI libraries built in this build are indexed from their sources, so that navigation
+            // reaches their .gui files. Their symbol jar is left out, as it would define the same
+            // symbols a second time; only the symbols of their class diagrams are still needed.
+            rootProject.ext.guiLibrarySources.each { jar, library ->
+              if(guiSymbolPaths.remove(jar)){
+                println("Using sources instead of symbol jar " + jar)
+                resources.addAll(library.modelDirs)
+                guiSymbolPaths.addAll(library.cdSymbolDirs)
+              }
+            }
+
+            subproj.resources = resources.toArray(new String[0])
+            subproj.symbolPath = guiSymbolPaths.toArray(new String[0])
+
+            def generator = new groovy.json.JsonGenerator.Options()
+                .excludeFieldsByName('contentHash', 'originalClassName')
+                .build()
+
+            println(new JsonBuilder(subproj, generator))
+          } else {
+            println("Can not find model, input files where " + it.getInput().getFiles())
           }
+        }catch(Exception e){
+          e.printStackTrace()
         }
       }
     }
