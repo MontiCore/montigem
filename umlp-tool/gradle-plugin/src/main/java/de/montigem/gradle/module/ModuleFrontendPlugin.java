@@ -47,6 +47,7 @@ import org.gradle.api.component.AdhocComponentWithVariants;
 import org.gradle.api.component.ConfigurationVariantDetails;
 import org.gradle.api.component.SoftwareComponentFactory;
 import org.gradle.api.file.Directory;
+import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.file.RegularFile;
 import org.gradle.api.internal.tasks.TaskDependencyFactory;
 import org.gradle.api.provider.Provider;
@@ -63,6 +64,8 @@ import java.io.IOException;
 import java.io.Reader;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -156,18 +159,8 @@ public class ModuleFrontendPlugin extends ALazyPublishingPlugin implements Plugi
     String timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss"));
     NodeExtension workspaceNode = project.getExtensions().getByType(NodeExtension.class);
     Directory sourceWorkspace = project.getLayout().getProjectDirectory();
-    RegularFile packageTemplate = sourceWorkspace.file("package.json");
-    RegularFile siblingOverride = sourceWorkspace.file("package.override.json");
-    RegularFile configOverride = sourceWorkspace.file("config/package.override.json");
-    RegularFile packageOverride = siblingOverride.getAsFile().isFile() ? siblingOverride : configOverride;
-    boolean resolvePackage = packageOverride.getAsFile().isFile()
-        || FrontendJson.referencesProperties(project.getProviders().fileContents(packageTemplate).getAsText().getOrElse(""));
-    Provider<Directory> workspace = resolvePackage
-        ? project.getLayout().getBuildDirectory().dir("npmWorkspace")
-        : project.provider(() -> sourceWorkspace);
-    if (resolvePackage) {
-      workspaceNode.getNodeProjectDir().set(workspace);
-    }
+    DirectoryProperty workspace = project.getObjects().directoryProperty();
+    workspace.set(sourceWorkspace);
     Provider<RegularFile> downloadNpmrc = workspace.map(dir -> dir.file(".npmrc"));
     Provider<Map<String, String>> isolatedNpmEnvironment = project.getProviders().provider(() ->
         useLocalNpmRepo.get() || publishToLocalNpmRepo.get()
@@ -179,43 +172,6 @@ public class ModuleFrontendPlugin extends ALazyPublishingPlugin implements Plugi
       task.getNpmrcFile().set(downloadNpmrc);
       task.getUseLocalNpmRepo().set(useLocalNpmRepo);
     });
-    if (resolvePackage) {
-      TaskProvider<SetupModuleWorkspaceTask> setupWorkspace = project.getTasks().register(
-          "setupModuleWorkspace", SetupModuleWorkspaceTask.class, task -> {
-            task.setGroup(UMLP_GROUP_NAME);
-            task.setDescription("Resolves Gradle properties in the module's npm workspace manifest.");
-            task.getPackageTemplate().set(packageTemplate);
-            if (packageOverride.getAsFile().isFile()) {
-              task.getPackageOverride().set(packageOverride);
-            }
-            task.getWorkspace().set(workspace);
-            task.getDistDirectory().set(project.getLayout().getBuildDirectory().dir("dist"));
-            RegularFile packageLock = sourceWorkspace.file("package-lock.json");
-            if (packageLock.getAsFile().isFile()) {
-              task.getPackageLock().set(packageLock);
-            }
-            task.getWorkspaceFiles().from(project.fileTree(sourceWorkspace, spec -> {
-              spec.include("*");
-              spec.exclude("package.json", "package.override.json", "package-lock.json", ".npmrc", ".git", "*.gradle", "*.gradle.kts");
-            }));
-            task.getLinks().set(workspace.map(dir -> {
-              Map<File, File> links = new LinkedHashMap<>();
-              File[] directories = sourceWorkspace.getAsFile().listFiles(file -> file.isDirectory()
-                  && !file.getName().startsWith(".")
-                  && !Set.of("build", "dist", "node_modules").contains(file.getName())
-                  && !file.equals(project.getLayout().getBuildDirectory().get().getAsFile()));
-              if (directories != null) {
-                for (File directory : directories) {
-                  links.put(dir.dir(directory.getName()).getAsFile(), directory);
-                }
-              }
-              File dist = task.getDistDirectory().get().getAsFile();
-              links.put(dir.dir("build/dist").getAsFile(), dist);
-              return links;
-            }));
-          });
-      npmrc4download.configure(task -> task.dependsOn(setupWorkspace));
-    }
     TaskProvider<NpmTask> npmInstall = project.getTasks().named("npmInstall", NpmTask.class);
     npmInstall.configure(task -> {
       task.dependsOn(npmrc4download);
@@ -324,7 +280,36 @@ public class ModuleFrontendPlugin extends ALazyPublishingPlugin implements Plugi
     addJSweetDependencies(project);
 
     project.afterEvaluate(p -> {
+      Map<Project, TaskProvider<SetupModuleWorkspaceTask>> stagedLibraries = new LinkedHashMap<>();
+      boolean stageWorkspace = requiresManifestResolution(project, sourceWorkspace) || extension.getLibs().stream()
+          .anyMatch(library -> requiresManifestResolution(library, library.getLayout().getProjectDirectory()));
+      if (stageWorkspace) {
+        Map<File, Provider<Directory>> libraryLinks = new LinkedHashMap<>();
+        for (Project library : extension.getLibs()) {
+          Directory source = library.getLayout().getProjectDirectory();
+          Provider<Directory> stagedLibrary = project.getLayout().getBuildDirectory()
+              .dir("npmWorkspace/.libraries/" + library.getName());
+          stagedLibraries.put(library, registerNpmWorkspace(library, "setupLibraryWorkspace",
+              source, stagedLibrary, false, Map.of()));
+          libraryLinks.put(source.getAsFile(), stagedLibrary);
+        }
+        workspace.set(project.getLayout().getBuildDirectory().dir("npmWorkspace"));
+        workspaceNode.getNodeProjectDir().set(workspace);
+        TaskProvider<SetupModuleWorkspaceTask> setupWorkspace = registerNpmWorkspace(project, "setupModuleWorkspace",
+            sourceWorkspace, workspace, true, libraryLinks);
+        setupWorkspace.configure(task -> task.dependsOn(stagedLibraries.values()));
+        npmrc4download.configure(task -> task.dependsOn(setupWorkspace));
+      }
       for (Project subproject : extension.getLibs()) {
+        TaskProvider<SetupModuleWorkspaceTask> stagedLibrary = stagedLibraries.get(subproject);
+        Provider<RegularFile> libraryManifest = stagedLibrary == null
+            ? subproject.provider(() -> subproject.getLayout().getProjectDirectory().file("package.json"))
+            : stagedLibrary.flatMap(SetupModuleWorkspaceTask::getPackageJson);
+        if (stagedLibrary != null) {
+          npmInstall.configure(task -> task.getInputs().file(libraryManifest).withPropertyName(
+              "libraryManifest." + subproject.getName()));
+        }
+
         // The npm tasks of the lib (buildLib, testLib, publishLib) need the node plugin in the lib, but they run in
         // the workspace (this project: package.json, angular.json, node_modules) with the node of the workspace.
         // Only the workspace sets node up and installs the packages: the setup tasks of a lib would download node
@@ -707,12 +692,31 @@ public class ModuleFrontendPlugin extends ALazyPublishingPlugin implements Plugi
           task.getInputs().files(subproject.fileTree(gui2java2tsDir, spec -> spec.exclude("**/*.java")))
               .withPropertyName("generatedSources");
           task.getInputs().files(subproject.file("index.ts"), subproject.file("ng-package.json"),
-              subproject.file("package.json")).withPropertyName("libConfig");
+              libraryManifest).withPropertyName("libConfig");
           task.getInputs().files(p.file("angular.json"), p.file("tsconfig.json"),
               p.file("tsconfig.prod.json"), workspace.map(dir -> dir.file("package.json"))).withPropertyName("workspaceConfig");
           // e.g. `build/dist/login/`
           task.getOutputs().dir(libBuildDir);
         });
+        if (stagedLibrary != null) {
+          Provider<RegularFile> index = generateIndex.flatMap(GenerateLibIndexTask::getIndexFile);
+          Provider<RegularFile> stagedIndex = stagedLibrary.flatMap(task -> task.getWorkspace().file("index.ts"));
+          TaskProvider<Task> stageLibraryIndex = subproject.getTasks().register("stageLibraryIndex", task -> {
+            task.getInputs().file(index);
+            task.getOutputs().file(stagedIndex);
+            task.dependsOn(stagedLibrary, generateIndex);
+            task.doLast(t -> {
+              try {
+                Files.copy(index.get().getAsFile().toPath(), stagedIndex.get().getAsFile().toPath(),
+                    StandardCopyOption.REPLACE_EXISTING);
+              } catch (IOException e) {
+                throw new UncheckedIOException(e);
+              }
+            });
+          });
+          // Keep the staging copy separate so npm install can run before source generation.
+          buildLib.configure(task -> task.dependsOn(stageLibraryIndex));
+        }
         buildSubprojects.add(buildLib);
 
         TaskProvider<NpmTask> testLib = subproject.getTasks().register(TEST_LIB_TASK, NpmTask.class, task -> {
@@ -756,7 +760,7 @@ public class ModuleFrontendPlugin extends ALazyPublishingPlugin implements Plugi
               : Map.of()));
           task.doFirst(t -> {
             try {
-              String version = readJson(subproject.file("package.json")).get("version").getAsString();
+              String version = readJson(libraryManifest.get().getAsFile()).get("version").getAsString();
               File builtPackageJson = libBuildDir.get().file("package.json").getAsFile();
               JsonObject packageJson = readJson(builtPackageJson);
               packageJson.addProperty("version", prepatchVersion(version, timestamp));
@@ -796,6 +800,77 @@ public class ModuleFrontendPlugin extends ALazyPublishingPlugin implements Plugi
     });
     TaskProvider<Task> test = project.getTasks().named("test");
     test.configure(task -> task.dependsOn(testSubprojects));
+  }
+
+  private static File packageOverride(Directory source) {
+    File siblingOverride = source.file("package.override.json").getAsFile();
+    return siblingOverride.isFile() ? siblingOverride : source.file("config/package.override.json").getAsFile();
+  }
+
+  private static boolean requiresManifestResolution(Project project, Directory source) {
+    return packageOverride(source).isFile() || FrontendJson.referencesProperties(
+        project.getProviders().fileContents(source.file("package.json")).getAsText().getOrElse(""));
+  }
+
+  private static TaskProvider<SetupModuleWorkspaceTask> registerNpmWorkspace(Project project, String taskName,
+      Directory source, Provider<Directory> destination, boolean root, Map<File, Provider<Directory>> libraryLinks) {
+    return project.getTasks().register(taskName, SetupModuleWorkspaceTask.class, task -> {
+      task.setGroup(UMLP_GROUP_NAME);
+      task.setDescription("Stages the npm workspace with its resolved package manifest.");
+      task.getPackageTemplate().set(source.file("package.json"));
+      File override = packageOverride(source);
+      if (override.isFile()) {
+        task.getPackageOverride().fileValue(override);
+      }
+      task.getWorkspace().set(destination);
+      Provider<Directory> buildDir = project.getLayout().getBuildDirectory();
+      Provider<Directory> linkTarget = root ? buildDir.map(dir -> dir.dir("dist")) : buildDir;
+      task.getRequiredLinkTarget().set(linkTarget);
+      RegularFile packageLock = source.file("package-lock.json");
+      if (root && packageLock.getAsFile().isFile()) {
+        task.getPackageLock().set(packageLock);
+      }
+      task.getWorkspaceFiles().from(project.fileTree(source, spec -> {
+        spec.include("*");
+        spec.exclude("package.json", "package.override.json", "package-lock.json", ".npmrc", ".git",
+            "*.gradle", "*.gradle.kts");
+        if (!root) {
+          spec.exclude("index.ts");
+        }
+      }));
+      if (!root) {
+        task.getSourceDirectories().from(buildDir.map(build ->
+            workspaceSourceDirectories(source, build.getAsFile(), false)));
+      }
+      task.getLinks().set(destination.map(dir -> {
+        Map<File, File> links = new LinkedHashMap<>();
+        File build = buildDir.get().getAsFile();
+        if (root) {
+          for (File directory : workspaceSourceDirectories(source, build, true)) {
+            Provider<Directory> staged = libraryLinks.get(directory);
+            links.put(dir.dir(directory.getName()).getAsFile(), staged == null ? directory : staged.get().getAsFile());
+          }
+        }
+        // Keep ng-packagr's relative output path and the generated imports in index.ts.
+        Path sourcePath = source.getAsFile().toPath();
+        if (root) {
+          links.put(dir.dir("build/dist").getAsFile(), linkTarget.get().getAsFile());
+        } else if (!build.toPath().equals(sourcePath) && build.toPath().startsWith(sourcePath)) {
+          String relativeBuild = sourcePath.relativize(build.toPath()).toString();
+          links.put(dir.dir(relativeBuild).getAsFile(), build);
+        }
+        return links;
+      }));
+    });
+  }
+
+  private static List<File> workspaceSourceDirectories(Directory source, File build, boolean root) {
+    File[] directories = source.getAsFile().listFiles(file -> file.isDirectory()
+        && !file.getName().startsWith(".")
+        && !file.getName().equals("node_modules")
+        && (!root || !Set.of("build", "dist").contains(file.getName()))
+        && !file.equals(build));
+    return directories == null ? List.of() : List.of(directories);
   }
 
   public static void addUMLPSymbolsJarAttributes(Configuration config, Project project) {

@@ -6,6 +6,7 @@ import com.google.gson.JsonElement;
 import org.gradle.api.GradleException;
 import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.file.DirectoryProperty;
+import org.gradle.api.file.FileSystemOperations;
 import org.gradle.api.file.RegularFile;
 import org.gradle.api.file.RegularFileProperty;
 import org.gradle.api.provider.MapProperty;
@@ -15,10 +16,14 @@ import org.gradle.api.tasks.InputFile;
 import org.gradle.api.tasks.InputFiles;
 import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.Optional;
+import org.gradle.api.tasks.OutputDirectories;
 import org.gradle.api.tasks.OutputFile;
 import org.gradle.api.tasks.OutputFiles;
+import org.gradle.api.tasks.PathSensitive;
+import org.gradle.api.tasks.PathSensitivity;
 import org.gradle.api.tasks.TaskAction;
 
+import javax.inject.Inject;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -39,6 +44,13 @@ public abstract class SetupModuleWorkspaceTask extends CreateSymlinkTask {
   @InputFiles
   public abstract ConfigurableFileCollection getWorkspaceFiles();
 
+  @InputFiles
+  @PathSensitive(PathSensitivity.RELATIVE)
+  public abstract ConfigurableFileCollection getSourceDirectories();
+
+  @Inject
+  protected abstract FileSystemOperations getFileSystemOperations();
+
   @Input
   public abstract MapProperty<String, String> getGradleProperties();
 
@@ -50,12 +62,19 @@ public abstract class SetupModuleWorkspaceTask extends CreateSymlinkTask {
   public abstract DirectoryProperty getWorkspace();
 
   @Internal
-  public abstract DirectoryProperty getDistDirectory();
+  public abstract DirectoryProperty getRequiredLinkTarget();
 
   @OutputFiles
   public List<File> getCopiedWorkspaceFiles() {
     return getWorkspaceFiles().getFiles().stream()
         .map(file -> getWorkspace().file(file.getName()).get().getAsFile())
+        .toList();
+  }
+
+  @OutputDirectories
+  public List<File> getStagedSourceDirectories() {
+    return getSourceDirectories().getFiles().stream()
+        .map(source -> getWorkspace().dir(source.getName()).get().getAsFile())
         .toList();
   }
 
@@ -66,7 +85,7 @@ public abstract class SetupModuleWorkspaceTask extends CreateSymlinkTask {
 
   public SetupModuleWorkspaceTask() {
     getGradleProperties().convention(getProject().provider(() -> FrontendJson.properties(getProject())));
-    getOutputs().upToDateWhen(task -> getDistDirectory().get().getAsFile().isDirectory()
+    getOutputs().upToDateWhen(task -> getRequiredLinkTarget().get().getAsFile().isDirectory()
         && (!getPackageLock().isPresent() || getWorkspace().file("package-lock.json").get().getAsFile().isFile()));
   }
 
@@ -86,6 +105,13 @@ public abstract class SetupModuleWorkspaceTask extends CreateSymlinkTask {
       for (File file : getWorkspaceFiles()) {
         Files.copy(file.toPath(), workspace.resolve(file.getName()), StandardCopyOption.REPLACE_EXISTING);
       }
+      // Sass resolves package imports from the real stylesheet path, which must be inside the npm workspace.
+      for (File source : getSourceDirectories()) {
+        getFileSystemOperations().sync(spec -> {
+          spec.from(source);
+          spec.into(workspace.resolve(source.getName()).toFile());
+        });
+      }
       if (getPackageLock().isPresent()) {
         // Seed npm from the source lockfile, retaining npm's updated lock on subsequent builds.
         Path sourceLock = getPackageLock().get().getAsFile().toPath();
@@ -96,7 +122,7 @@ public abstract class SetupModuleWorkspaceTask extends CreateSymlinkTask {
           Files.copy(sourceLock, seed, StandardCopyOption.REPLACE_EXISTING);
         }
       }
-      Files.createDirectories(getDistDirectory().get().getAsFile().toPath());
+      Files.createDirectories(getRequiredLinkTarget().get().getAsFile().toPath());
       super.createLinks();
       String json = new GsonBuilder().setPrettyPrinting().create().toJson(manifest) + "\n";
       Path packageJson = getPackageJson().get().getAsFile().toPath();

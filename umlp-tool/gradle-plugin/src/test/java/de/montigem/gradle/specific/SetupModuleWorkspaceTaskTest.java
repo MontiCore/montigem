@@ -24,25 +24,29 @@ class SetupModuleWorkspaceTaskTest {
   Path projectDir;
 
   @Test
-  void expandsTemplateAndOverrideUsingInheritedGradleProperties() throws IOException {
+  void expandsLibraryTemplateAndOverrideUsingLocalAndInheritedGradleProperties() throws IOException {
     Project root = ProjectBuilder.builder().withProjectDir(projectDir.toFile()).build();
     root.getExtensions().getExtraProperties().set("mg_version", "7.10.1-SNAPSHOT");
-    root.getExtensions().getExtraProperties().set("module_description", "A \"quoted\" path\\file");
+    root.getExtensions().getExtraProperties().set("module_description", "workspace description");
     Path frontend = Files.createDirectory(projectDir.resolve("frontend"));
-    Project project = ProjectBuilder.builder().withParent(root).withName("frontend")
+    Project workspace = ProjectBuilder.builder().withParent(root).withName("frontend")
         .withProjectDir(frontend.toFile()).build();
-    Path template = Files.writeString(projectDir.resolve("package.json"), """
+    Path library = Files.createDirectory(frontend.resolve("library"));
+    Project project = ProjectBuilder.builder().withParent(workspace).withName("library")
+        .withProjectDir(library.toFile()).build();
+    project.getExtensions().getExtraProperties().set("module_description", "A \"quoted\" path\\file");
+    Path template = Files.writeString(library.resolve("package.json"), """
         {
           "description": "${module_description}",
-          "dependencies": {
+          "peerDependencies": {
             "@umlp/editor": "g-${mg_version}",
             "@umlp/cad": "g-7.10.0"
           }
         }
         """);
-    Path override = Files.writeString(projectDir.resolve("package.override.json"), """
+    Path override = Files.writeString(library.resolve("package.override.json"), """
         {
-          "dependencies": {
+          "peerDependencies": {
             "@montigem/dashboard": "g-${mg_version}",
             "@umlp/cad": null
           }
@@ -55,7 +59,7 @@ class SetupModuleWorkspaceTaskTest {
     JsonObject manifest = JsonParser.parseString(
         Files.readString(task.getPackageJson().get().getAsFile().toPath())).getAsJsonObject();
     assertEquals("A \"quoted\" path\\file", manifest.get("description").getAsString());
-    JsonObject dependencies = manifest.getAsJsonObject("dependencies");
+    JsonObject dependencies = manifest.getAsJsonObject("peerDependencies");
     assertEquals("g-7.10.1-SNAPSHOT", dependencies.get("@umlp/editor").getAsString());
     assertEquals("g-7.10.1-SNAPSHOT", dependencies.get("@montigem/dashboard").getAsString());
     assertFalse(dependencies.has("@umlp/cad"));
@@ -79,7 +83,7 @@ class SetupModuleWorkspaceTaskTest {
         "setupModuleWorkspace", SetupModuleWorkspaceTask.class).get();
     task.getPackageTemplate().fileValue(template.toFile());
     task.getWorkspace().set(project.getLayout().getBuildDirectory().dir("npmWorkspace"));
-    task.getDistDirectory().set(project.getLayout().getBuildDirectory().dir("dist"));
+    task.getRequiredLinkTarget().set(project.getLayout().getBuildDirectory().dir("dist"));
     return task;
   }
 }
