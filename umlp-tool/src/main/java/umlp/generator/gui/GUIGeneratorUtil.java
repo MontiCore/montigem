@@ -127,7 +127,7 @@ public class GUIGeneratorUtil {
     return clazz.getName().endsWith("Component");
   }
 
-  public boolean isCommandCall(ASTGUICompilationUnit unit, ASTCallExpression methodCall) {
+  public Optional<TypeSymbol> getCommandSingleton(ASTGUICompilationUnit unit, ASTCallExpression methodCall) {
     if (methodCall.getExpression() instanceof ASTFieldAccessExpression) {
       ASTFieldAccessExpression fieldAccessExpression = (ASTFieldAccessExpression) methodCall.getExpression();
       if (fieldAccessExpression.getExpression() instanceof ASTNameExpression) {
@@ -140,13 +140,15 @@ public class GUIGeneratorUtil {
              For now: Assume that every method call of a singleton is a Command Execution Call
              since taggin look up does not allow to search for method symbols
              */
-            return TagLookUp.isSingleton(typeSymbol);
+            if(TagLookUp.isSingleton(typeSymbol)) {
+              return Optional.of(typeSymbol);
+            }
           }
         }
 
       }
     }
-    return false;
+    return Optional.empty();
   }
 
   public boolean isCommand(ASTCDClass clazz) {
@@ -247,12 +249,19 @@ public class GUIGeneratorUtil {
     if (!type.hasTypeInfo()) {
       return false;
     }
-    TypeSymbol ts = type.getTypeInfo();
-    if (!(ts.getEnclosingScope() instanceof IGUIDSLArtifactScope)) {
-      return false;
+    return isDomainType(type.getTypeInfo());
+  }
+
+  /**
+   * Classes of domain models (also of modules, whose symbols are on the symbol path) are tagged
+   * with 'managed'. Enums are not, they are domain types if their domain model is given via -dm.
+   */
+  protected boolean isDomainType(TypeSymbol ts) {
+    if (TagLookUp.isManaged(ts)) {
+      return true;
     }
-    IGUIDSLArtifactScope as = (IGUIDSLArtifactScope) ts.getEnclosingScope();
-    return DOMAIN_AND_MODULE_MODELS.contains(as.getFullName());
+    return ts.getEnclosingScope() instanceof IGUIDSLArtifactScope as
+        && DOMAIN_AND_MODULE_MODELS.contains(as.getFullName());
   }
 
   public final boolean isDomainListType(ASTGUIParam param) {
@@ -268,12 +277,8 @@ public class GUIGeneratorUtil {
     if (type.hasTypeInfo() && GenService.isList(type)) {
       if (((SymTypeOfGenerics) type).sizeArguments() == 1) {
         SymTypeExpression inner = ((SymTypeOfGenerics) type).getArgument(0);
-        TypeSymbol ts = inner.getTypeInfo();
-        if (ts.getEnclosingScope() instanceof IGUIDSLArtifactScope) {
-          IGUIDSLArtifactScope as = (IGUIDSLArtifactScope) ts.getEnclosingScope();
-          if (DOMAIN_AND_MODULE_MODELS.contains(as.getFullName())) {
-            return Optional.of(inner);
-          }
+        if (inner.hasTypeInfo() && isDomainType(inner.getTypeInfo())) {
+          return Optional.of(inner);
         }
       }
     }

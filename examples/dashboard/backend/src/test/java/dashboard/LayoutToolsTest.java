@@ -12,7 +12,6 @@ import dashboardmodule.LayoutTools.TilePlacement;
 import dashboard.test_infrastructure.DashboardMockTestSetup;
 import dashboardmodule.CellConfig;
 import dashboardmodule.DashboardModuleManager;
-import dashboardmodule.DashboardModuleMock;
 import dashboardmodule.ViewConfig;
 import dashboardmodule.VizType;
 import dev.langchain4j.agent.tool.ToolExecutionRequest;
@@ -43,13 +42,6 @@ class LayoutToolsTest extends DashboardMockTestSetup {
 
   LayoutToolsTest() {
     super(ClientSetup.of(0));
-  }
-
-  @Override
-  protected void initBackendManager() {
-    super.initBackendManager();
-    chatmodule.ChatModuleMock.init();
-    DashboardModuleMock.init();
   }
 
   @BeforeEach

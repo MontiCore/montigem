@@ -1,0 +1,7 @@
+/* (c) https://github.com/MontiCore/monticore */
+import Extension.*;
+
+// extends Extension directly, and Base and Other transitively
+umlp TransitiveExtension {
+  class Qux extends Baz;
+}

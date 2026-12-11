@@ -1,0 +1,8 @@
+{
+  "adapters": [
+    "umlp.jsweet.extension.UMLPAdapter"
+  ],
+  "srcDirs": [
+    "src/test/resources/java"
+  ]
+}

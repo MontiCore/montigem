@@ -1,0 +1,29 @@
+/* (c) https://github.com/MontiCore/monticore */
+
+plugins {
+  id 'de.rwth.se.montigem-module-frontend'
+}
+
+base {
+  archivesName = "test-module-frontend"
+}
+
+montigem {
+  libs.addAll([project(":modules:test-module:frontend:test-module")])
+}
+
+// Publish the GUI symbols and the import map of the module (only locally, see ../build.gradle)
+publishing {
+  publications {
+    mavenJava(MavenPublication) {
+      // A unique artifactId, otherwise the jar clashes with umlp.umlp-rte:frontend in using app
+      artifactId = "test-module-frontend"
+      from components.java
+    }
+  }
+  repositories {
+    maven {
+      url "file://${project.layout.buildDirectory.get().asFile}/repo"
+    }
+  }
+}

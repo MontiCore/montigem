@@ -1,0 +1,18 @@
+/* (c) https://github.com/MontiCore/monticore */
+
+umlp TestModule {
+
+  // Apps call the domain method in their GUI models, which executes the command testmodule.commands.Greet
+  <<singleton>>
+  class Greeter {
+    String greet(String name);
+    // Apps pass a domain object of the module (issue E): the command must get its gemId
+    String greetPerson(Person person);
+  }
+
+  // Apps extend this class in their own domain, such that their observers extend PersonObserver
+  class Person {
+    String name;
+  }
+
+}

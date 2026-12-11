@@ -2,8 +2,11 @@ package de.montigem.gradle.module;
 
 import com.github.gradle.node.NodeExtension;
 import com.github.gradle.node.NodePlugin;
+import com.github.gradle.node.npm.task.NpmInstallTask;
+import com.github.gradle.node.npm.task.NpmSetupTask;
 import com.github.gradle.node.npm.task.NpmTask;
 import com.github.gradle.node.npm.task.NpxTask;
+import com.github.gradle.node.task.NodeSetupTask;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -12,7 +15,10 @@ import de.montigem.gradle.DependencyPlugin;
 import de.montigem.gradle.MGBasePlugin;
 import de.montigem.gradle.specific.CreateNpmrcTask;
 import de.montigem.gradle.specific.GUIJava2TSTask;
+import de.montigem.gradle.specific.FrontendJson;
+import de.montigem.gradle.specific.GenerateLibIndexTask;
 import de.montigem.gradle.specific.PrepareGeneratorDiffTask;
+import de.montigem.gradle.specific.SetupModuleWorkspaceTask;
 import de.montigem.gradle.specific.GUI2JavaTask;
 import de.montigem.gradle.specific.GUI2SymTask;
 import de.montigem.gradle.specific.integrationtesting.LocalNpmAdduserTask;
@@ -41,6 +47,7 @@ import org.gradle.api.component.AdhocComponentWithVariants;
 import org.gradle.api.component.ConfigurationVariantDetails;
 import org.gradle.api.component.SoftwareComponentFactory;
 import org.gradle.api.file.Directory;
+import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.file.RegularFile;
 import org.gradle.api.internal.tasks.TaskDependencyFactory;
 import org.gradle.api.provider.Provider;
@@ -57,11 +64,14 @@ import java.io.IOException;
 import java.io.Reader;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -87,9 +97,12 @@ import static de.montigem.gradle.FrontendPlugin.GUI_JAVA2TS_TASK;
 import static de.montigem.gradle.FrontendPlugin.JSWEET_TOOL_CONFIG;
 import static de.montigem.gradle.FrontendPlugin.SRC_UMLP_CONFIG;
 import static de.montigem.gradle.FrontendPlugin.UMLP_JAVA2TS_TASK;
+import static de.montigem.gradle.FrontendPlugin.addModuleSources;
+import static de.montigem.gradle.FrontendPlugin.registerExtractModuleSources;
 import static de.montigem.gradle.FrontendPlugin.defaultExcludedSources;
 import static de.montigem.gradle.FrontendPlugin.setupJSweetClasspath;
 import static de.montigem.gradle.MGBasePlugin.MONTIGEM_MODULE_GUI_SYMBOLS_CONFIG;
+import static de.montigem.gradle.MGBasePlugin.MONTIGEM_MODULE_UMLP_SYMBOLS_CONFIG;
 import static de.montigem.gradle.MGBasePlugin.MONTIGEM_MODULE_IMPORT_MAP_CONFIG;
 import static de.montigem.gradle.module.ModulePlugin.UMLP2SYM_TASK;
 
@@ -100,6 +113,8 @@ public class ModuleFrontendPlugin extends ALazyPublishingPlugin implements Plugi
   public static final String UMLP2TS_TASK = "umlp2ts";
   public static final String GUI2SYM_JAR_TASK = "gui2symJar";
   public static final String BUILD_LIB_TASK = "buildLib";
+  public static final String GENERATE_INDEX_TASK = "generateIndex";
+  public static final String PREPARE_LIB_TASK = "prepareLib";
   public static final String TEST_LIB_TASK = "testLib";
   public static final String PUBLISH_LIBS_LOCAL_TASK = "publishLibsToLocalNpmRepo";
   public static final String INSTALL_TEST_BROWSER_TASK = "installTestBrowser";
@@ -142,16 +157,19 @@ public class ModuleFrontendPlugin extends ALazyPublishingPlugin implements Plugi
     // dist-tag of the MontiGem version, e.g. `g-7.10.0`, and their peer dependencies on @umlp and
     // @montigem libs point to this tag
     String timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss"));
+    NodeExtension workspaceNode = project.getExtensions().getByType(NodeExtension.class);
+    Directory sourceWorkspace = project.getLayout().getProjectDirectory();
+    DirectoryProperty workspace = project.getObjects().directoryProperty();
+    workspace.set(sourceWorkspace);
+    Provider<RegularFile> downloadNpmrc = workspace.map(dir -> dir.file(".npmrc"));
     Provider<Map<String, String>> isolatedNpmEnvironment = project.getProviders().provider(() ->
         useLocalNpmRepo.get() || publishToLocalNpmRepo.get()
-            ? Map.of("npm_config_userconfig", project.getLayout().getProjectDirectory()
-                .file(".npmrc").getAsFile().getAbsolutePath())
+            ? Map.of("npm_config_userconfig", downloadNpmrc.get().getAsFile().getAbsolutePath())
             : Map.of());
 
-    // create .npmrc near build.gradle for `npm install`
     TaskProvider<CreateNpmrcTask> npmrc4download = project.getTasks().register("npmrc4download", CreateNpmrcTask.class, task -> {
       task.setGroup(UMLP_GROUP_NAME);
-      task.getNpmrcFile().set(project.getLayout().getProjectDirectory().file(".npmrc"));
+      task.getNpmrcFile().set(downloadNpmrc);
       task.getUseLocalNpmRepo().set(useLocalNpmRepo);
     });
     TaskProvider<NpmTask> npmInstall = project.getTasks().named("npmInstall", NpmTask.class);
@@ -173,7 +191,7 @@ public class ModuleFrontendPlugin extends ALazyPublishingPlugin implements Plugi
       task.getArgs().set(List.of("install", "chromium-headless-shell"));
       task.getEnvironment().putAll(isolatedNpmEnvironment);
       task.onlyIf("playwright is installed", t ->
-          project.getLayout().getProjectDirectory().file("node_modules/playwright-core").getAsFile().exists());
+          workspace.get().dir("node_modules/playwright-core").getAsFile().exists());
       // the Angular unit-test runner launches this Chrome instead, e.g. in CI
       task.onlyIf("CHROME_BIN is not set", t ->
           !project.getProviders().environmentVariable("CHROME_BIN").isPresent());
@@ -262,12 +280,57 @@ public class ModuleFrontendPlugin extends ALazyPublishingPlugin implements Plugi
     addJSweetDependencies(project);
 
     project.afterEvaluate(p -> {
+      Map<Project, TaskProvider<SetupModuleWorkspaceTask>> stagedLibraries = new LinkedHashMap<>();
+      boolean stageWorkspace = requiresManifestResolution(project, sourceWorkspace) || extension.getLibs().stream()
+          .anyMatch(library -> requiresManifestResolution(library, library.getLayout().getProjectDirectory()));
+      if (stageWorkspace) {
+        Map<File, Provider<Directory>> libraryLinks = new LinkedHashMap<>();
+        for (Project library : extension.getLibs()) {
+          Directory source = library.getLayout().getProjectDirectory();
+          Provider<Directory> stagedLibrary = project.getLayout().getBuildDirectory()
+              .dir("npmWorkspace/.libraries/" + library.getName());
+          stagedLibraries.put(library, registerNpmWorkspace(library, "setupLibraryWorkspace",
+              source, stagedLibrary, false, Map.of()));
+          libraryLinks.put(source.getAsFile(), stagedLibrary);
+        }
+        workspace.set(project.getLayout().getBuildDirectory().dir("npmWorkspace"));
+        workspaceNode.getNodeProjectDir().set(workspace);
+        TaskProvider<SetupModuleWorkspaceTask> setupWorkspace = registerNpmWorkspace(project, "setupModuleWorkspace",
+            sourceWorkspace, workspace, true, libraryLinks);
+        setupWorkspace.configure(task -> task.dependsOn(stagedLibraries.values()));
+        npmrc4download.configure(task -> task.dependsOn(setupWorkspace));
+      }
       for (Project subproject : extension.getLibs()) {
+        TaskProvider<SetupModuleWorkspaceTask> stagedLibrary = stagedLibraries.get(subproject);
+        Provider<RegularFile> libraryManifest = stagedLibrary == null
+            ? subproject.provider(() -> subproject.getLayout().getProjectDirectory().file("package.json"))
+            : stagedLibrary.flatMap(SetupModuleWorkspaceTask::getPackageJson);
+        if (stagedLibrary != null) {
+          npmInstall.configure(task -> task.getInputs().file(libraryManifest).withPropertyName(
+              "libraryManifest." + subproject.getName()));
+        }
+
+        // The npm tasks of the lib (buildLib, testLib, publishLib) need the node plugin in the lib, but they run in
+        // the workspace (this project: package.json, angular.json, node_modules) with the node of the workspace.
+        // Only the workspace sets node up and installs the packages: the setup tasks of a lib would download node
+        // again, or, in the node directory of the workspace, empty it while tasks of the workspace use it
         subproject.getPluginManager().apply(NodePlugin.class);
         subproject.getPlugins().withId("com.github.node-gradle.node", plugin -> {
           NodeExtension node = subproject.getExtensions().getByType(NodeExtension.class);
-          node.getNodeProjectDir().set(project.getLayout().getProjectDirectory());
+          node.getNodeProjectDir().set(workspace);
           node.getFastNpmInstall().set(true);
+          node.getDownload().set(workspaceNode.getDownload());
+          node.getVersion().set(workspaceNode.getVersion());
+          node.getNpmVersion().set(workspaceNode.getNpmVersion());
+          node.getDistBaseUrl().set(workspaceNode.getDistBaseUrl());
+          node.getWorkDir().set(workspaceNode.getWorkDir());
+          node.getNpmWorkDir().set(workspaceNode.getNpmWorkDir());
+          for (String setupTask : List.of(NodeSetupTask.NAME, NpmSetupTask.NAME, NpmInstallTask.NAME)) {
+            subproject.getTasks().named(setupTask).configure(task -> {
+              task.setEnabled(false);
+              task.dependsOn(project.getTasks().named(setupTask));
+            });
+          }
         });
         if (!inRTE(subproject)) {
           subproject.getPluginManager().apply(MGBasePlugin.class);
@@ -335,10 +398,6 @@ public class ModuleFrontendPlugin extends ALazyPublishingPlugin implements Plugi
         TaskProvider<UMLPJava2TSTask> umlpJava2ts = subproject.getTasks().register(UMLP_JAVA2TS_TASK, UMLPJava2TSTask.class, task -> {
           task.setGroup(UMLP_GROUP_NAME);
 
-          if (!domainNames.isEmpty()) {
-            task.getDomain().set(domainNames);
-          }
-
           task.getJSweetAdapterDir().set(umlp2jsweetAdapterDir);
           if (srcUMLPJSweet.getAsFile().exists()) {
             task.getHandWrittenJSweetDir().set(srcUMLPJSweet);
@@ -405,6 +464,11 @@ public class ModuleFrontendPlugin extends ALazyPublishingPlugin implements Plugi
           task.getOutputDir().set(subproject.getLayout().getBuildDirectory().dir("gui2sym"));
 
           task.getTSlib().set(libQName);
+          // as gui2java: calls of domain methods are generated as command executions of the main domain
+          if (!domainNames.isEmpty()) {
+            task.getDomain().set(Collections.emptyList());
+            task.getDomain().addAll(domainNames);
+          }
           task.dependsOn(cd2sym);
           task.onlyIf(t -> guiPresent);
         });
@@ -449,6 +513,8 @@ public class ModuleFrontendPlugin extends ALazyPublishingPlugin implements Plugi
           if (!inRTE(subproject)) {
             task.getSymbolPath().from(subproject.getConfigurations().named(MONTIGEM_MODULE_GUI_SYMBOLS_CONFIG));
             task.getSymbolPath().from(subproject.getConfigurations().named(MONTIGEM_MODULE_IMPORT_MAP_CONFIG));
+            // the domain symbols of the used modules, whose classes are tagged 'managed'
+            task.getSymbolPath().from(subproject.getConfigurations().named(MONTIGEM_MODULE_UMLP_SYMBOLS_CONFIG));
           }
           if (!domainNames.isEmpty()) {
             task.getDomain().set(Collections.emptyList());
@@ -530,6 +596,11 @@ public class ModuleFrontendPlugin extends ALazyPublishingPlugin implements Plugi
           task.onlyIf(t -> guiPresent);
         });
 
+        // the Java sources of other modules this lib uses
+        if (!inRTE(subproject)) {
+          addModuleSources(registerExtractModuleSources(subproject), umlpJava2ts, guiJava2ts);
+        }
+
         // writes where the generated code is, for the scripts in devScripts/generatorcompare
         TaskProvider<PrepareGeneratorDiffTask> prepareGeneratorDiff = PrepareGeneratorDiffTask.register(subproject);
         prepareGeneratorDiff.configure(task -> {
@@ -585,14 +656,33 @@ public class ModuleFrontendPlugin extends ALazyPublishingPlugin implements Plugi
           });
         }
 
+        // the entry file of the lib exports every transpiled domain class and GUI component,
+        // unless the lib has a hand-written index.ts
+        TaskProvider<GenerateLibIndexTask> generateIndex = subproject.getTasks().register(
+            GENERATE_INDEX_TASK, GenerateLibIndexTask.class, task -> {
+              task.setGroup("build");
+              task.setDescription("Generates the entry file index.ts of the lib, unless it is hand-written.");
+              task.getDomainSources().from(umlpJava2ts.flatMap(UMLPJava2TSTask::getOutputDir));
+              task.getGuiSources().from(guiJava2ts.flatMap(GUIJava2TSTask::getOutputDir));
+              task.getHandWrittenSources().from(srcGUI);
+              task.getIndexFile().set(subproject.getLayout().getProjectDirectory().file("index.ts"));
+            });
+        // Everything needed to compile against the lib sources: the transpiled code and the entry file.
+        // Apps that link the lib folder (e.g., app/libs/@montigem/<lib>) depend on this task only
+        TaskProvider<Task> prepareLib = subproject.getTasks().register(PREPARE_LIB_TASK, task -> {
+          task.setGroup("build");
+          task.setDescription("Generates the sources of the lib: the transpiled code and index.ts.");
+          task.dependsOn(umlpJava2ts, guiJava2ts, generateIndex);
+        });
+
         TaskProvider<NpmTask> buildLib = subproject.getTasks().register(BUILD_LIB_TASK, NpmTask.class, task -> {
           task.setGroup("build");
-          task.dependsOn(npmInstall, guiJava2ts);
+          task.dependsOn(npmInstall, prepareLib);
           if (inUMLP(subproject) && !inRTE(subproject) && useLocalDependencies(subproject)) {
             task.dependsOn(subproject.project(":umlp-rte:frontend").getTasks().named("build"));
           }
           task.getArgs().addAll(libQName.map(v -> List.of("run", "build", v)));
-          task.getWorkingDir().set(p.getLayout().getProjectDirectory().getAsFile());
+          task.getWorkingDir().set(workspace.map(dir -> dir.file(".")));
           task.getEnvironment().putAll(isolatedNpmEnvironment);
           task.getInputs().files(srcGUI.getAsFileTree().matching(pattern -> {
             pattern.exclude("**/build/**");
@@ -602,12 +692,31 @@ public class ModuleFrontendPlugin extends ALazyPublishingPlugin implements Plugi
           task.getInputs().files(subproject.fileTree(gui2java2tsDir, spec -> spec.exclude("**/*.java")))
               .withPropertyName("generatedSources");
           task.getInputs().files(subproject.file("index.ts"), subproject.file("ng-package.json"),
-              subproject.file("package.json")).withPropertyName("libConfig");
+              libraryManifest).withPropertyName("libConfig");
           task.getInputs().files(p.file("angular.json"), p.file("tsconfig.json"),
-              p.file("tsconfig.prod.json"), p.file("package.json")).withPropertyName("workspaceConfig");
+              p.file("tsconfig.prod.json"), workspace.map(dir -> dir.file("package.json"))).withPropertyName("workspaceConfig");
           // e.g. `build/dist/login/`
           task.getOutputs().dir(libBuildDir);
         });
+        if (stagedLibrary != null) {
+          Provider<RegularFile> index = generateIndex.flatMap(GenerateLibIndexTask::getIndexFile);
+          Provider<RegularFile> stagedIndex = stagedLibrary.flatMap(task -> task.getWorkspace().file("index.ts"));
+          TaskProvider<Task> stageLibraryIndex = subproject.getTasks().register("stageLibraryIndex", task -> {
+            task.getInputs().file(index);
+            task.getOutputs().file(stagedIndex);
+            task.dependsOn(stagedLibrary, generateIndex);
+            task.doLast(t -> {
+              try {
+                Files.copy(index.get().getAsFile().toPath(), stagedIndex.get().getAsFile().toPath(),
+                    StandardCopyOption.REPLACE_EXISTING);
+              } catch (IOException e) {
+                throw new UncheckedIOException(e);
+              }
+            });
+          });
+          // Keep the staging copy separate so npm install can run before source generation.
+          buildLib.configure(task -> task.dependsOn(stageLibraryIndex));
+        }
         buildSubprojects.add(buildLib);
 
         TaskProvider<NpmTask> testLib = subproject.getTasks().register(TEST_LIB_TASK, NpmTask.class, task -> {
@@ -615,12 +724,13 @@ public class ModuleFrontendPlugin extends ALazyPublishingPlugin implements Plugi
           task.dependsOn(buildLib, installTestBrowser);
           task.getArgs().addAll(libQName.map(v -> List.of("run", "test", v)));
           task.getTimeout().set(TEST_TIMEOUT);
-          task.getWorkingDir().set(p.getLayout().getProjectDirectory().getAsFile());
+          task.getWorkingDir().set(workspace.map(dir -> dir.file(".")));
           task.getEnvironment().putAll(isolatedNpmEnvironment);
           task.getInputs().files(srcGUI.getAsFileTree().matching(pattern -> {
             pattern.exclude( "**/*.md");
           }));
-          task.getInputs().files("angular.json", "tsconfig.json", "tsconfig.spec.json", "package.json");
+          task.getInputs().files(p.file("angular.json"), p.file("tsconfig.json"), p.file("tsconfig.spec.json"),
+              workspace.map(dir -> dir.file("package.json")));
           //TODO outputs task.getOutputs().dir(libBuildDir);
           task.onlyIf("lib directory contains *.spec.ts files", t ->
               !srcGUI.getAsFileTree().matching(pattern -> pattern.include("**/*.spec.ts")).isEmpty()
@@ -650,7 +760,7 @@ public class ModuleFrontendPlugin extends ALazyPublishingPlugin implements Plugi
               : Map.of()));
           task.doFirst(t -> {
             try {
-              String version = readJson(subproject.file("package.json")).get("version").getAsString();
+              String version = readJson(libraryManifest.get().getAsFile()).get("version").getAsString();
               File builtPackageJson = libBuildDir.get().file("package.json").getAsFile();
               JsonObject packageJson = readJson(builtPackageJson);
               packageJson.addProperty("version", prepatchVersion(version, timestamp));
@@ -690,6 +800,77 @@ public class ModuleFrontendPlugin extends ALazyPublishingPlugin implements Plugi
     });
     TaskProvider<Task> test = project.getTasks().named("test");
     test.configure(task -> task.dependsOn(testSubprojects));
+  }
+
+  private static File packageOverride(Directory source) {
+    File siblingOverride = source.file("package.override.json").getAsFile();
+    return siblingOverride.isFile() ? siblingOverride : source.file("config/package.override.json").getAsFile();
+  }
+
+  private static boolean requiresManifestResolution(Project project, Directory source) {
+    return packageOverride(source).isFile() || FrontendJson.referencesProperties(
+        project.getProviders().fileContents(source.file("package.json")).getAsText().getOrElse(""));
+  }
+
+  private static TaskProvider<SetupModuleWorkspaceTask> registerNpmWorkspace(Project project, String taskName,
+      Directory source, Provider<Directory> destination, boolean root, Map<File, Provider<Directory>> libraryLinks) {
+    return project.getTasks().register(taskName, SetupModuleWorkspaceTask.class, task -> {
+      task.setGroup(UMLP_GROUP_NAME);
+      task.setDescription("Stages the npm workspace with its resolved package manifest.");
+      task.getPackageTemplate().set(source.file("package.json"));
+      File override = packageOverride(source);
+      if (override.isFile()) {
+        task.getPackageOverride().fileValue(override);
+      }
+      task.getWorkspace().set(destination);
+      Provider<Directory> buildDir = project.getLayout().getBuildDirectory();
+      Provider<Directory> linkTarget = root ? buildDir.map(dir -> dir.dir("dist")) : buildDir;
+      task.getRequiredLinkTarget().set(linkTarget);
+      RegularFile packageLock = source.file("package-lock.json");
+      if (root && packageLock.getAsFile().isFile()) {
+        task.getPackageLock().set(packageLock);
+      }
+      task.getWorkspaceFiles().from(project.fileTree(source, spec -> {
+        spec.include("*");
+        spec.exclude("package.json", "package.override.json", "package-lock.json", ".npmrc", ".git",
+            "*.gradle", "*.gradle.kts");
+        if (!root) {
+          spec.exclude("index.ts");
+        }
+      }));
+      if (!root) {
+        task.getSourceDirectories().from(buildDir.map(build ->
+            workspaceSourceDirectories(source, build.getAsFile(), false)));
+      }
+      task.getLinks().set(destination.map(dir -> {
+        Map<File, File> links = new LinkedHashMap<>();
+        File build = buildDir.get().getAsFile();
+        if (root) {
+          for (File directory : workspaceSourceDirectories(source, build, true)) {
+            Provider<Directory> staged = libraryLinks.get(directory);
+            links.put(dir.dir(directory.getName()).getAsFile(), staged == null ? directory : staged.get().getAsFile());
+          }
+        }
+        // Keep ng-packagr's relative output path and the generated imports in index.ts.
+        Path sourcePath = source.getAsFile().toPath();
+        if (root) {
+          links.put(dir.dir("build/dist").getAsFile(), linkTarget.get().getAsFile());
+        } else if (!build.toPath().equals(sourcePath) && build.toPath().startsWith(sourcePath)) {
+          String relativeBuild = sourcePath.relativize(build.toPath()).toString();
+          links.put(dir.dir(relativeBuild).getAsFile(), build);
+        }
+        return links;
+      }));
+    });
+  }
+
+  private static List<File> workspaceSourceDirectories(Directory source, File build, boolean root) {
+    File[] directories = source.getAsFile().listFiles(file -> file.isDirectory()
+        && !file.getName().startsWith(".")
+        && !file.getName().equals("node_modules")
+        && (!root || !Set.of("build", "dist").contains(file.getName()))
+        && !file.equals(build));
+    return directories == null ? List.of() : List.of(directories);
   }
 
   public static void addUMLPSymbolsJarAttributes(Configuration config, Project project) {

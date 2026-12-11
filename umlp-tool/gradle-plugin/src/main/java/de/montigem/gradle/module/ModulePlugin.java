@@ -1,6 +1,8 @@
 package de.montigem.gradle.module;
 
+import de.montigem.gradle.BackendPlugin;
 import de.montigem.gradle.MGBasePlugin;
+import de.montigem.gradle.specific.UMLP2JavaTask;
 import de.montigem.gradle.specific.UMLP2SymTask;
 import de.se_rwth.commons.logging.Log;
 import org.gradle.api.Plugin;
@@ -44,6 +46,7 @@ public class ModulePlugin extends ALazyPublishingPlugin implements Plugin<Projec
   public static final String UMLP2SYM_CONFIG = "umlp2symConfig";
   public static final String GUI2SYM_CONFIG = "gui2symConfig";
   public static final String GUI2JAVA_CONFIG = "gui2javaConfig";
+  public static final String MODULE_SOURCES_CONFIG = "moduleSourcesConfig";
   public static final String GENERATOR_EXTENSION_COMPILE_CONFIG = "generatorExtensionCompile";
 
   @Inject
@@ -67,6 +70,10 @@ public class ModulePlugin extends ALazyPublishingPlugin implements Plugin<Projec
     Project backend = project.findProject(project.getPath() + ":backend");
     if (backend != null) {
       project.getDependencies().add("api", backend);
+      // in modules, the domain classes import each other file-relatively in the TypeScript code,
+      // as the module's npm library is built from them (applications: root-relatively, see BackendPlugin)
+      backend.getTasks().withType(UMLP2JavaTask.class).configureEach(task ->
+          task.getTSModuleInternal().set(BackendPlugin.TS_MODULE_FILE_RELATIVE));
     }
 
     var javaComponent = (AdhocComponentWithVariants) project.getComponents().getByName("java");
@@ -229,6 +236,35 @@ public class ModulePlugin extends ALazyPublishingPlugin implements Plugin<Projec
       javaComponent.addVariantsFromConfiguration(gui2javaConfig, ConfigurationVariantDetails::mapToOptional);
     }
 
+    // The Java sources of the backend and the frontend, for the JSweet tasks of applications (montigemModuleSources):
+    // JSweet copies default methods of interfaces into the implementing classes, so it needs the sources of the
+    // module's interfaces, e.g., of the observers of module classes that application classes extend
+    // (see "Why applications need the Java sources of a module" in docs/unstructured/ModuleSystem.md).
+    // Not for the RTE, applications do not compile it from sources
+    if (!inRTE(project) && (backend != null || frontend != null)) {
+      Configuration moduleSourcesConfig = project.getConfigurations().create(MODULE_SOURCES_CONFIG, conf -> {
+        conf.setCanBeConsumed(true);
+        conf.setCanBeResolved(false);
+        conf.setDescription("Published Java sources of the module's backend and frontend");
+        addModuleSourcesJarAttributes(conf, project);
+      });
+      javaComponent.addVariantsFromConfiguration(moduleSourcesConfig, ConfigurationVariantDetails::mapToOptional);
+      for (Project sub : new Project[]{backend, frontend}) {
+        if (sub != null) {
+          publishModuleSourcesJar(sub);
+          project.getDependencies().add(moduleSourcesConfig.getName(), sub);
+        }
+      }
+    }
+  }
+
+  public static void addModuleSourcesJarAttributes(Configuration config, Project project) {
+    config.attributes(it -> {
+      it.attribute(Category.CATEGORY_ATTRIBUTE, project.getObjects().named(Category.class, Category.LIBRARY));
+      it.attribute(Usage.USAGE_ATTRIBUTE, project.getObjects().named(Usage.class, "montigem-module-sources"));
+      it.attribute(Bundling.BUNDLING_ATTRIBUTE, project.getObjects().named(Bundling.class, Bundling.EXTERNAL));
+      it.attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, project.getObjects().named(LibraryElements.class, LibraryElements.JAR));
+    });
   }
 
   public static void addUMLPModelsJarAttributes(Configuration config, Project project) {

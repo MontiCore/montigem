@@ -69,7 +69,13 @@ public class ManagerMockDecorator extends AbstractDecorator {
 
     // methods
     getCD4C().addMethod(managerClass, "umlp.managermock.MockConstructor", name);
-    getCD4C().addMethod(managerClass, "umlp.managermock.Init", name);
+    // the delegating mocks of the extended CDs (cf. MockDelegationManagerDecorator), e.g., TestModule4ItTestModuleMock
+    List<String> superDelegateManagerNames = new ArrayList<>();
+    for (var ex : this.getExtendedDefinitions(origCD)) {
+      superDelegateManagerNames.add(
+          MockDelegationManagerDecorator.getDelegationMockName(ex.getCDDefinition().getName(), name));
+    }
+    getCD4C().addMethod(managerClass, "umlp.managermock.Init", name, name + SUFFIX, superDelegateManagerNames);
     getCD4C().addMethod(managerClass, "umlp.managermock.DoGetFreeGemId");
     getCD4C().addMethod(managerClass, "umlp.managermock.ErrorNotificationScope");
     getCD4C().addMethod(managerClass, "umlp.managermock.SecretlyAdaptNextGemId");
