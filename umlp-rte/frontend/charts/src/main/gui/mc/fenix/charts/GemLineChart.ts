@@ -63,7 +63,7 @@ export class GemLineChart extends GemLineChartComponent implements OnInit, After
     legend: { orientation: 'v', yanchor: 'auto', y: 0.5, xanchor: 'left', x: 1.02 },
     xaxis: {
       automargin: true,
-      tickangle: 0,
+      tickangle: 'auto',
       tickfont: { size: 12 }
     },
     yaxis: {
@@ -218,7 +218,7 @@ export class GemLineChart extends GemLineChartComponent implements OnInit, After
     const isSmall = width < 450 || height < 250;
     const fontSize = 12;
 
-    this._layout.xaxis = { ...this._layout.xaxis, tickangle: isSmall ? -30 : 0, tickfont: { size: fontSize } };
+    this._layout.xaxis = { ...this._layout.xaxis, tickangle: isSmall ? -30 : 'auto', tickfont: { size: fontSize } };
     this._layout.yaxis = { ...this._layout.yaxis, tickfont: { size: fontSize } };
 
     if (this._layout.legend) {
