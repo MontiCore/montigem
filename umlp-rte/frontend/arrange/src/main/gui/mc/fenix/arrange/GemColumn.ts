@@ -68,5 +68,11 @@ export class GemColumn extends GemColumnComponent {
     }
   }
 
+  /** Applies `hostClass` in addition to the classes that are set on the element. */
+  @HostBinding('class')
+  public get hostClassBinding(): string {
+    return this.getHostClass() ?? '';
+  }
+
   public ngOnInit(): void { }
 }

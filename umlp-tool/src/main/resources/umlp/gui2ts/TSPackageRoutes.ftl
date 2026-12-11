@@ -3,9 +3,8 @@
 ${tc.signature("packageRoute", "componentRoutes", "defaultRoute")}
 <#assign subRoutes = packageRoute.getChildren()>
 import { Route } from "@angular/router";
-<#list componentRoutes as route>
-  import { ${route.getImportedSymbolName()} } from "${route.getImportPathNoExt()}";
-</#list>
+<#-- Page components are lazy loaded per route (loadComponent) so that opening one page
+     does not download every page of the package (and all their dependencies). -->
 
 <#list subRoutes as route>
   import { routes as ${route.getAlias()} } from "${route.getImportPath()}";
@@ -25,7 +24,7 @@ export const routes: Route[] = [
 <#list componentRoutes as route>
   {
     path: "${route.getUrl()}",
-    component: ${route.getImportedSymbolName()}
+    loadComponent: () => import("${route.getImportPathNoExt()}").then(m => m.${route.getImportedSymbolName()})
   },
 </#list>
 ]

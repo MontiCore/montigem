@@ -23,7 +23,13 @@ styleUrls: [<#list scssPaths as path>'${path}',</#list>]
 @Component({
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [...config.imports],
+  imports: [
+    CommonModule,
+<#list importedComponents as imp>
+  <#assign simpleName = genHelper.getModuleName(imp)>
+    ${simpleName},
+</#list>
+  ],
   selector: config.selector,
   templateUrl: config.templateUrl,
   styles: config.styles,

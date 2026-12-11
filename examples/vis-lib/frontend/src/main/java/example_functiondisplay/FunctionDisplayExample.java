@@ -104,7 +104,7 @@ public class FunctionDisplayExample extends FunctionDisplayExampleTOP {
       };
 
       ArrayList<Function4Display> subs = new ArrayList<>();
-      
+
       for (int i = 0; i < colors.length; i++) {
           String color = colors[i];
 
@@ -125,14 +125,14 @@ public class FunctionDisplayExample extends FunctionDisplayExampleTOP {
           pOut.setBorderColor(color);
           pOut.setBorderColorHover(color);
           f.setOutList(Arrays.asList(pOut));
-          
+
           Port4Display pIn = new Port4Display();
           pIn.setName("in");
           pIn.setBackgroundColor("white");
           pIn.setBorderColor(color);
           pIn.setBorderColorHover(color);
           f.setInList(Arrays.asList(pIn));
-          
+
           subs.add(f);
       }
 
@@ -140,21 +140,21 @@ public class FunctionDisplayExample extends FunctionDisplayExampleTOP {
       for (int i = 0; i < subs.size() - 1; i++) {
           Function4Display src = subs.get(i);
           Function4Display target = subs.get(i + 1);
-          
+
           Port4Display out = src.getOutList().get(0);
           Port4Display in = target.getInList().get(0);
-          
+
           Channel4Display channel = new Channel4Display();
           // Use the source function's color for the channel
           String color = colors[i];
           channel.setLineColor(color);
           channel.setLineColorHover(color);
-          
+
           out.setChannel4Display(channel);
           in.setChannel4Display(channel);
           channel.setPort4DisplayList(Arrays.asList(out, in));
       }
-      
+
       Function4Display root = new Function4Display();
       root.setName("colored_root");
       root.setSubFunctionList(subs);
@@ -193,12 +193,12 @@ public class FunctionDisplayExample extends FunctionDisplayExampleTOP {
 
     // Channel from a.out to b.in1, c.in2, d.in2
     Channel4Display channel = new Channel4Display();
-    
+
     aOut.setChannel4Display(channel);
     bIn1.setChannel4Display(channel);
     cIn2.setChannel4Display(channel);
     dIn2.setChannel4Display(channel);
-    
+
     ArrayList<Port4Display> portList = new ArrayList<>();
     portList.add(aOut);
     portList.add(bIn1);
@@ -215,32 +215,32 @@ public class FunctionDisplayExample extends FunctionDisplayExampleTOP {
   @Override
   public Function4Display getWideData() {
     ArrayList<Function4Display> subFunctions = new ArrayList<>();
-    
+
     // Create a chain of many components to make the diagram wide
     int numComponents = 15;
     Port4Display previousOut = null;
-    
+
     for (int i = 0; i < numComponents; i++) {
         Function4Display f = new Function4Display();
         f.setName("comp_" + i);
-        
+
         // Input port (for all except the first)
         if (previousOut != null) {
             Port4Display pIn = new Port4Display();
             pIn.setName("in");
             f.setInList(Arrays.asList(pIn));
-            
+
             // Connect previous output to this input
             Channel4Display channel = new Channel4Display();
             previousOut.setChannel4Display(channel);
             pIn.setChannel4Display(channel);
-            
+
             ArrayList<Port4Display> portList = new ArrayList<>();
             portList.add(previousOut);
             portList.add(pIn);
             channel.setPort4DisplayList(portList);
         }
-        
+
         // Output port (for all except the last)
         if (i < numComponents - 1) {
             Port4Display pOut = new Port4Display();
@@ -248,14 +248,14 @@ public class FunctionDisplayExample extends FunctionDisplayExampleTOP {
             f.setOutList(Arrays.asList(pOut));
             previousOut = pOut;
         }
-        
+
         subFunctions.add(f);
     }
-    
+
     Function4Display root = new Function4Display();
     root.setName("wide_root");
     root.setSubFunctionList(subFunctions);
-    
+
     return root;
   }
 
@@ -281,14 +281,30 @@ public class FunctionDisplayExample extends FunctionDisplayExampleTOP {
     p2.setName("in");
     car2.setInList(Arrays.asList(p2));
 
+    // Output port on Car 2 that is routed to the root output port
+    Port4Display car2Out = new Port4Display();
+    car2Out.setName("out");
+    car2.setOutList(Arrays.asList(car2Out));
+
     Channel4Display channel = new Channel4Display();
     channel.setLineColor("blue");
     p1.setChannel4Display(channel);
     p2.setChannel4Display(channel);
     channel.setPort4DisplayList(Arrays.asList(p1, p2));
 
+    // Root output port (like the injection molding output going to the big box)
+    Port4Display rootOut = new Port4Display();
+    rootOut.setName("manualOutput");
+
+    Channel4Display rootOutChannel = new Channel4Display();
+    rootOutChannel.setLineColor("blue");
+    car2Out.setChannel4Display(rootOutChannel);
+    rootOut.setChannel4Display(rootOutChannel);
+    rootOutChannel.setPort4DisplayList(Arrays.asList(car2Out, rootOut));
+
     Function4Display root = new Function4Display();
     root.setName("image_root");
+    root.setOutList(Arrays.asList(rootOut));
     root.setSubFunctionList(Arrays.asList(car1, car2));
     return root;
   }

@@ -2,6 +2,7 @@
 package mc.fenix.functiondisplay;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.function.Consumer;
 
 /**
@@ -25,6 +26,14 @@ classdiagram FunctionStructure4Fenix {
       String imageUrl = "";
       /** If false, the component and its children are hidden. */
       boolean visible = true;
+      /** Optional list of state labels (e.g. "Temperature: 23.5 °C") shown inside the node. */
+      List<String> stateLabels;
+      /**
+        Line style of the border, following the function structure notation of Pahl & Beitz
+        [PBFG07, Fig. 2.4]: "solid" (main function), "dashed"
+        (auxiliary function) or "dashdot" (system boundary).
+      */
+      String borderStyle = "solid";
     }
 
     /**
@@ -37,6 +46,13 @@ classdiagram FunctionStructure4Fenix {
       String lineColorHover = "#407fb7";
       /** If false, the channel is not rendered. */
       boolean visible = true;
+      /** Optional label shown on the channel line (e.g. current SI-unit value). */
+      String channelLabel = "";
+      /**
+        Line style encoding the type of flow (DR4), following Pahl & Beitz [PBFG07, Fig. 2.4]:
+        "solid" (flow of energy, thin line), "double" (flow of material, hollow double line) or "dashed" (flow of signals).
+      */
+      String lineStyle = "solid";
     }
 
     /**

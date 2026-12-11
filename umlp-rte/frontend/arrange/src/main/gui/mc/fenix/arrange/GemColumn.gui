@@ -61,6 +61,10 @@ component GemColumn(
     are defined, `component` is shown first.
   */
   GUIViewElement component,
-  /** **Deprecated.** */
-  String style = ""
+  /** **Deprecated.** Ignored, use `hostClass`. */
+  String style = "",
+  /**
+    Style classes for the host element, separated by spaces. The classes are defined in the stylesheet of the surrounding component. The class of a named instance is always set.
+  */
+  String hostClass = ""
 )
