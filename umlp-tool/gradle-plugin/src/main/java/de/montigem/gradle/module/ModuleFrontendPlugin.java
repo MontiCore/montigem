@@ -15,8 +15,10 @@ import de.montigem.gradle.DependencyPlugin;
 import de.montigem.gradle.MGBasePlugin;
 import de.montigem.gradle.specific.CreateNpmrcTask;
 import de.montigem.gradle.specific.GUIJava2TSTask;
+import de.montigem.gradle.specific.FrontendJson;
 import de.montigem.gradle.specific.GenerateLibIndexTask;
 import de.montigem.gradle.specific.PrepareGeneratorDiffTask;
+import de.montigem.gradle.specific.SetupModuleWorkspaceTask;
 import de.montigem.gradle.specific.GUI2JavaTask;
 import de.montigem.gradle.specific.GUI2SymTask;
 import de.montigem.gradle.specific.integrationtesting.LocalNpmAdduserTask;
@@ -66,6 +68,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -151,18 +154,68 @@ public class ModuleFrontendPlugin extends ALazyPublishingPlugin implements Plugi
     // dist-tag of the MontiGem version, e.g. `g-7.10.0`, and their peer dependencies on @umlp and
     // @montigem libs point to this tag
     String timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss"));
+    NodeExtension workspaceNode = project.getExtensions().getByType(NodeExtension.class);
+    Directory sourceWorkspace = project.getLayout().getProjectDirectory();
+    RegularFile packageTemplate = sourceWorkspace.file("package.json");
+    RegularFile siblingOverride = sourceWorkspace.file("package.override.json");
+    RegularFile configOverride = sourceWorkspace.file("config/package.override.json");
+    RegularFile packageOverride = siblingOverride.getAsFile().isFile() ? siblingOverride : configOverride;
+    boolean resolvePackage = packageOverride.getAsFile().isFile()
+        || FrontendJson.referencesProperties(project.getProviders().fileContents(packageTemplate).getAsText().getOrElse(""));
+    Provider<Directory> workspace = resolvePackage
+        ? project.getLayout().getBuildDirectory().dir("npmWorkspace")
+        : project.provider(() -> sourceWorkspace);
+    if (resolvePackage) {
+      workspaceNode.getNodeProjectDir().set(workspace);
+    }
+    Provider<RegularFile> downloadNpmrc = workspace.map(dir -> dir.file(".npmrc"));
     Provider<Map<String, String>> isolatedNpmEnvironment = project.getProviders().provider(() ->
         useLocalNpmRepo.get() || publishToLocalNpmRepo.get()
-            ? Map.of("npm_config_userconfig", project.getLayout().getProjectDirectory()
-                .file(".npmrc").getAsFile().getAbsolutePath())
+            ? Map.of("npm_config_userconfig", downloadNpmrc.get().getAsFile().getAbsolutePath())
             : Map.of());
 
-    // create .npmrc near build.gradle for `npm install`
     TaskProvider<CreateNpmrcTask> npmrc4download = project.getTasks().register("npmrc4download", CreateNpmrcTask.class, task -> {
       task.setGroup(UMLP_GROUP_NAME);
-      task.getNpmrcFile().set(project.getLayout().getProjectDirectory().file(".npmrc"));
+      task.getNpmrcFile().set(downloadNpmrc);
       task.getUseLocalNpmRepo().set(useLocalNpmRepo);
     });
+    if (resolvePackage) {
+      TaskProvider<SetupModuleWorkspaceTask> setupWorkspace = project.getTasks().register(
+          "setupModuleWorkspace", SetupModuleWorkspaceTask.class, task -> {
+            task.setGroup(UMLP_GROUP_NAME);
+            task.setDescription("Resolves Gradle properties in the module's npm workspace manifest.");
+            task.getPackageTemplate().set(packageTemplate);
+            if (packageOverride.getAsFile().isFile()) {
+              task.getPackageOverride().set(packageOverride);
+            }
+            task.getWorkspace().set(workspace);
+            task.getDistDirectory().set(project.getLayout().getBuildDirectory().dir("dist"));
+            RegularFile packageLock = sourceWorkspace.file("package-lock.json");
+            if (packageLock.getAsFile().isFile()) {
+              task.getPackageLock().set(packageLock);
+            }
+            task.getWorkspaceFiles().from(project.fileTree(sourceWorkspace, spec -> {
+              spec.include("*");
+              spec.exclude("package.json", "package.override.json", "package-lock.json", ".npmrc", ".git", "*.gradle", "*.gradle.kts");
+            }));
+            task.getLinks().set(workspace.map(dir -> {
+              Map<File, File> links = new LinkedHashMap<>();
+              File[] directories = sourceWorkspace.getAsFile().listFiles(file -> file.isDirectory()
+                  && !file.getName().startsWith(".")
+                  && !Set.of("build", "dist", "node_modules").contains(file.getName())
+                  && !file.equals(project.getLayout().getBuildDirectory().get().getAsFile()));
+              if (directories != null) {
+                for (File directory : directories) {
+                  links.put(dir.dir(directory.getName()).getAsFile(), directory);
+                }
+              }
+              File dist = task.getDistDirectory().get().getAsFile();
+              links.put(dir.dir("build/dist").getAsFile(), dist);
+              return links;
+            }));
+          });
+      npmrc4download.configure(task -> task.dependsOn(setupWorkspace));
+    }
     TaskProvider<NpmTask> npmInstall = project.getTasks().named("npmInstall", NpmTask.class);
     npmInstall.configure(task -> {
       task.dependsOn(npmrc4download);
@@ -182,7 +235,7 @@ public class ModuleFrontendPlugin extends ALazyPublishingPlugin implements Plugi
       task.getArgs().set(List.of("install", "chromium-headless-shell"));
       task.getEnvironment().putAll(isolatedNpmEnvironment);
       task.onlyIf("playwright is installed", t ->
-          project.getLayout().getProjectDirectory().file("node_modules/playwright-core").getAsFile().exists());
+          workspace.get().dir("node_modules/playwright-core").getAsFile().exists());
       // the Angular unit-test runner launches this Chrome instead, e.g. in CI
       task.onlyIf("CHROME_BIN is not set", t ->
           !project.getProviders().environmentVariable("CHROME_BIN").isPresent());
@@ -279,8 +332,7 @@ public class ModuleFrontendPlugin extends ALazyPublishingPlugin implements Plugi
         subproject.getPluginManager().apply(NodePlugin.class);
         subproject.getPlugins().withId("com.github.node-gradle.node", plugin -> {
           NodeExtension node = subproject.getExtensions().getByType(NodeExtension.class);
-          NodeExtension workspaceNode = project.getExtensions().getByType(NodeExtension.class);
-          node.getNodeProjectDir().set(project.getLayout().getProjectDirectory());
+          node.getNodeProjectDir().set(workspace);
           node.getFastNpmInstall().set(true);
           node.getDownload().set(workspaceNode.getDownload());
           node.getVersion().set(workspaceNode.getVersion());
@@ -645,7 +697,7 @@ public class ModuleFrontendPlugin extends ALazyPublishingPlugin implements Plugi
             task.dependsOn(subproject.project(":umlp-rte:frontend").getTasks().named("build"));
           }
           task.getArgs().addAll(libQName.map(v -> List.of("run", "build", v)));
-          task.getWorkingDir().set(p.getLayout().getProjectDirectory().getAsFile());
+          task.getWorkingDir().set(workspace.map(dir -> dir.file(".")));
           task.getEnvironment().putAll(isolatedNpmEnvironment);
           task.getInputs().files(srcGUI.getAsFileTree().matching(pattern -> {
             pattern.exclude("**/build/**");
@@ -657,7 +709,7 @@ public class ModuleFrontendPlugin extends ALazyPublishingPlugin implements Plugi
           task.getInputs().files(subproject.file("index.ts"), subproject.file("ng-package.json"),
               subproject.file("package.json")).withPropertyName("libConfig");
           task.getInputs().files(p.file("angular.json"), p.file("tsconfig.json"),
-              p.file("tsconfig.prod.json"), p.file("package.json")).withPropertyName("workspaceConfig");
+              p.file("tsconfig.prod.json"), workspace.map(dir -> dir.file("package.json"))).withPropertyName("workspaceConfig");
           // e.g. `build/dist/login/`
           task.getOutputs().dir(libBuildDir);
         });
@@ -668,12 +720,13 @@ public class ModuleFrontendPlugin extends ALazyPublishingPlugin implements Plugi
           task.dependsOn(buildLib, installTestBrowser);
           task.getArgs().addAll(libQName.map(v -> List.of("run", "test", v)));
           task.getTimeout().set(TEST_TIMEOUT);
-          task.getWorkingDir().set(p.getLayout().getProjectDirectory().getAsFile());
+          task.getWorkingDir().set(workspace.map(dir -> dir.file(".")));
           task.getEnvironment().putAll(isolatedNpmEnvironment);
           task.getInputs().files(srcGUI.getAsFileTree().matching(pattern -> {
             pattern.exclude( "**/*.md");
           }));
-          task.getInputs().files("angular.json", "tsconfig.json", "tsconfig.spec.json", "package.json");
+          task.getInputs().files(p.file("angular.json"), p.file("tsconfig.json"), p.file("tsconfig.spec.json"),
+              workspace.map(dir -> dir.file("package.json")));
           //TODO outputs task.getOutputs().dir(libBuildDir);
           task.onlyIf("lib directory contains *.spec.ts files", t ->
               !srcGUI.getAsFileTree().matching(pattern -> pattern.include("**/*.spec.ts")).isEmpty()
