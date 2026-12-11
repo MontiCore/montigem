@@ -36,36 +36,37 @@ For MontiGem users:
   * line 11 - allow lists in `iterate`
   
 -->
+## 2026-11-25: 7.10.1-SNAPSHOT
+* Update to Spring Boot 4.2.0 (Spring Framework 7, Spring Security 7, Jackson 3) and Spring Shell 4.0.4.
+  Steps for projects using the generator:
+  * `gradle.properties`: `spring_version=4.2.0`, `spring_shell_version=4.0.4`
+  * Backend `build.gradle`:
+    * `spring-boot-starter-web` is renamed to `spring-boot-starter-webmvc`
+    * `spring-shell-starter` is replaced by `spring-shell-starter-jni`, as the plain starter no longer
+      contains JLine and Shell fails at startup (`ThemeRegistry` not found)
+  * Hand-written code:
+    * Remove the `DataSourceAutoConfiguration` and `HibernateJpaAutoConfiguration` imports and
+      exclusions when the corresponding Spring Boot JDBC and Hibernate modules are absent from
+      the runtime classpath. The generated `*ServerApplication` omits both exclusions.
+    * `ConfigurableServletWebServerFactory` moved to `org.springframework.boot.web.server.servlet`
+    * Jackson 3: `com.fasterxml.jackson.databind.ObjectMapper` becomes `tools.jackson.databind.ObjectMapper`
+      (the generated security config of the login module does this already)
+    * `StandardWebSocketClient.doHandshake(...)` was removed; use `execute(handler, headers, uri)`
+    * Do not use transitive `org.jline` classes; JLine is no longer on the classpath without the `jni` starter
+  * Spring Shell (`-use_shell`): the annotations `@ShellComponent`, `@ShellMethod`, `@ShellOption` and
+    `@ShellMethodAvailability` are removed. The generated shell API uses `@Component`, `@Command(name, description,
+      availabilityProvider)` and `@Option(longName)`. `UMLPShellAPI.isConnected()` is static and returns
+    `org.springframework.shell.core.command.availability.Availability`; the generated
+    `*ShellAPIApplication` exposes it as the `AvailabilityProvider` bean `isConnected`. Option names are
+    now given without the `--` prefix in `longName`.
+  * Not verified: the shell generation (`-use_shell`) compiles with the new annotations, but was not run
+    interactively. It still fails on qualified associations (`...ByMatNr`) as before.
+
+
 ## 2026-11-27: 7.10.0-SNAPSHOT
 * New module `@montigem/collabtext` with the component `GemCollabTextarea`, in which several users
   edit a plain text at the same time and see each other's cursors.
 * See demo application in examples/collabtext
-
-## 2026-11-25: 7.10.0-SNAPSHOT
-* Update to Spring Boot 4.2.0 (Spring Framework 7, Spring Security 7, Jackson 3) and Spring Shell 4.0.4.
-  Steps for projects using the generator:
-    * `gradle.properties`: `spring_version=4.2.0`, `spring_shell_version=4.0.4`
-    * Backend `build.gradle`:
-        * `spring-boot-starter-web` is renamed to `spring-boot-starter-webmvc`
-        * `spring-shell-starter` is replaced by `spring-shell-starter-jni`, as the plain starter no longer
-          contains JLine and Shell fails at startup (`ThemeRegistry` not found)
-    * Hand-written code:
-        * Remove the `DataSourceAutoConfiguration` and `HibernateJpaAutoConfiguration` imports and
-          exclusions when the corresponding Spring Boot JDBC and Hibernate modules are absent from
-          the runtime classpath. The generated `*ServerApplication` omits both exclusions.
-        * `ConfigurableServletWebServerFactory` moved to `org.springframework.boot.web.server.servlet`
-        * Jackson 3: `com.fasterxml.jackson.databind.ObjectMapper` becomes `tools.jackson.databind.ObjectMapper`
-          (the generated security config of the login module does this already)
-        * `StandardWebSocketClient.doHandshake(...)` was removed; use `execute(handler, headers, uri)`
-        * Do not use transitive `org.jline` classes; JLine is no longer on the classpath without the `jni` starter
-    * Spring Shell (`-use_shell`): the annotations `@ShellComponent`, `@ShellMethod`, `@ShellOption` and
-      `@ShellMethodAvailability` are removed. The generated shell API uses `@Component`, `@Command(name, description,
-      availabilityProvider)` and `@Option(longName)`. `UMLPShellAPI.isConnected()` is static and returns
-      `org.springframework.shell.core.command.availability.Availability`; the generated
-      `*ShellAPIApplication` exposes it as the `AvailabilityProvider` bean `isConnected`. Option names are
-      now given without the `--` prefix in `longName`.
-    * Not verified: the shell generation (`-use_shell`) compiles with the new annotations, but was not run
-      interactively. It still fails on qualified associations (`...ByMatNr`) as before.
 
 ## 2026-11-23: 7.10.0-SNAPSHOT
 * New components:
