@@ -46,6 +46,8 @@ component GemRadarChart(
       If true, shows a configuration button (internal use).
     */
     Boolean showConfig = false,
+    /** Whether the chart's toolbar (screenshot, zoom, pan, ...) is shown at the top right. */
+    boolean showAdvancedConfig = false,
     /**
       Width of the chart container as a valid CSS length (e.g., "500px", "100%").
     */

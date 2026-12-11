@@ -106,6 +106,8 @@ export class GemTimeSeriesChart extends GemTimeSeriesChartComponent implements O
         animations: {
             enabled: false
         },
+        // toolbar (download, zoom, pan, ...) at the top right
+        toolbar: { show: this.isShowAdvancedConfig() === true },
         events: {
           click: (event, chartContext, config) => {
             const target = event.target;
@@ -472,6 +474,14 @@ export class GemTimeSeriesChart extends GemTimeSeriesChartComponent implements O
     this.options.chart.type = chartType;
     this.options.fill = this.fillFor(chartType);
     this.chart.updateOptions({ chart: { type: chartType }, fill: this.options.fill }, false, false);
+  }
+
+  public override setShowAdvancedConfig(show: boolean) {
+    super.setShowAdvancedConfig(show);
+    if (this.options?.chart) {
+      this.options.chart.toolbar = { show: show === true };
+    }
+    this.chart?.updateOptions({ chart: { toolbar: { show: show === true } } }, false, false);
   }
 
   public override setLegendPosition(position: LegendPosition | string) {

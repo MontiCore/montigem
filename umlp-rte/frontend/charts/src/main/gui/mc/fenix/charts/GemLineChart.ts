@@ -75,6 +75,7 @@ export class GemLineChart extends GemLineChartComponent implements OnInit, After
 
   public _config: any = {
     displaylogo: false,
+    displayModeBar: false,
     responsive: true
   };
 
@@ -206,6 +207,13 @@ export class GemLineChart extends GemLineChartComponent implements OnInit, After
     this.applyLegendPosition(legendPosition);
     this.updatePlot();
     this.cdr.detectChanges();
+  }
+
+  public override setShowAdvancedConfig(show: boolean) {
+    super.setShowAdvancedConfig(show);
+    // A new object reference is needed so that plotly-plot picks up the change.
+    this._config = { ...this._config, displayModeBar: show === true };
+    this.cdr?.detectChanges();
   }
 
   public changeContainer() {
