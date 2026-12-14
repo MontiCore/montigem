@@ -73,6 +73,10 @@ if(project.hasProperty('coverage')){
   def destFileUmlpJava2ts = "${layout.buildDirectory.get()}/jacoco/umlpJava2ts.exec"
   def destFileGui2java2ts = "${layout.buildDirectory.get()}/jacoco/gui2java2ts.exec"
 
+  tasks.named('gui2java'){
+    templateSourceMapping.set('INCLUDE_SOURCES')
+  }
+
   tasks.named('umlpJava2ts'){
     jacocoAgentArg.set("-javaagent:${agentPath}=destfile=${destFileUmlpJava2ts},append=true,includes=umlp.jsweet.extension.*")
     createSourceMaps.set(true)

@@ -218,22 +218,20 @@ public class SourceMapViewer extends SourceMapViewerTOP{
 
     this.setTargetDecoration(SourceViewerUtil.calculateDecoration(targetFile));
 
-    List<LineMapping> mappingList = new ArrayList<>();
-
-    CommandResult<LineMapping> commandResult = CommandManager.executeCommand(new GetLineMapping(targetFile.getGemId()));
-    if(commandResult.isListResult() && commandResult.isSuccessful()){
-      mappingList = commandResult.asListResult().get();
-    }
-
     this._lineMapping = new HashMap<>();
-    for(LineMapping mapping : mappingList){
-      Integer generatedLine = mapping.getGeneratedLine();
-      Map<Long, Integer> tmpMap = this._lineMapping.get(generatedLine);
-      if(tmpMap == null){
-        tmpMap = new HashMap<>();
-        this._lineMapping.put(generatedLine, tmpMap);
+    if(!targetFile.getGeneratedByList().isEmpty()){
+      CommandResult<LineMapping> commandResult = CommandManager.executeCommand(new GetLineMapping(targetFile.getGemId()));
+      if(commandResult.isListResult() && commandResult.isSuccessful()){
+        for(LineMapping mapping : commandResult.asListResult().get()){
+          Integer generatedLine = mapping.getGeneratedLine();
+          Map<Long, Integer> tmpMap = this._lineMapping.get(generatedLine);
+          if(tmpMap == null){
+            tmpMap = new HashMap<>();
+            this._lineMapping.put(generatedLine, tmpMap);
+          }
+          tmpMap.put(mapping.getSourceFileId(), mapping.getSourceLine());
+        }
       }
-      tmpMap.put(mapping.getSourceFileId(), mapping.getSourceLine());
     }
   }
 
