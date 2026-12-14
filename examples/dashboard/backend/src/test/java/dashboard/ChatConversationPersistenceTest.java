@@ -39,13 +39,6 @@ class ChatConversationPersistenceTest extends DashboardMockTestSetup {
     super(ClientSetup.of(0));
   }
 
-  @Override
-  protected void initBackendManager() {
-    super.initBackendManager();
-    chatmodule.ChatModuleMock.init();
-    dashboardmodule.DashboardModuleMock.init();
-  }
-
   @BeforeEach
   void setUpDatabase() throws Exception {
     getBackend().activate();

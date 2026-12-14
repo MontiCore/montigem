@@ -26,7 +26,7 @@ page OfferAdmin(List<Offer> offers){
                 content = [
                   offerCard@GemCard(
                     width = "100%",
-                    title = offer.name + ": " + offer.price + "€",
+                    title = offerTitle(offer),
                     component = offerImageColumn@GemColumn(hAlign = "center",
                       components = [offerImage@GemImage(height = "auto", source = offer.imgSource)]
                     )
@@ -43,7 +43,7 @@ page OfferAdmin(List<Offer> offers){
                 content = [
                   offerCardOut@GemCard(
                     width = "100%",
-                    title = offer.name + ": " + offer.price + "€",
+                    title = offerTitle(offer),
                     component = offerImageColumnOut@GemColumn(hAlign = "center",
                       components = [
                         offerImageOut@GemImage(height = "auto", source = offer.imgSource),

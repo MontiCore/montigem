@@ -1,7 +1,7 @@
 package umlp.pytest;
 
 import org.springframework.boot.web.server.WebServerFactoryCustomizer;
-import org.springframework.boot.web.servlet.server.ConfigurableServletWebServerFactory;
+import org.springframework.boot.web.server.servlet.ConfigurableServletWebServerFactory;
 import org.springframework.stereotype.Component;
 import umlp.test_rte.playwright.AbstractPlaywrightE2ETest;
 

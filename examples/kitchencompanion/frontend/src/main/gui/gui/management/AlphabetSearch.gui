@@ -4,7 +4,7 @@ import mc.fenix.arrange.GemRow;
 import mc.fenix.basic.GemButton;
 import KitchenCompanion.User;
 
-component AlphabetSearch(String selectedLetter, boolean userOrOffer, Event<String> onSelect, User user){
+component AlphabetSearch(String selectedLetter, boolean userOrOffer, Event<String> onSelect, User user, String enabledLetters){
   letterRow@GemRow(hAlign = "center", wrap="wrap", components = [
     clear@GemButton(
       label = "Clear",

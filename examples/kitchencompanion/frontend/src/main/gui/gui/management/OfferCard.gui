@@ -28,7 +28,7 @@ component OfferCard(Offer offer, User user, String count, boolean adminRights = 
         content = [
           @GemCard(
             width = "100%",
-            title = offer.name + ": " + offer.price + "€",
+            title = offerTitle(offer),
             component =
             @GemColumn(hAlign = "center",
               components = [
@@ -72,7 +72,7 @@ component OfferCard(Offer offer, User user, String count, boolean adminRights = 
     tallyColumnOut@GemColumn(width = "auto", hAlign = "center", rowGap = "0.5rem", components = [
       offerCardOut@GemCard(
         width = "100%",
-        title = offer.name + ": " + offer.price + "€",
+        title = offerTitle(offer),
         component =
         offerImageColumnOut@GemColumn(hAlign = "center",
           components = [

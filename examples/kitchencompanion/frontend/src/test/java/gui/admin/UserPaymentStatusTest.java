@@ -99,7 +99,7 @@ public class UserPaymentStatusTest extends KitchenCompanionMockTestSetup {
    * Tom has 10 €, buys 1.50 € and the month end pays the bill from his balance (8.50 € left).
    * That payment is final: the card offers neither confirm nor reset, and triggering reset anyway
    * changes nothing. The amount to pay is negative (the balance exceeded the bill by 8.50 €),
-   * but the card shows the full bill instead, since "-8.5 €" would read like a debt.
+   * but the card shows the full bill instead, since "-8,50€" would read like a debt.
    */
   @Test
   public void receiptPaidFromTheBalanceCannotBeReset() {
@@ -108,7 +108,7 @@ public class UserPaymentStatusTest extends KitchenCompanionMockTestSetup {
     assertStillPaidFromBalance(tom, 8.5, 10.0, -8.5);
 
     getClients(0).activate();
-    assertEquals("1.5 €", card.getGemText2Value());
+    assertEquals("1,50€", card.getGemText2Value());
     assertFalse(confirmButtonShown(card));
     assertFalse(resetButtonShown(card));
     card.resetBtnLeftClick(null);
@@ -125,7 +125,7 @@ public class UserPaymentStatusTest extends KitchenCompanionMockTestSetup {
     assertStillPaidFromBalance(tom, 0.0, 1.5, 0.0);
 
     getClients(0).activate();
-    assertEquals("1.5 €", card.getGemText2Value());
+    assertEquals("1,50€", card.getGemText2Value());
     assertFalse(confirmButtonShown(card));
     assertFalse(resetButtonShown(card));
     card.resetBtnLeftClick(null);
@@ -143,7 +143,7 @@ public class UserPaymentStatusTest extends KitchenCompanionMockTestSetup {
     long tom = userAfterMonthEnd(1.0, 12);
     UserPaymentStatus card = openCard(tom);
     assertFalse(card.getReceipt().isPaid());
-    assertEquals("2.0 €", card.getGemText2Value());
+    assertEquals("2,00€", card.getGemText2Value());
     // nothing ticked yet: neither button
     assertFalse(confirmButtonShown(card));
     assertFalse(resetButtonShown(card));

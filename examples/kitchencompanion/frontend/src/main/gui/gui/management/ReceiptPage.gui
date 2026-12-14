@@ -39,18 +39,18 @@ page ReceiptPage(Receipt receipt,User user){
             @iterate(Offer o: getOfferList(receipt)){
                 @GemTableRow(cells = [
                   @GemTableRowCell(content = @GemText(value = o.name)),
-                  @GemTableRowCell(content = @GemText(value = o.price + " €")),
+                  @GemTableRowCell(content = @GemText(value = formatPrice(o))),
                   @GemTableRowCell(content = @GemText(value = getAmount(o, receipt)))
                 ]);
             },
             @GemTableRow(cells = [
               @GemTableRowCell(content = @GemText(value = "debt")),
-              @GemTableRowCell(content = @GemText(value = receipt.debt + " €")),
+              @GemTableRowCell(content = @GemText(value = formatDebt(receipt))),
               @GemTableRowCell(content = @GemText(value = ""))
             ]),
             @GemTableRow(cells = [
               @GemTableRowCell(content = @GemText(value = "Guthaben")),
-              @GemTableRowCell(content = @GemText(value = receipt.pastBalance + " €")),
+              @GemTableRowCell(content = @GemText(value = formatPastBalance(receipt))),
               @GemTableRowCell(content = @GemText(value = ""))
             ]),
             @GemTableRow(cells = [

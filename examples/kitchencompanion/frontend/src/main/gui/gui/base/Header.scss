@@ -100,29 +100,12 @@
   }
 
 
-  mat-progress-spinner,
-  .gem-spinner,
-  mat-loading-spinner {
+  mat-progress-spinner {
     width: 52px !important;
     height: 52px !important;
-    max-width: 52px;
-    max-height: 52px;
     margin: 0 1rem 0 0 !important;
-    display: inline-flex;
-    align-items: center !important;
-
-    circle {
-      stroke-width: 12%;
-    }
   }
 
-  div:has(> mat-progress-spinner) {
-    display: flex;
-    justify-content: center !important;
-    align-items: center !important;
-    width: 100% !important;
-    height: 100% !important;
-  }
   .img{
     justify-self: left;
     display: inline-flex;
@@ -191,13 +174,9 @@
       }
     }
 
-    mat-progress-spinner,
-    .gem-spinner,
-    mat-loading-spinner {
+    mat-progress-spinner {
       width: 42px !important;
       height: 42px !important;
-      max-width: 42px;
-      max-height: 42px;
       margin: 0 !important;
     }
   }
@@ -235,13 +214,9 @@
       }
     }
 
-    mat-progress-spinner,
-    .gem-spinner,
-    mat-loading-spinner {
+    mat-progress-spinner {
       width: 36px !important;
       height: 36px !important;
-      max-width: 36px;
-      max-height: 36px;
       margin: 0 !important;
     }
   }

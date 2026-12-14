@@ -1,0 +1,33 @@
+/* (c) https://github.com/MontiCore/monticore */
+
+import de.montigem.gradle.specific.CreateSymlinkTask
+
+plugins {
+  id "de.rwth.se.montigem-frontend"
+}
+
+dependencies {
+  testImplementation project(':umlp-test-rte')
+
+  // The test module: its domain models and the symbols and import map of its library
+  montigemModuleUMLPModels project(':modules:test-module')
+  montigemModuleUMLPSymbols project(':modules:test-module')
+  montigemModuleGUISymbols project(':modules:test-module:frontend')
+  montigemModuleImportMap project(':modules:test-module:frontend')
+  // The Java sources of the module, JSweet compiles them but does not transpile them
+  montigemModuleSources project(':modules:test-module')
+}
+
+configurations {
+  testRuntimeClasspath.exclude group: 'de.monticore.language-server', module: 'monticore-language-server-runtime'
+}
+
+// Link the sources of the npm library of the test module (@montigem/test-module) into the app.
+// The app is compiled together with the library sources (cf. config/tsconfig*.override.json),
+// such that the example uses the current module without publishing the library first
+def testModuleLib = project(':modules:test-module:frontend:test-module')
+tasks.named("createSymlink", CreateSymlinkTask) {
+  dependsOn testModuleLib.tasks.named("prepareLib")
+  links.put(layout.buildDirectory.dir("app/libs/@montigem/test-module").get().asFile,
+      testModuleLib.layout.projectDirectory.asFile)
+}

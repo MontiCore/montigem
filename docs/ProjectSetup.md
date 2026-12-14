@@ -317,7 +317,7 @@ For example, the following JSON overrides the name of the app,
 ````
 `@umlp/*` and `@montigem/*` libraries that are not part of the default `package.json`
 should be added with the npm dist-tag `g-${mg_version}`:
-every MontiGem build tags its libraries with `g-<version>`, e.g. `g-7.10.0-SNAPSHOT`,
+every MontiGem build tags its libraries with `g-<version>`, e.g. `g-7.10.1-SNAPSHOT`,
 so the libraries always match the MontiGem version of the project.
 
 

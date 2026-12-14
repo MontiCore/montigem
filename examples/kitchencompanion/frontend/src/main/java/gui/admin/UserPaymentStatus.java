@@ -1,5 +1,6 @@
 package gui.admin;
 
+import kitchencompanion.Money;
 import kitchencompanion.Receipt;
 import umlp.jsweet.extension.annotation.Component;
 
@@ -10,9 +11,9 @@ public class UserPaymentStatus extends UserPaymentStatusTOP {
   @Override
   public String getInvoiceAmount(Receipt receipt) {
     if (receipt.isPaidFromBalance()) {
-      return (receipt.getSum() + receipt.getDebt()) + " €";
+      return Money.format(receipt.getSum() + receipt.getDebt());
     }
-    return receipt.getAmountToPay() + " €";
+    return Money.format(receipt.getAmountToPay());
   }
 
   @Override
@@ -27,9 +28,9 @@ public class UserPaymentStatus extends UserPaymentStatusTOP {
   public Consumer<Void> confirm() {
     return $ -> {
       if (!getReceipt().isConfirmed() && getReceipt().isPaid()) {
-        if (getReceipt().getAmountPaid() >= getReceipt().getAmountToPay()) {
+        if (Money.toCents(getReceipt().getAmountPaid()) >= Money.toCents(getReceipt().getAmountToPay())) {
           double addedBalance = getReceipt().getAmountPaid() - getReceipt().getAmountToPay();
-          getUser().setBalance(getUser().getBalance() + addedBalance);
+          getUser().setBalance(Money.round(getUser().getBalance() + addedBalance));
         } else if (getReceipt().getAmountPaid() == 0) {
           getReceipt().setAmountPaid(getReceipt().getAmountToPay());
         }
@@ -55,8 +56,8 @@ public class UserPaymentStatus extends UserPaymentStatusTOP {
       if (!r.isPaid() || !canReset(r)) {
         return;
       }
-      if (r.getAmountPaid() >= r.getAmountToPay()) {
-        getUser().setBalance(getUser().getBalance() - (r.getAmountPaid() - r.getAmountToPay()));
+      if (Money.toCents(r.getAmountPaid()) >= Money.toCents(r.getAmountToPay())) {
+        getUser().setBalance(Money.round(getUser().getBalance() - (r.getAmountPaid() - r.getAmountToPay())));
         setPaidChecked(false);
       }
     };

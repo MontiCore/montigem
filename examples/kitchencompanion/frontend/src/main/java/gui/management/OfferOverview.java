@@ -47,6 +47,9 @@ public class OfferOverview extends OfferOverviewTOP {
 
   @Override
   public void destroy() {
+    if (getUser() != null) {
+      getUser().endPurchase();
+    }
     super.destroy();
   }
 

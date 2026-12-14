@@ -1,0 +1,26 @@
+plugins {
+  id 'de.rwth.se.montigem-backend'
+  id 'java-library'
+  id 'org.springframework.boot' version "${spring_version}"
+  id 'maven-publish'
+}
+
+dependencies {
+  api project(':umlp-rte')
+  implementation "com.h2database:h2:${h2_database}"
+}
+
+publishing {
+  publications {
+    mavenJava(MavenPublication) {
+      // A unique artifactId, otherwise the jar clashes with other backend-<version>.jar in using project
+      artifactId = "test-module-backend"
+      from components.java
+    }
+  }
+  repositories {
+    maven {
+      url "file://${project.layout.buildDirectory.get().asFile}/repo"
+    }
+  }
+}

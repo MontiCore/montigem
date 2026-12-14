@@ -1,5 +1,6 @@
 package gui.management;
 
+import kitchencompanion.User;
 import kitchencompanion.UserFilter;
 
 import java.util.ArrayList;
@@ -14,6 +15,7 @@ public class AlphabetSearch extends AlphabetSearchTOP {
       "V", "W", "X", "Y", "Z"
   };
   private List<String> list;
+  private int enabledLettersGeneration;
 
   @Override
   public List<String> getAlphabet() {
@@ -44,17 +46,44 @@ public class AlphabetSearch extends AlphabetSearchTOP {
 
 
   @Override
+  public void setUserOrOffer(Boolean val) {
+    super.setUserOrOffer(val);
+    updateEnabledLetters();
+  }
+
+  @Override
+  public void setUser(User val) {
+    super.setUser(val);
+    updateEnabledLetters();
+  }
+
+  private void updateEnabledLetters() {
+    int generation = ++enabledLettersGeneration;
+    String letters = computeEnabledLetters();
+    if (generation == enabledLettersGeneration) {
+      setEnabledLetters(letters);
+    }
+  }
+
+  private String computeEnabledLetters() {
+    if (isUserOrOffer()) {
+      return UserFilter.userInitials();
+    }
+    if (getUser() != null) {
+      return UserFilter.visibleOfferInitials(getUser());
+    }
+    return UserFilter.offerInitials();
+  }
+
+  @Override
   public Boolean getDisabled(String str) {
     if (str.equals(getSelectedLetter())) {
       return true;
     }
-    if (isUserOrOffer()) {
-      return UserFilter.noUserFor(str);
+    if (getEnabledLetters() == null) {
+      return false;
     }
-    if (getUser() != null) {
-      return UserFilter.noVisibleOfferFor(str, getUser());
-    }
-    return UserFilter.noOfferFor(str);
+    return !UserFilter.hasInitial(getEnabledLetters(), str);
   }
   
   @Override

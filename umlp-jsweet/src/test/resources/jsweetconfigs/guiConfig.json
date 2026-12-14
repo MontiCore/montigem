@@ -1,7 +1,6 @@
 {
   "adapters": [
-    "umlp.jsweet.extension.GUIAdapter",
-    "domainAdapter.DomainImportAdapter"
-  ],
-  "domainName": "Domain"
+    "umlp.jsweet.extension.gui.GUIComponentObserverPatternAdapter",
+    "umlp.jsweet.extension.UMLPAdapter"
+  ]
 }

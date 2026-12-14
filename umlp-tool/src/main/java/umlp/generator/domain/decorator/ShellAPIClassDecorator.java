@@ -57,7 +57,7 @@ public class ShellAPIClassDecorator extends DomainClassDecorator {
         .setModifier(CDModifier.PUBLIC.build())
         .setCDExtendUsage(getExtendUsageFacade().createCDExtendUsage(origCD.getCDDefinition().getName() + ShellAPIDecorator.SUFFIX))
         .build();
-    glex.replaceTemplate("cd2java.Annotations", shellapiClass, new StringHookPoint("@ShellComponent\n@jsweet.lang.Erased"));
+    glex.replaceTemplate("cd2java.Annotations", shellapiClass, new StringHookPoint("@org.springframework.stereotype.Component\n@jsweet.lang.Erased"));
 
     addBasicImports(cdName, origCD, shellapiClass, originalClassName);
     addImports(cdClass, shellapiClass);
@@ -125,12 +125,12 @@ public class ShellAPIClassDecorator extends DomainClassDecorator {
       } else {
         parameters.add(type + " " + attribute.getName());
       }
-      annotations.add(String.format("@ShellOption(value = \"--%s\")", attribute.getName()));
+      annotations.add(String.format("@org.springframework.shell.core.command.annotation.Option(longName = \"%s\")", attribute.getName()));
     }
     for (ASTCDAssocSide association : assocs) {
       if (!GenService.isList(association) && !GenService.isOptional(association)) {
         parameters.add("Long " + association.getName());
-        annotations.add(String.format("@ShellOption(value = \"--%s\")", association.getName()));
+        annotations.add(String.format("@org.springframework.shell.core.command.annotation.Option(longName = \"%s\")", association.getName()));
       }
     }
     List<String> domainAttributNames = domainAttributes.stream()
@@ -145,7 +145,7 @@ public class ShellAPIClassDecorator extends DomainClassDecorator {
     List<String> assocNames = assocs.stream().filter(a -> !GenService.isList(a) && !GenService.isOptional(a)).map(ASTCDAssocSide::getName).collect(Collectors.toList());
     ASTCDMethodSignature m = getCD4C().addMethod(api, "umlp.shellapi.Create", cdName,
         originalClassName, String.join(", ", parameters), domainAttributNames, deserAttributeNamesAndDeSer, assocNames);
-    String annotation = String.format("@ShellMethod(key = \"%s-create\", value = \"Create %s\") @ShellMethodAvailability(\"isConnected\")",
+    String annotation = String.format("@org.springframework.shell.core.command.annotation.Command(name = \"%s-create\", description = \"Create %s\", availabilityProvider = \"isConnected\")",
         StringTransformations.uncapitalize(originalClassName), originalClassName);
     glex.replaceTemplate("cd2java.Annotations", m, new StringHookPoint(annotation));
     addAnnotationToParameters(m, annotations);
@@ -164,15 +164,15 @@ public class ShellAPIClassDecorator extends DomainClassDecorator {
 
   private void addGetMethod(String cdName, String originalClassName, ASTCDClass api) {
     ASTCDMethodSignature m = getCD4C().addMethod(api, "umlp.shellapi.Get", cdName, originalClassName);
-    String annotation = String.format("@ShellMethod(key = \"%s-get\", value = \"Get %s\") @ShellMethodAvailability(\"isConnected\")",
+    String annotation = String.format("@org.springframework.shell.core.command.annotation.Command(name = \"%s-get\", description = \"Get %s\", availabilityProvider = \"isConnected\")",
         StringTransformations.uncapitalize(originalClassName), originalClassName);
     glex.replaceTemplate("cd2java.Annotations", m, new StringHookPoint(annotation));
-    addAnnotationToParameters(m, "@ShellOption(value = \"--id\")");
+    addAnnotationToParameters(m, "@org.springframework.shell.core.command.annotation.Option(longName = \"id\")");
   }
 
   private void addGetAllMethod(String cdName, String originalClassName, ASTCDClass api) {
     ASTCDMethodSignature m = getCD4C().addMethod(api, "umlp.shellapi.GetAll", cdName, originalClassName);
-    String annotation = String.format("@ShellMethod(key = \"%s-get-all\", value = \"Get all %ss\") @ShellMethodAvailability(\"isConnected\")",
+    String annotation = String.format("@org.springframework.shell.core.command.annotation.Command(name = \"%s-get-all\", description = \"Get all %ss\", availabilityProvider = \"isConnected\")",
         StringTransformations.uncapitalize(originalClassName), originalClassName);
     glex.replaceTemplate("cd2java.Annotations", m, new StringHookPoint(annotation));
   }
@@ -180,15 +180,15 @@ public class ShellAPIClassDecorator extends DomainClassDecorator {
   private void addDeleteMethod(String cdName, String originalClassName, ASTCDClass api) {
     ASTCDMethodSignature m = getCD4C().addMethod(api, "umlp.shellapi.Delete", cdName,
         originalClassName);
-    String annotation = String.format("@ShellMethod(key = \"%s-delete\", value = \"Delete %s\") @ShellMethodAvailability(\"isConnected\")",
+    String annotation = String.format("@org.springframework.shell.core.command.annotation.Command(name = \"%s-delete\", description = \"Delete %s\", availabilityProvider = \"isConnected\")",
         StringTransformations.uncapitalize(originalClassName), originalClassName);
     glex.replaceTemplate("cd2java.Annotations", m, new StringHookPoint(annotation));
-    addAnnotationToParameters(m, "@ShellOption(value = \"--id\")");
+    addAnnotationToParameters(m, "@org.springframework.shell.core.command.annotation.Option(longName = \"id\")");
   }
 
   protected void addAttributeSetMethod(String cdName, String originalClassName, ASTCDClass api, ASTCDAttribute attr) {
     addAttributeMethod(attr, api, "umlp.shellapi.Attribute_Set", cdName, originalClassName,
-        "@ShellMethod(key = \"%s-set-%s\", value = \"Set %s of %s\") @ShellMethodAvailability(\"isConnected\")");
+        "@org.springframework.shell.core.command.annotation.Command(name = \"%s-set-%s\", description = \"Set %s of %s\", availabilityProvider = \"isConnected\")");
   }
 
   protected void addAttributeGetMethod(String cdName, String originalClassName, ASTCDClass api, ASTCDAttribute attr) {
@@ -198,20 +198,20 @@ public class ShellAPIClassDecorator extends DomainClassDecorator {
     }
     ASTCDMethodSignature m = getCD4C().addMethod(api, "umlp.shellapi.Attribute_Get", cdName,
         originalClassName, attr.getName(), attr.getMCType().printType(), GenService.createType(attr).printType(), getterName);
-    String annotation = String.format("@ShellMethod(key = \"%s-get-%s\", value = \"Get %s of %s\") @ShellMethodAvailability(\"isConnected\")",
+    String annotation = String.format("@org.springframework.shell.core.command.annotation.Command(name = \"%s-get-%s\", description = \"Get %s of %s\", availabilityProvider = \"isConnected\")",
         StringTransformations.uncapitalize(originalClassName), attr.getName(), attr.getName(), originalClassName);
     glex.replaceTemplate("cd2java.Annotations", m, new StringHookPoint(annotation));
-    addAnnotationToParameters(m, "@ShellOption(value = \"--id\")");
+    addAnnotationToParameters(m, "@org.springframework.shell.core.command.annotation.Option(longName = \"id\")");
   }
 
   private void addAttributeAddMethod(String cdName, String originalClassName, ASTCDClass api, ASTCDAttribute attr) {
     addAttributeMethod(attr, api, "umlp.shellapi.Attribute_Add", cdName, originalClassName,
-        "@ShellMethod(key = \"%s-add-%s\", value = \"Add %s to %s\") @ShellMethodAvailability(\"isConnected\")");
+        "@org.springframework.shell.core.command.annotation.Command(name = \"%s-add-%s\", description = \"Add %s to %s\", availabilityProvider = \"isConnected\")");
   }
 
   private void addAttributeRemoveMethod(String cdName, String originalClassName, ASTCDClass api, ASTCDAttribute attr) {
     addAttributeMethod(attr, api, "umlp.shellapi.Attribute_Remove", cdName, originalClassName,
-        "@ShellMethod(key = \"%s-remove-%s\", value = \"Remove %s from %s\") @ShellMethodAvailability(\"isConnected\")");
+        "@org.springframework.shell.core.command.annotation.Command(name = \"%s-remove-%s\", description = \"Remove %s from %s\", availabilityProvider = \"isConnected\")");
   }
 
   private void addAttributeMethod(ASTCDAttribute attr, ASTCDClass api, String originalTemplate,
@@ -237,24 +237,24 @@ public class ShellAPIClassDecorator extends DomainClassDecorator {
         StringTransformations.uncapitalize(originalClassName), attr.getName(), attr.getName(),
         originalClassName);
     glex.replaceTemplate("cd2java.Annotations", m, new StringHookPoint(annotation));
-    addAnnotationToParameters(m, "@ShellOption(value = \"--id\")",
-        "@ShellOption(value = \"--value\")");
+    addAnnotationToParameters(m, "@org.springframework.shell.core.command.annotation.Option(longName = \"id\")",
+        "@org.springframework.shell.core.command.annotation.Option(longName = \"value\")");
   }
 
 
   protected void addAssociationSetMethod(String cdName, String originalClassName, ASTCDClass api, ASTCDAssocSide assoc) {
     addAssociationMethod(assoc, api, "umlp.shellapi.Attribute_Set", cdName, originalClassName,
-        "@ShellMethod(key = \"%s-set-%s\", value = \"Set %s of %s\") @ShellMethodAvailability(\"isConnected\")");
+        "@org.springframework.shell.core.command.annotation.Command(name = \"%s-set-%s\", description = \"Set %s of %s\", availabilityProvider = \"isConnected\")");
   }
 
   private void addAssociationAddMethod(String cdName, String originalClassName, ASTCDClass api, ASTCDAssocSide assoc) {
     addAssociationMethod(assoc, api, "umlp.shellapi.Attribute_Add", cdName, originalClassName,
-        "@ShellMethod(key = \"%s-add-%s\", value = \"Add %s to %s\") @ShellMethodAvailability(\"isConnected\")");
+        "@org.springframework.shell.core.command.annotation.Command(name = \"%s-add-%s\", description = \"Add %s to %s\", availabilityProvider = \"isConnected\")");
   }
 
   private void addAssociationRemoveMethod(String cdName, String originalClassName, ASTCDClass api, ASTCDAssocSide assoc) {
     addAssociationMethod(assoc, api, "umlp.shellapi.Attribute_Remove", cdName, originalClassName,
-        "@ShellMethod(key = \"%s-remove-%s\", value = \"Remove %s from %s\") @ShellMethodAvailability(\"isConnected\")");
+        "@org.springframework.shell.core.command.annotation.Command(name = \"%s-remove-%s\", description = \"Remove %s from %s\", availabilityProvider = \"isConnected\")");
   }
 
   private void addAssociationMethod(ASTCDAssocSide assoc, ASTCDClass api, String template, String cdName,
@@ -280,15 +280,11 @@ public class ShellAPIClassDecorator extends DomainClassDecorator {
         StringTransformations.uncapitalize(originalClassName), assoc.getName(), assoc.getName(),
         originalClassName);
     glex.replaceTemplate("cd2java.Annotations", m, new StringHookPoint(annotation));
-    addAnnotationToParameters(m, "@ShellOption(value = \"--id\")",
-        "@ShellOption(value = \"--value\")");
+    addAnnotationToParameters(m, "@org.springframework.shell.core.command.annotation.Option(longName = \"id\")",
+        "@org.springframework.shell.core.command.annotation.Option(longName = \"value\")");
   }
 
   protected void addBasicImports(String cdName, ASTCDCompilationUnit origCD, ASTCDType clazz, String baseClassName) {
-    getCD4C().addImport(clazz, "org.springframework.shell.standard.ShellComponent");
-    getCD4C().addImport(clazz, "org.springframework.shell.standard.ShellMethod");
-    getCD4C().addImport(clazz, "org.springframework.shell.standard.ShellOption");
-    getCD4C().addImport(clazz, "org.springframework.shell.standard.ShellMethodAvailability");
     getCD4C().addImport(clazz, getPackageName(origCD, DEFAULT_PACKAGE) + "." + baseClassName);
     getCD4C().addImport(clazz, getPackageName(origCD, DEFAULT_PACKAGE) + "." + cdName + ManagerDecorator.SUFFIX);
     getCD4C().addImport(clazz, getPackageName(origCD, DEFAULT_PACKAGE) + "." + cdName + BaseClassObjectMapperDecorator.SUFFIX);

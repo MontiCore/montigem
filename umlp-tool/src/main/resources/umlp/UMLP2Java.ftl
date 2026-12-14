@@ -32,5 +32,8 @@ ${includeArgs("umlp.generator.hook.AfterTransform", decoratedAST, glex, hwPath, 
 <#-- Generate Java-Code -->
 ${cdGenerator.generate(decoratedAST)}
 
+<#-- Generate the package-info.java declaring the TypeScript module of the domain (for JSweet) -->
+${tsModuleGenerator.generate(ast, hwPath)}
+
 <#-- Generate SQL-Schema -->
 ${schemaGenerator.generate(ast)}
