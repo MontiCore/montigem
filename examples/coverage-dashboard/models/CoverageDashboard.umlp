@@ -107,7 +107,7 @@ classdiagram CoverageDashboard{
   }
 
   <<pojo>>
-  class TemplateUsage{
+  class FileUsage{
     CoverageSourceFile targetFile;
     List<CoverageSourceFile> chain;
   }
@@ -151,7 +151,7 @@ classdiagram CoverageDashboard{
   class App{
     String getFileContent(CoverageSourceFile file);
     List<String> getLineMapping(CoverageSourceFile file);
-    List<TemplateUsage> getTemplateUsages(CoverageSourceFile template, CoveragePerspective directPerspective);
+    List<FileUsage> getFileUsages(CoverageSourceFile file, CoveragePerspective directPerspective);
     CoverageReport getLatestGeneratorUnitTest(TestGroup group);
     CoverageReport getLatestGeneratorExecutionTest(TestGroup group);
     CoverageReport getLatestGeneratedCodeTest(TestGroup group);

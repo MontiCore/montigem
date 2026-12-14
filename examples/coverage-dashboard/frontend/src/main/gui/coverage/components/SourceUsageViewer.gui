@@ -14,7 +14,7 @@ import coverage.components.SourceViewer;
 component SourceUsageViewer(
     CoveragePerspective directPerspective,
     Optional<CoverageSourceFile> file,
-    Event<TemplateUsage> usageSelect) {
+    Event<FileUsage> usageSelect) {
   rootGrid@GemGrid(
     width = "100%",
     height = "100%",
@@ -48,7 +48,7 @@ component SourceUsageViewer(
                   width = "100%",
                   height = "100%",
                   components = [
-                    @iterate(TemplateUsage usedBy : getUsages(file)){
+                    @iterate(FileUsage usedBy : getUsages(file)){
                       usageItem@GemButton(
                         width = "100%",
                         content = [
@@ -76,7 +76,7 @@ component SourceUsageViewer(
                 emptyNotice@GemRow(
                   width = "100%",
                   components = [
-                    @GemText(value = "No generated files use this template.", color = "var(--text-muted)")
+                    @GemText(value = "No generated files use this file.", color = "var(--text-muted)")
                   ]
                 );
               }

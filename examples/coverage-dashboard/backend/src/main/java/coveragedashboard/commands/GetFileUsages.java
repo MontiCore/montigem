@@ -4,8 +4,8 @@ import coveragedashboard.CoverageDashboardManager;
 import coveragedashboard.CoverageModule;
 import coveragedashboard.CoveragePerspective;
 import coveragedashboard.CoverageSourceFile;
-import coveragedashboard.TemplateUsage;
-import coveragedashboard.TemplateUsageBuilder;
+import coveragedashboard.FileUsage;
+import coveragedashboard.FileUsageBuilder;
 import jsweet.lang.Erased;
 import umlp.backendrte.command.ListResult;
 import umlp.jsweet.extension.annotation.BackendOnly;
@@ -13,77 +13,76 @@ import umlp.jsweet.extension.annotation.BackendOnlyModes;
 
 import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
-public class GetTemplateUsages extends GetTemplateUsagesTOP {
+public class GetFileUsages extends GetFileUsagesTOP {
 
-  public GetTemplateUsages(long template, long directPerspective) {
-    super(template, directPerspective);
+  public GetFileUsages(long file, long directPerspective) {
+    super(file, directPerspective);
   }
 
   @Override
-  public ListResult<TemplateUsage, List<TemplateUsage>> doAction(){
-    Optional<List<TemplateUsage>> result = getTemplateUsages(this.getTemplateGemId(), this.getDirectPerspectiveGemId());
+  public ListResult<FileUsage, List<FileUsage>> doAction(){
+    Optional<List<FileUsage>> result = getFileUsages(this.getFileGemId(), this.getDirectPerspectiveGemId());
     if(result.isEmpty())
       return ListResult.error(
-          getId(), TemplateUsage.class.getName());
-    return ListResult.of(getId(), result.get(), TemplateUsage.class.getName());
+          getId(), FileUsage.class.getName());
+    return ListResult.of(getId(), result.get(), FileUsage.class.getName());
   }
 
   @BackendOnly(BackendOnlyModes.THROW_ERROR)
-  protected Optional<List<TemplateUsage>> getTemplateUsages(long template, long directPerspective){
-    Optional<CoverageSourceFile> templateOpt = CoverageDashboardManager.coverageSourceFileOpt(template);
-    if(templateOpt.isEmpty())
+  protected Optional<List<FileUsage>> getFileUsages(long file, long directPerspective){
+    Optional<CoverageSourceFile> fileOpt = CoverageDashboardManager.coverageSourceFileOpt(file);
+    if(fileOpt.isEmpty())
       return Optional.empty();
     Optional<CoveragePerspective> perspectiveOpt = CoverageDashboardManager.coveragePerspectiveOpt(directPerspective);
     if(perspectiveOpt.isEmpty())
       return Optional.empty();
 
-    List<TemplateUsage> usages = new ArrayList<>();
-    collectUsages(templateOpt.get(), perspectiveOpt.get().getRootModule(), usages);
+    List<FileUsage> usages = new ArrayList<>();
+    collectUsages(fileOpt.get(), perspectiveOpt.get().getRootModule(), usages);
     return Optional.of(usages);
   }
 
   @Erased
-  private void collectUsages(CoverageSourceFile template, CoverageModule module, List<TemplateUsage> usages){
+  private void collectUsages(CoverageSourceFile sourceFile, CoverageModule module, List<FileUsage> usages){
     if(module == null)
       return;
 
     Set<CoverageSourceFile> visited = new HashSet<>();
     Set<Long> visitedTargetIds = new HashSet<>();
     List<CoverageSourceFile> currentChain = new ArrayList<>();
-    collectFromModule(template, module, currentChain, visited, visitedTargetIds, usages);
+    collectFromModule(sourceFile, module, currentChain, visited, visitedTargetIds, usages);
   }
 
   @Erased
   private void collectFromModule(
-        CoverageSourceFile template,
+        CoverageSourceFile sourceFile,
         CoverageModule module,
         List<CoverageSourceFile> currentChain,
         Set<CoverageSourceFile> visited,
         Set<Long> visitedTargetIds,
-        List<TemplateUsage> usages){
+        List<FileUsage> usages){
     if(module == null)
       return;
 
     for(CoverageSourceFile file : module.getSourceFilesList())
-      traverseAndFindUsage(file, template, currentChain, visited, visitedTargetIds, usages);
+      traverseAndFindUsage(file, sourceFile, currentChain, visited, visitedTargetIds, usages);
 
     for(CoverageModule subModule : module.getSubModulesList())
-      collectFromModule(template, subModule, currentChain, visited, visitedTargetIds, usages);
+      collectFromModule(sourceFile, subModule, currentChain, visited, visitedTargetIds, usages);
   }
 
   @Erased
   private void traverseAndFindUsage(
         CoverageSourceFile current,
-        CoverageSourceFile template,
+        CoverageSourceFile sourceFile,
         List<CoverageSourceFile> currentChain,
         Set<CoverageSourceFile> visited,
         Set<Long> visitedTargetIds,
-        List<TemplateUsage> usages){
+        List<FileUsage> usages){
     if(current == null || !visited.add(current) || current.getGeneratedByList() == null){
       return;
     }
@@ -91,24 +90,24 @@ public class GetTemplateUsages extends GetTemplateUsagesTOP {
     // push to current path
     currentChain.add(current);
     for(CoverageSourceFile source : current.getGeneratedByList()) {
-      if(matches(template, source)){
-        // current was directly generated by template
+      if(matches(sourceFile, source)){
+        // current was directly generated by sourceFile
         if(visitedTargetIds.add(current.getGemId())){
-          TemplateUsageBuilder builder = CoverageDashboardManager.templateUsageBuilder()
+          FileUsageBuilder builder = CoverageDashboardManager.fileUsageBuilder()
               .targetFile(current)
               .chain(currentChain);
 
           builder.build().ifPresent(usages::add);
         }
       }
-      traverseAndFindUsage(source, template, currentChain, visited, visitedTargetIds, usages);
+      traverseAndFindUsage(source, sourceFile, currentChain, visited, visitedTargetIds, usages);
     }
     // pop during backtracking
     currentChain.remove(currentChain.size() - 1);
   }
 
   @Erased
-  private boolean matches(CoverageSourceFile template, CoverageSourceFile source) {
-    return template.getPath().replace("\\", "/").equals(source.getPath().replace("\\", "/"));
+  private boolean matches(CoverageSourceFile sourceFile, CoverageSourceFile source) {
+    return sourceFile.getPath().replace("\\", "/").equals(source.getPath().replace("\\", "/"));
   }
 }

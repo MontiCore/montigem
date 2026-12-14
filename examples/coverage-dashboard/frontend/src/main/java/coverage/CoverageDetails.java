@@ -6,7 +6,7 @@ import coveragedashboard.CoverageReport;
 import coveragedashboard.CoverageSourceFile;
 import coveragedashboard.PerspectiveType;
 import coveragedashboard.ReportType;
-import coveragedashboard.TemplateUsage;
+import coveragedashboard.FileUsage;
 import umlp.jsweet.extension.annotation.Component;
 
 import java.util.ArrayList;
@@ -64,7 +64,7 @@ public class CoverageDetails extends CoverageDetailsTOP {
   }
 
   @Override
-  public Consumer<TemplateUsage> onUsageSelect(){
+  public Consumer<FileUsage> onUsageSelect(){
     return usage -> {
       // Switch back to direct view
       this.setSelectedPerspective(this.getReport().getDirectPerspective());

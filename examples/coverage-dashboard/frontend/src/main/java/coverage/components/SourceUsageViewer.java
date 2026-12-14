@@ -3,8 +3,8 @@ package coverage.components;
 import coveragedashboard.CoverageDashboardManager;
 import coveragedashboard.CoverageMetrics;
 import coveragedashboard.CoverageSourceFile;
-import coveragedashboard.TemplateUsage;
-import coveragedashboard.commands.GetTemplateUsages;
+import coveragedashboard.FileUsage;
+import coveragedashboard.commands.GetFileUsages;
 import umlp.backendrte.command.CommandManager;
 import umlp.backendrte.command.CommandResult;
 import umlp.jsweet.extension.annotation.Component;
@@ -17,7 +17,7 @@ import java.util.function.Consumer;
 @Component
 public class SourceUsageViewer extends SourceUsageViewerTOP{
 
-  private List<TemplateUsage> _cachedUsages;
+  private List<FileUsage> _cachedUsages;
 
   public SourceUsageViewer() {
     super();
@@ -32,7 +32,7 @@ public class SourceUsageViewer extends SourceUsageViewerTOP{
   }
 
   @Override
-  public List<TemplateUsage> getUsages (Optional<CoverageSourceFile> fileOpt) {
+  public List<FileUsage> getUsages (Optional<CoverageSourceFile> fileOpt) {
     if(fileOpt.isEmpty())
       return List.of();
 
@@ -41,14 +41,14 @@ public class SourceUsageViewer extends SourceUsageViewerTOP{
       return this._cachedUsages;
 
 
-    CommandResult<TemplateUsage> commandResult = CommandManager.executeCommand(new GetTemplateUsages(fileOpt.get().getGemId(), this.getDirectPerspective().getGemId()));
+    CommandResult<FileUsage> commandResult = CommandManager.executeCommand(new GetFileUsages(fileOpt.get().getGemId(), this.getDirectPerspective().getGemId()));
     // Cache to avoid re-computing the result
     if(commandResult.isListResult() && commandResult.isSuccessful()){
       this._cachedUsages = commandResult.asListResult().get();
 
       // Trigger batch-loading of all metrics now to avoid later single requests when the coverage percentage is calculated...
       List<Long> metricsIds = new ArrayList<>();
-      for(TemplateUsage usage : this._cachedUsages) {
+      for(FileUsage usage : this._cachedUsages) {
         metricsIds.add(usage.getTargetFile().getMetricsGem().getGemId());
       }
       CoverageDashboardManager.loadAllCoverageMetricsWithIDs(metricsIds);
@@ -61,7 +61,7 @@ public class SourceUsageViewer extends SourceUsageViewerTOP{
   }
 
   @Override
-  public Consumer<Void> onUsedByFileSelected(TemplateUsage usage) {
+  public Consumer<Void> onUsedByFileSelected(FileUsage usage) {
     return $ ->{
       if(this.getUsageSelect() != null){
         this.getUsageSelect().accept(usage);
