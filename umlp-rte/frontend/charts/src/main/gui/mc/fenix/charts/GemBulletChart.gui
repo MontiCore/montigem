@@ -14,6 +14,7 @@ package mc.fenix.charts;
 
   For example, it can be used as a KPI widget on a dashboard, showing this month's
   revenue against its target, or to display progress towards a project deadline.
+  The example below shows five such charts with fixed values.
 */
 component GemBulletChart(
   /** The primary measure or actual value to be displayed and evaluated. */

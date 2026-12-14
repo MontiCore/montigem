@@ -12,8 +12,8 @@ import mc.fenix.charts.GemCandlestickChartTypes.GemCandlestickChartData;
   up (green) or down (red), which determines whether the top of the bar shows the
   opening or closing price (and vice versa for the bottom).
 
-  For example, it can be used to visualize the daily price movements of a stock
-  or cryptocurrency over the course of a month.
+  For example, it can be used to visualize the daily price movements of a stock or
+  cryptocurrency, as the example below does for eight days of a made-up stock.
 
   The data is a `GemCandlestickChartData` with one `GemCandlestickChartEntry` per
   period: a `label` (e.g. a date) and a `value` list in the order open, high, low,

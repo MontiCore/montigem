@@ -13,7 +13,8 @@ import mc.fenix.charts.GemChartTypes.LegendPosition;
   data: new points appear as they arrive, and a sliding `viewPort` keeps the most
   recent part visible.
 
-  For example, it can be used to monitor a machine's live sensor readings, or to
+  For example, it can be used to monitor a machine's live sensor readings, as the
+  second chart in the example below simulates with a new value every second, or to
   display historical stock prices annotated with relevant news events.
 
   The data is a `TimeSeriesData` with a list of `series` (each a `TimeSeries` with

@@ -11,8 +11,10 @@ import mc.fenix.charts.GemGaugeChartTypes.GemGaugeChartData;
   helpful to visualize and compare single data values within a quantitative
   context: with several entries in its data, the chart draws one dial per entry.
 
-  For example, it can be used to display the current CPU usage of a server, or
-  the fill level of a tank as a percentage of its capacity.
+  For example, it can show the average number of friends per age group of persons,
+  as the example below does with one dial per group. Other uses are the current
+  CPU usage of a server, or the fill level of a tank as a percentage of its
+  capacity.
 
   The data is a `GemGaugeChartData` with one `GemGaugeChartEntry` per dial: its
   `name` (the title above the dial) and its `value`.

@@ -14,9 +14,10 @@ import mc.fenix.charts.GemChartTypes.LegendPosition;
   events) along a shared time axis, making it easy to compare their durations and
   overlaps.
 
-  For example, it can be used to visualize a project's task schedule (Gantt-style),
-  the booking periods of several rooms in a hotel, or the operating and downtime
-  periods of machines in a Digital Twin.
+  For example, it can be used to visualize a project's task schedule
+  (Gantt-style), the booking periods of several rooms in a hotel, the operating
+  and downtime periods of machines in a Digital Twin, or, as in the example below,
+  a year per person divided into blocks.
 
   The data is a `TimelineData` with one `Timeline` per row: its `name`, an
   optional `color` and its blocks, each a `TimelineBlock` with `start`, `end` and

@@ -11,8 +11,9 @@ import mc.fenix.charts.GemChartTypes.LegendPosition;
   grouped into sets, each with its own color and legend entry.
 
   For example, it can be used to visualize the correlation between a person's
-  height and weight, or between advertising spend and sales revenue. It can also
-  be used to show the distribution of exam scores against hours studied.
+  height and weight, between advertising spend and sales revenue, or between exam
+  scores and hours studied. The example below shows two small series of fixed
+  sample points.
 
   The data is a `GemScatterPlotData` with one `GemScatterPlotSet` per group: its
   `label`, `color` and `points` (each with `x`, `y` and a `label`).

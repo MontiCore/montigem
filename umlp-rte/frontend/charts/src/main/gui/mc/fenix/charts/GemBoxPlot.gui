@@ -14,7 +14,9 @@ import mc.fenix.charts.GemChartTypes.LegendPosition;
   the distribution.
 
   For example, it can be used to compare exam score distributions across several
-  classes, or to visualize the spread of measured sensor values per device.
+  classes, or the spread of measured sensor values per device. The example below
+  shows such distributions for fixed sample data, once with a single group and
+  once with eight groups.
 
   The chart does not compute the statistics itself. The data is a `GemBoxPlotData`
   with one `GemBoxPlotEntry` per box: its `group` (the label), an optional

@@ -14,8 +14,9 @@ import mc.fenix.charts.GemHeatmapChartTypes.GemHeatmapChartData;
   `GemHeatmapChartData` with one `GemHeatmapChartEntry` (`xValue`, `yValue`) per
   point; the chart does the counting. `xBins` and `yBins` set how fine the grid is.
 
-  For example, it can be used to visualize average monthly temperatures across
-  several years, or website traffic by hour of day and day of week.
+  For example, it can show how measurements of a machine are distributed over
+  temperature and rotation speed, as the example below does, or how website visits
+  are distributed over hour of day and day of week.
 */
 component GemHeatmapChart (
   /** The raw data points (`xValue`, `yValue`) that are counted into the cells. */
