@@ -102,6 +102,9 @@ public class KitchenCompanionServerApplication extends KitchenCompanionServerApp
       createOffer("Erdnüsse", 1.0, "assets/images/Erdnuesse.png", true, ProductType.SNACK);
       createOffer("Müsli-/ Fruchtriegel", 0.25, "assets/images/Muesli_Fruchtriegel.png", true, ProductType.SNACK);
       createOffer("Instant Nudeln", 0.40,"assets/images/InstantNudeln.png",true, ProductType.SNACK);
+      createOffer("Knusperriegel", 0.40, "assets/images/Knusperriegel.png", true, ProductType.SNACK);
+      createOffer("Reiswaffeln", 1.0, "assets/images/Reiswaffeln.png", true, ProductType.SNACK);
+      createOffer("Studentenfutter", 2.30, "assets/images/Studentenfutter.png", true, ProductType.SNACK);
 
       for (User u : KitchenCompanionManager.getUserList()) {
         for (Offer o : KitchenCompanionManager.getOfferList()) {
