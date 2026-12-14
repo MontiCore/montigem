@@ -1,0 +1,100 @@
+// Builds the WebAssembly interpreter of the dashboard's pie-chart scripts for an application.
+// Apply it to the frontend of the application, whose runtime classpath contains the application's backend:
+//
+//   ext.browserInterpreter = [
+//       mainClass: 'app.AppBrowserInterpreter',   // calls BrowserMGScript.start, in src/wasm/java
+//       classes  : ['app.AppManager', 'app.Person'] // domain classes the scripts may use
+//   ]
+//   apply from: project(':modules:dashboard:lang').file('browser-interpreter.gradle')
+//
+// Web Image is optional: build it with -PdashboardWasmGraalVmHome=<GraalVM JDK> or GRAALVM_HOME.
+// buildBrowserInterpreter writes dashboard-interpreter.js(.wasm) to build/browser-interpreter.
+def config = project.ext.browserInterpreter
+def lang = project(':modules:dashboard:lang')
+def graalHome = providers.gradleProperty('dashboardWasmGraalVmHome')
+    .orElse(providers.environmentVariable('GRAALVM_HOME'))
+def graalBin = { name ->
+  file("${graalHome.get()}/bin/${name}${org.gradle.internal.os.OperatingSystem.current().windows ? (name == 'javac' || name == 'java' ? '.exe' : '.cmd') : ''}")
+}
+def classpath = configurations.runtimeClasspath
+
+// Classes available to the scripts in addition to the domain, with their supertypes
+def standardClasses = [
+    'java.lang.Object', 'java.lang.String', 'java.lang.Boolean', 'java.lang.Character', 'java.lang.Byte',
+    'java.lang.Short', 'java.lang.Integer', 'java.lang.Long', 'java.lang.Float', 'java.lang.Double',
+    'java.lang.Math', 'java.lang.StringBuilder',
+    'java.util.List', 'java.util.ArrayList', 'java.util.Set', 'java.util.HashSet', 'java.util.Map',
+    'java.util.HashMap', 'java.util.Iterator', 'java.util.Optional', 'java.util.Collections',
+    'java.time.LocalDate', 'java.time.LocalDateTime', 'java.time.Duration',
+    'mc.fenix.charts.gempiecharttypes.GemPieChartData', 'mc.fenix.charts.gempiecharttypes.GemPieChartDataBuilder',
+    'mc.fenix.charts.gempiecharttypes.GemPieChartEntry', 'mc.fenix.charts.gempiecharttypes.GemPieChartEntryBuilder',
+    'umlp.backendrte.common.GemList'
+]
+// Libraries in the image besides the projects; others (Spring, database drivers, ...) are not needed in the browser
+def imageLibraries = /(?:cd4analysis|class2mc|monticore-(?:grammar|runtime)|se-commons-(?:logging|utilities)|guava|bcel|commons-(?:text|lang3|io|cli)|jackson-(?:annotations|core|databind)|antlr4-runtime|failureaccess|freemarker|slf4j-(?:api|simple))-\d.*\.jar/
+
+def wasmSources = files(lang.file('src/wasm/java'), file('src/wasm/java'))
+def wasmClasses = layout.buildDirectory.dir('browser-interpreter-classes')
+def compileWasm = tasks.register('compileBrowserInterpreter', Exec) {
+  onlyIf { graalHome.isPresent() }
+  def sources = wasmSources.asFileTree.matching { include '**/*.java' }
+  inputs.files(sources, classpath)
+  inputs.property('dashboardWasmGraalVmHome', graalHome.orElse(''))
+  outputs.dir(wasmClasses)
+  doFirst {
+    def classes = wasmClasses.get().asFile
+    project.delete(classes)
+    classes.mkdirs()
+    commandLine graalBin('javac'), '--add-modules', 'org.graalvm.webimage.api',
+        '-classpath', classpath.asPath, '-d', classes
+    args sources.files
+  }
+}
+
+def wasmResources = layout.buildDirectory.dir('browser-interpreter-resources')
+def generateResources = tasks.register('generateBrowserInterpreterResources', Exec) {
+  onlyIf { graalHome.isPresent() }
+  inputs.files(compileWasm, classpath)
+  inputs.property('classes', standardClasses + config.classes)
+  outputs.dir(wasmResources)
+  doFirst {
+    project.delete(wasmResources)
+    commandLine graalBin('java'), '-cp', files(wasmClasses, classpath).asPath,
+        'mgscript.BrowserInterpreterResources', wasmResources.get().asFile
+    args standardClasses + config.classes
+  }
+}
+
+def wasmJar = tasks.register('browserInterpreterJar', Jar) {
+  onlyIf { graalHome.isPresent() }
+  archiveFileName = 'browser-interpreter.jar'
+  destinationDirectory = layout.buildDirectory.dir('browser-interpreter-jar')
+  manifest.attributes('Main-Class': config.mainClass, 'Multi-Release': 'true')
+  duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+  exclude('META-INF/*.SF', 'META-INF/*.RSA', 'META-INF/*.DSA', '**/module-info.class')
+  from(compileWasm, generateResources, lang.file('src/wasm/resources'))
+  dependsOn classpath
+  def image = classpath.incoming.artifacts.resolvedArtifacts.map { artifacts ->
+    artifacts.findAll {
+      it.id.componentIdentifier instanceof ProjectComponentIdentifier || it.file.name ==~ imageLibraries
+    }.collect { zipTree(it.file) }
+  }
+  from(image)
+}
+
+tasks.register('buildBrowserInterpreter', Exec) {
+  group = 'build'
+  description = 'Compiles the pie-chart interpreter with the GraalVM Web Image tool.'
+  onlyIf { graalHome.isPresent() }
+  def output = layout.buildDirectory.dir('browser-interpreter')
+  inputs.file(wasmJar.flatMap { it.archiveFile })
+  inputs.property('dashboardWasmGraalVmHome', graalHome.orElse(''))
+  outputs.dir(output)
+  workingDir(output)
+  doFirst {
+    workingDir.mkdirs()
+    commandLine graalBin('native-image'), '--tool:svm-wasm', '--add-modules=org.graalvm.webimage.api',
+        '-H:+UnlockExperimentalVMOptions', '-H:-AutoRunVM', '--no-fallback',
+        '-jar', wasmJar.get().archiveFile.get().asFile, 'dashboard-interpreter'
+  }
+}

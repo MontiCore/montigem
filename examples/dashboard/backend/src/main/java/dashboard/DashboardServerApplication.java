@@ -26,7 +26,8 @@ import static dashboardmodule.VizType.PIE;
 import static dashboardmodule.VizType.SCATTER;
 
 @SpringBootApplication(
-    scanBasePackages = {"umlp.backendrte.service.websocket", "umlp.backendrte.service.rest", "service"}
+    // dashboardmodule.browser answers the requests of the WebAssembly interpreter of the data scripts
+    scanBasePackages = {"umlp.backendrte.service.websocket", "umlp.backendrte.service.rest", "service", "dashboardmodule.browser"}
 )
 public class DashboardServerApplication extends DashboardServerApplicationTOP {
   private ChatService chatService;

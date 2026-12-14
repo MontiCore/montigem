@@ -22,10 +22,13 @@ With a GraalVM JDK that provides `native-image --tool:svm-wasm`, run the example
 gradle :examples:dashboard:run -PdashboardWasmGraalVmHome=/path/to/graalvm
 ```
 
-The example evaluates supported pie-chart scripts in a Web Worker for display, validation, and export.
-Scripts that require the application domain or Java members outside the WebAssembly image use
-the backend interpreter. The backend also handles other visualization types and all scripts when
-the example is built without WebAssembly.
+The example evaluates pie-chart scripts in a Web Worker for display, validation, and export.
+The scripts may use the domain (e.g., `DashboardManager.getTeamList()`), the chart types, and
+standard types such as `String`, `long`, `Math`, or `LocalDate`. The client managers load the domain
+objects with synchronous requests to the `/dashboard/requests` endpoint of the dashboard module.
+`frontend/build.gradle` lists the domain classes available in the browser.
+Scripts that fail in the browser use the backend interpreter, which also handles the other
+visualization types and all scripts when the example is built without WebAssembly.
 
 The `home/TestDashboard` page embeds one chat beside the dashboard. The shared `chatcomponents.Conversation` UI
 and message/history/source models come from `@montigem/chat` and `ChatModule`, backed by the
