@@ -14,6 +14,7 @@ import de.monticore.sourcemap.DecodedSource;
 import de.monticore.sourcemap.DecodedSourceMap;
 import de.monticore.sourcemap.SourceMapDecoding;
 import de.se_rwth.commons.logging.Log;
+import jsweet.lang.Erased;
 
 import java.io.Closeable;
 import java.io.IOException;
@@ -35,6 +36,7 @@ import java.util.Optional;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
+@Erased
 public class SourceMapCoverageMapper implements AutoCloseable {
 
   private final ParseSession session;

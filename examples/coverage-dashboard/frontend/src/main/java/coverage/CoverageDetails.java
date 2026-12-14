@@ -55,9 +55,9 @@ public class CoverageDetails extends CoverageDetailsTOP {
 
   @Override
   public Boolean isUsageViewRequired(CoverageReport report, CoveragePerspective perspective){
-    // We have this currently only for direct files
+    // We have this currently only for projected files
     if(report.getType() == ReportType.GENERATED_CODE_TEST
-        && perspective.getType() == PerspectiveType.DIRECT)
+        && perspective.getType() == PerspectiveType.PROJECTED)
       return true;
     else
       return false;

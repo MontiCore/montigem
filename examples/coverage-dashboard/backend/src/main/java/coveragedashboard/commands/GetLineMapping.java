@@ -2,7 +2,8 @@ package coveragedashboard.commands;
 
 import coveragedashboard.CoverageDashboardManager;
 import coveragedashboard.CoverageSourceFile;
-import de.monticore.sourcemap.DecodedMapping;
+import coveragedashboard.LineMapping;
+import coveragedashboard.ingestion.SourceMapCoverageMapper;
 import de.monticore.sourcemap.DecodedSourceMap;
 import de.monticore.sourcemap.SourceMapDecoding;
 import de.se_rwth.commons.logging.Log;
@@ -25,17 +26,17 @@ public class GetLineMapping extends  GetLineMappingTOP{
   }
 
   @Override
-  public ListResult<String, List<String>> doAction(){
-    Optional<List<String>> result = getLineMapping(this.getFileGemId());
+  public ListResult<LineMapping, List<LineMapping>> doAction(){
+    Optional<List<LineMapping>> result = getLineMapping(this.getFileGemId());
     if(result.isEmpty())
       return ListResult.error(
-          getId(), String.class.getName());
+          getId(), LineMapping.class.getName());
 
-    return ListResult.of(getId(), result.get(), String.class.getName());
+    return ListResult.of(getId(), result.get(), LineMapping.class.getName());
   }
 
   @BackendOnly(BackendOnlyModes.THROW_ERROR)
-  protected Optional<List<String>> getLineMapping(long fileGemId){
+  protected Optional<List<LineMapping>> getLineMapping(long fileGemId){
     Optional<CoverageSourceFile> sourceFileOpt =  CoverageDashboardManager.coverageSourceFileOpt(fileGemId);
     if(sourceFileOpt.isEmpty())
       return Optional.empty();
@@ -51,14 +52,14 @@ public class GetLineMapping extends  GetLineMappingTOP{
       DecodedSourceMap sourceMap = SourceMapDecoding.parseSourceMapJson(
           sourceMapContent, sourceMapPath.getParent().toUri().toURL());
 
-      List<de.monticore.sourcemap.DecodedMapping> mappings = normalizeMappings(
+      List<de.monticore.sourcemap.DecodedMapping> mappings = SourceMapCoverageMapper.normalizeMappings(
           sourceMap, sourceMapContent, sourceFile.getName());
 
       // Lookup map for path to file
       Map<String, CoverageSourceFile> pathToFileMap = sourceFile.getGeneratedByList().stream()
           .collect(Collectors.toMap(file -> file.getPhysicalPath(), file-> file));
 
-      List<String> mappingList = new ArrayList<>();
+      List<LineMapping> mappingList = new ArrayList<>();
 
       for(de.monticore.sourcemap.DecodedMapping mapping : mappings){
         if (mapping.originalSource() == null || mapping.originalSource().url() == null)
@@ -72,8 +73,12 @@ public class GetLineMapping extends  GetLineMappingTOP{
 
        CoverageSourceFile originalFile = pathToFileMap.get(originalPath);
        if(originalFile != null){
-         String entry = mapping.generatedLine() + "::" + originalFile.getGemId() + "::" + mapping.originalLine();
-         mappingList.add(entry);
+         CoverageDashboardManager.lineMappingBuilder()
+             .generatedLine(mapping.generatedLine())
+             .sourceFileId(originalFile.getGemId())
+             .sourceLine(mapping.originalLine())
+             .build()
+             .ifPresent(mappingList::add);
        }
       }
       return Optional.of(mappingList);
@@ -106,28 +111,5 @@ public class GetLineMapping extends  GetLineMappingTOP{
       return null;
     }
     return null;
-  }
-
-  /**
-   * Normalizes 0-based ECMA-426 / Source Map V3 coordinates (both JSweet and MontiCore)
-   * to 1-based line numbers matching the CoverageDashboard domain model.
-   */
-  @Erased
-  private static List<DecodedMapping> normalizeMappings(
-      DecodedSourceMap sourceMap,
-      String sourceMapContent,
-      String targetFileName) {
-    List<DecodedMapping> normalized = new ArrayList<>(sourceMap.mappings().size());
-    for (DecodedMapping m : sourceMap.mappings()) {
-      normalized.add(new DecodedMapping(
-          m.generatedLine() + 1,
-          m.generatedColumn(),
-          m.originalSource(),
-          m.originalLine() + 1,
-          m.originalColumn(),
-          m.name()
-      ));
-    }
-    return normalized;
   }
 }

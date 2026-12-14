@@ -112,6 +112,13 @@ classdiagram CoverageDashboard{
     List<CoverageSourceFile> chain;
   }
 
+  <<pojo>>
+  class LineMapping{
+    int generatedLine;
+    long sourceFileId;
+    int sourceLine;
+  }
+
   composition [1] Run -> (testGroups) TestGroup [1..*];
   composition [1] Run -> (mergedReports) MergedCoverageReport [*];
 
@@ -150,7 +157,7 @@ classdiagram CoverageDashboard{
   <<singleton>>
   class App{
     String getFileContent(CoverageSourceFile file);
-    List<String> getLineMapping(CoverageSourceFile file);
+    List<LineMapping> getLineMapping(CoverageSourceFile file);
     List<FileUsage> getFileUsages(CoverageSourceFile file, CoveragePerspective directPerspective);
     CoverageReport getLatestGeneratorUnitTest(TestGroup group);
     CoverageReport getLatestGeneratorExecutionTest(TestGroup group);

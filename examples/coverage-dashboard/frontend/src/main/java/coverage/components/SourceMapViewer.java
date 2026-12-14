@@ -3,8 +3,8 @@ package coverage.components;
 import coveragedashboard.CoverageDashboardManager;
 import coveragedashboard.CoverageSourceFile;
 import coveragedashboard.commands.GetFileContent;
+import coveragedashboard.LineMapping;
 import coveragedashboard.commands.GetLineMapping;
-import de.se_rwth.commons.logging.Log;
 import mc.fenix.editor.monacoeditortypes.InlineDecoration;
 import mc.fenix.editor.monacoeditortypes.LineClickEvent;
 import mc.fenix.editor.monacoeditortypes.Range;
@@ -218,28 +218,22 @@ public class SourceMapViewer extends SourceMapViewerTOP{
 
     this.setTargetDecoration(SourceViewerUtil.calculateDecoration(targetFile));
 
-    List<String> mappingList = new ArrayList<>();
+    List<LineMapping> mappingList = new ArrayList<>();
 
-    CommandResult<String> commandResult = CommandManager.executeCommand(new GetLineMapping(targetFile.getGemId()));
+    CommandResult<LineMapping> commandResult = CommandManager.executeCommand(new GetLineMapping(targetFile.getGemId()));
     if(commandResult.isListResult() && commandResult.isSuccessful()){
       mappingList = commandResult.asListResult().get();
     }
 
-
-
     this._lineMapping = new HashMap<>();
-    for(String mapping : mappingList){
-      String[] parts = mapping.split("::");
-      if(parts.length != 3) {
-        Log.warn("Invalid format for line-mapping");
-        break;
+    for(LineMapping mapping : mappingList){
+      Integer generatedLine = mapping.getGeneratedLine();
+      Map<Long, Integer> tmpMap = this._lineMapping.get(generatedLine);
+      if(tmpMap == null){
+        tmpMap = new HashMap<>();
+        this._lineMapping.put(generatedLine, tmpMap);
       }
-      Integer generatedLine = Integer.parseInt(parts[0]);
-      Long fileId = Long.parseLong(parts[1]);
-      Integer originalLine = Integer.parseInt(parts[2]);
-      Map<Long, Integer> tmpMap = new HashMap<>();
-      tmpMap.put(fileId, originalLine);
-      this._lineMapping.put(generatedLine, tmpMap);
+      tmpMap.put(mapping.getSourceFileId(), mapping.getSourceLine());
     }
   }
 
