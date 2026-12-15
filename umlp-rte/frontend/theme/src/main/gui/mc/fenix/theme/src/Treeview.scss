@@ -14,7 +14,7 @@
   border:1px solid #999;
   border-radius:5px;
   display:inline-block;
-  padding:1px 8px;
+  padding:1px 0.5rem;
   text-decoration:none
 } 
 
@@ -23,7 +23,7 @@
 .system-main {
   li{
   position: relative;
-  margin:10px 10px 10px 10px;
+  margin:0.625rem 0.625rem 0.625rem 0.625rem;
   list-style-type: none;
   display: block;
 }}
@@ -58,7 +58,7 @@ height:35px;
 */
       .system-main__apps {
        // color: $primary-color;
-        font-size: 17px; 
+        font-size: 1.0625rem; 
         
       }
 
@@ -70,8 +70,8 @@ height:35px;
       }
 
       .system-main__icon {
-        font-size: 17px;
-        margin-right: 5px;
+        font-size: 1.0625rem;
+        margin-right: 0.3125rem;
         margin-left: 0px;
         
       }

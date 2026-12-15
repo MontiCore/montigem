@@ -11,7 +11,7 @@ body {
 
 .wholeChartContainer {
   width: auto;
-  height: 500px;
+  height: 31.25rem;
 }
 
 .wholeChartWithLegendLeftContainer {
@@ -44,6 +44,6 @@ body {
 
 .legendButtons {
   display: flex;
-  column-gap: 10px;
+  column-gap: 0.625rem;
   justify-content: space-between;
 }

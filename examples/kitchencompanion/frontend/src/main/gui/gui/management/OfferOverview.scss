@@ -20,13 +20,13 @@
     font-size: 0.85rem;
     color: #6c757d; /* Ein dezentes Grau statt hartem Schwarz */
     text-align: center;
-    margin-top: 15px;
-    margin-bottom: 20px;
+    margin-top: 0.9375rem;
+    margin-bottom: 1.25rem;
     font-weight: 400;
     display: flex;
     justify-content: center;
     align-items: center;
-    gap: 6px;
+    gap: 0.375rem;
   }
   .tallyCount {
     color: black;
@@ -123,11 +123,11 @@
     }
 
     .offerBtn > button.gem-button {
-      padding: 4px;
+      padding: 0.25rem;
     }
 
     .tallyColumnOut .offerCardOut {
-      padding: 6px;
+      padding: 0.375rem;
     }
 
     .minusBtn, .plusBtn, .minusBtnOut {
@@ -135,11 +135,11 @@
     }
 
     .minusBtn > button, .plusBtn > button, .minusBtnOut > button {
-      padding: 4px;
+      padding: 0.25rem;
     }
 
     .tallyColumnOut .tallyRowOut {
-      min-height: 32px;
+      min-height: 2rem;
     }
   }
 }

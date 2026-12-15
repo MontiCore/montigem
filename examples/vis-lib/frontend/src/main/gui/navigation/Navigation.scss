@@ -4,7 +4,7 @@
   display: block;
   background-color: var(--navbar-bg);
   border-bottom: 1px solid var(--navbar-border);
-  padding: 5px 10px;
+  padding: 0.3125rem 0.625rem;
 }
 
 :host::ng-deep {
@@ -14,14 +14,14 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    margin-bottom: 4px;
+    margin-bottom: 0.25rem;
   }
 
   /* Style the category headers */
   .categoryLabel {
     font-weight: bold;
     color: var(--navbar-text);
-    margin-right: 10px;
+    margin-right: 0.625rem;
     white-space: nowrap; /* Prevent label from wrapping */
     display: inline-flex; /* Use flex to align internal text */
     align-items: center;
@@ -40,15 +40,15 @@
   gem-nav-item {
     width: auto;
     display: inline-block;
-    margin: 2px;
+    margin: 0.125rem;
   }
 
   .gem-nav-item {
     width: auto;
     font-size: 0.9rem;
-    padding: 6px 12px; /* Increased padding for wider/taller buttons */
+    padding: 0.375rem 0.75rem; /* Increased padding for wider/taller buttons */
     border-radius: 4px;
-    min-width: 100px; /* Ensure a minimum width */
+    min-width: 6.25rem; /* Ensure a minimum width */
     text-align: center; /* Center text */
   }
 
@@ -59,8 +59,8 @@
 
   /* Style for Category Buttons (GemButton), same look as the items in the second row */
   .gem-button {
-    min-width: 120px; /* Make category buttons wider */
-    margin: 2px;
+    min-width: 7.5rem; /* Make category buttons wider */
+    margin: 0.125rem;
     font-weight: 500;
     background-color: transparent;
     color: var(--navbar-text);
@@ -83,8 +83,8 @@
 
   /* Second row: sub-menu of the active category, indented on a recessed band */
   > gem-column > gem-row:nth-of-type(2) {
-    margin: 8px 0 2px 1rem;
-    padding: 4px 8px;
+    margin: 0.5rem 0 0.125rem 1rem;
+    padding: 0.25rem 0.5rem;
     background-color: var(--color-bg);
     border-left: 3px solid var(--color-primary);
     border-radius: 0 6px 6px 0;
@@ -95,8 +95,8 @@
 
     .gem-nav-item {
       font-size: 0.85rem;
-      padding: 4px 10px;
-      min-width: 80px;
+      padding: 0.25rem 0.625rem;
+      min-width: 5rem;
       background-color: transparent;
     }
   }

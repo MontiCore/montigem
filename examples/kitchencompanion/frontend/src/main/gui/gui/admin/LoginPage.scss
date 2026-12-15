@@ -9,13 +9,13 @@
     border: 1px solid #00549F;
     border-radius: 8px;
     box-shadow: 0 4px 16px rgba(0, 84, 159, 0.08);
-    padding: 24px;
+    padding: 1.5rem;
     box-sizing: border-box;
 
-    width: min(400px, calc(100vw - 2rem)) !important;
+    width: min(25rem, calc(100vw - 2rem)) !important;
     max-width: none;
     height: auto !important;
-    margin: 50px auto 0 auto !important;
+    margin: 3.125rem auto 0 auto !important;
 
     display: flex;
     flex-direction: column;
@@ -25,7 +25,7 @@
     color: #00549F !important;
     font-weight: 700 !important;
     font-size: 1.6rem !important;
-    margin-bottom: 12px;
+    margin-bottom: 0.75rem;
     text-align: left;
     border: none;
     box-shadow: none;
@@ -42,7 +42,7 @@
     box-shadow: none;
     display: flex;
     flex-direction: column;
-    gap: 16px !important;
+    gap: 1rem !important;
     align-items: flex-start !important;
   }
 
@@ -51,20 +51,20 @@
   .gem-card-body .gem-text-input,
   .gem-card-body div:has(> input[type="password"]) {
     width: 100% !important;
-    max-width: 320px;
+    max-width: 20rem;
 
     label, span {
       font-size: 0.95rem !important;
       font-weight: 600 !important;
       color: #333333 !important;
-      margin-bottom: 6px;
+      margin-bottom: 0.375rem;
       display: block;
     }
 
     input {
       width: 100% !important;
-      height: 42px !important;
-      padding: 0 12px;
+      height: 2.625rem !important;
+      padding: 0 0.75rem;
       font-size: 1rem !important;
       border: 1px solid #CCCCCC;
       border-radius: 6px;
@@ -82,8 +82,8 @@
   .gem-card-body .gem-button,
   .gem-card-body button {
     width: 100% !important;
-    max-width: 120px;
-    height: 40px !important;
+    max-width: 7.5rem;
+    height: 2.5rem !important;
     background-color: #00549F;
     color: #ffffff !important;
     font-size: 0.95rem !important;
@@ -92,7 +92,7 @@
     border-radius: 6px;
     cursor: pointer;
     box-shadow: 0 2px 8px rgba(0, 84, 159, 0.1);
-    margin-top: 4px;
+    margin-top: 0.25rem;
   }
 }
 
@@ -101,7 +101,7 @@
     gem-column.gem-card,
     .gem-card {
       margin-top: 1.5rem !important;
-      padding: 16px;
+      padding: 1rem;
     }
 
     .gem-card-body .password,

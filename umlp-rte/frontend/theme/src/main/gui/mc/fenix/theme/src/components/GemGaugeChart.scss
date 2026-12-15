@@ -13,11 +13,11 @@
 }
 
 .external-text-value {
-  font-size: clamp(8px, 3cqi, 0.85rem);
+  font-size: clamp(0.5rem, 3cqi, 0.85rem);
   font-weight: bold;
   text-align: center;
   width: 100%;
-  margin: 5px 0;
+  margin: 0.3125rem 0;
   flex-shrink: 0;
   color: #333;
 
@@ -30,25 +30,25 @@
   font-size: 0.8em;
   font-weight: normal;
   color: #666;
-  margin-left: 5px;
+  margin-left: 0.3125rem;
 }
 
 .settingsMenu {
-  margin-top: 10px;
+  margin-top: 0.625rem;
 }
 
 .settingsMenu label {
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-family: Roboto, "Helvetica Neue", sans-serif;
   color: #333;
 }
 
 .numberInput {
-  width: 50px;
-  margin-bottom: 5px;
+  width: 3.125rem;
+  margin-bottom: 0.3125rem;
 }
 
 .textInput {
-  width: 100px;
-  margin-bottom: 5px;
+  width: 6.25rem;
+  margin-bottom: 0.3125rem;
 }

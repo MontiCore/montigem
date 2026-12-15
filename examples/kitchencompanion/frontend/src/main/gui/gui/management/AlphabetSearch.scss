@@ -8,7 +8,7 @@
     cursor: pointer;
     display: inline-flex;
     font-family: system-ui, -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 600;
     line-height: 1.1;
     min-height: 2.2rem;
@@ -82,7 +82,7 @@
         width: 100%;
         min-width: 0;
         min-height: 3rem;
-        font-size: 16px;
+        font-size: 1rem;
       }
     }
   }
@@ -128,7 +128,7 @@
     .gem-button, .clear, .alphabetButton {
       min-width: 2.5rem;
       min-height: 2.5rem;
-      font-size: 13px;
+      font-size: 0.8125rem;
     }
   }
 }

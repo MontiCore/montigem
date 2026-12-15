@@ -38,10 +38,10 @@
 
 .gem-toggle-thumb {
   position: absolute;
-  top: 2px;
-  left: 2px;
-  width: calc(var(--gem-toggle-height) - 4px);
-  height: calc(var(--gem-toggle-height) - 4px);
+  top: 0.125rem;
+  left: 0.125rem;
+  width: calc(var(--gem-toggle-height) - 0.25rem);
+  height: calc(var(--gem-toggle-height) - 0.25rem);
   border-radius: 50%;
   background: #fff;
   box-shadow: 0 1px 3px rgb(0 0 0 / 30%);

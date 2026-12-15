@@ -166,6 +166,22 @@ $rwth-lila-4: #F2F0F7;
 
 /*
 ====================================================
+.............::::::: Units :::::::.............
+====================================================
+*/
+
+// Spacing, sizing and typography use rem so that the UI scales with the user's
+// browser font size. The root font size is not changed, so 1rem = 16px.
+// Borders, border radii, shadows, outlines and media query breakpoints stay px.
+$rem-base: 16px;
+
+// Converts a px value to rem, e.g. to-rem(24px) = 1.5rem.
+@function to-rem($px, $base: $rem-base) {
+  @return math.div($px, $base) * 1rem;
+}
+
+/*
+====================================================
 .............::::::: Typo :::::::.............
 ====================================================
 */
@@ -177,17 +193,17 @@ $rwth-lila-4: #F2F0F7;
 $font: bold;
 
 $font-h: $font;
-$font-h1: default-font(1.625rem, 35px, bold);
-$font-h2: default-font(1.5rem, 32px, bold);
-$font-h3: default-font(1.25rem, 27px, bold);
-$font-h4: default-font(1.125rem, 25px, bold);
-$font-h5: default-font(1rem, 22px, bold);
-$font-h6: default-font(0.875rem, 18px, bold);
+$font-h1: default-font(1.625rem, 2.1875rem, bold);
+$font-h2: default-font(1.5rem, 2rem, bold);
+$font-h3: default-font(1.25rem, 1.6875rem, bold);
+$font-h4: default-font(1.125rem, 1.5625rem, bold);
+$font-h5: default-font(1rem, 1.375rem, bold);
+$font-h6: default-font(0.875rem, 1.125rem, bold);
 
-$font-info: default-font(11px, 13px);
-$font-text-1: default-font(12px, 15px);
-$font-text-2: default-font(13px, 16px);
-$font-text-3: default-font(14px, 17, 5px);
+$font-info: default-font(0.6875rem, 0.8125rem);
+$font-text-1: default-font(0.75rem, 0.9375rem);
+$font-text-2: default-font(0.8125rem, 1rem);
+$font-text-3: default-font(0.875rem, 1.09375rem);
 
 /*
 ====================================================
@@ -214,22 +230,25 @@ $top-round: $round-border $round-border 0 0;
 $bottom-round: 0 0 $round-border $round-border;
 $bottom-right-round: 0 0 $round-border 0;
 
-$breadcrumb-height: 40px;
-$breadcrumb-rectangle-width: 20px;
-$header-container-height:90px;
-$header-height: 56px;
+$breadcrumb-height: 2.5rem;
+$breadcrumb-rectangle-width: 1.25rem;
+$header-container-height: 5.625rem;
+$header-height: 3.5rem;
 
-$main-top-self-padding: 25px;
-$main-top-padding: $header-height + $breadcrumb-height + 25px;
-$main-padding: 20px;
-$content-padding: 24px;
-$activity-bar-padding: 25px;
+$main-top-self-padding: 1.5625rem;
+$main-top-padding: $header-height + $breadcrumb-height + 1.5625rem;
+$main-padding: 1.25rem;
+$content-padding: 1.5rem;
+$activity-bar-padding: 1.5625rem;
 
 /*
 ====================================================
 .............::::::: Bootstrap :::::::.............
 ====================================================
 */
+
+// The values below are legacy Bootstrap 3 settings. Several of them feed math.ceil/floor
+// and unitless arithmetic, so they stay px; convert them with to-rem() where they are used.
 
 $gray-base: #000 !default;
 $gray-darker: color.adjust($gray-base, $lightness: 13.5%) !default; // #222
@@ -485,8 +504,8 @@ $dropdown-caret-color: #000 !default;
 $navbar-small-layout-threshold: 1100px;
 
 // Basics of a navbar
-$navbar-width: 200px !default;
-$navbar-small-width: 60px;
+$navbar-width: 12.5rem !default;
+$navbar-small-width: 3.75rem;
 $navbar-height: 50px !default;
 $navbar-margin-bottom: $line-height-computed !default;
 $navbar-border-radius: $border-radius-base !default;

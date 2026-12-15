@@ -16,7 +16,7 @@
 :host ::ng-deep {
   .offerCardOut {
     display: block;
-    padding: calc(var(--btn-padding-y) + 2px) calc(var(--btn-padding-x) + 2px);
+    padding: calc(var(--btn-padding-y) + 0.125rem) calc(var(--btn-padding-x) + 0.125rem);
     box-sizing: border-box;
     font-size: 1rem;
     font-weight: 500;
@@ -24,7 +24,7 @@
   }
 
   .tallyRowOut {
-    min-height: calc(24px + 2 * var(--btn-padding-y) + 1ch);
+    min-height: calc(1.5rem + 2 * var(--btn-padding-y) + 1ch);
   }
 
   .offerCardOut .gem-card,

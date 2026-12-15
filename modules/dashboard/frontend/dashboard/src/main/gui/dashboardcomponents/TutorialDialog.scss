@@ -1,33 +1,33 @@
 :host ::ng-deep .gemIcon{
   border-radius: 50%;
   border: 12px solid #014E9D;
-  margin-left: -60px;
-  margin-top: -45px;
-  max-width: 75px;
-  max-height: 75px;
-  min-width: 75px;
-  min-height: 75px;
+  margin-left: -3.75rem;
+  margin-top: -2.8125rem;
+  max-width: 4.6875rem;
+  max-height: 4.6875rem;
+  min-width: 4.6875rem;
+  min-height: 4.6875rem;
 }
 
 :host ::ng-deep .assistantTitle{
   font-weight: 1000px;
   color: white;
-  margin-top: -30px;
-  font-size: 14px;
-  margin-left: -44px;
+  margin-top: -1.875rem;
+  font-size: 0.875rem;
+  margin-left: -2.75rem;
   border-radius: 8px;
   background-color: #4F93DB;
-  padding-left: 50px;
-  padding-top: 5px;
-  padding-bottom: 5px;
-  max-width: 200px;
+  padding-left: 3.125rem;
+  padding-top: 0.3125rem;
+  padding-bottom: 0.3125rem;
+  max-width: 12.5rem;
   z-index: -1;
 }
 
 :host ::ng-deep .sectionTitle{
   text-align: center;
-  margin-top: 5px;
-  margin-bottom: 15px;
+  margin-top: 0.3125rem;
+  margin-bottom: 0.9375rem;
   color: var(--blue-text);
 }
 
@@ -40,7 +40,7 @@
 // the lines are broken in the instruction texts; only wrap them where the dialog is too narrow
 // (with nowrap and overflow: hidden, too long lines were cut off)
 :host ::ng-deep .instruction {
-  font-size: 14px;
+  font-size: 0.875rem;
   width: 100%;
   margin: 0 auto;
   text-align: center;
@@ -48,7 +48,7 @@
 
 :host ::ng-deep .tutorialActions {
   height: auto !important;
-  margin-top: 12px;
+  margin-top: 0.75rem;
   flex-wrap: wrap !important;
 }
 

@@ -6,8 +6,8 @@
 
 @mixin dialog-theme($background-color, $text-color, $title-background-color) {
   $notification-component-margin: 0px;
-  $notification-padding-horizontal: 20px;
-  $notification-button-width: 90px;
+  $notification-padding-horizontal: 1.25rem;
+  $notification-button-width: 5.625rem;
 
   .notification-background {
     background-color: $background-color;
@@ -27,7 +27,7 @@
   .notification-content {
     @extend .notification-background;
     margin-top: -$notification-padding-horizontal;
-    padding-top: $padding-large-vertical + $padding-small-vertical;
+    padding-top: to-rem($padding-large-vertical + $padding-small-vertical);
     white-space: pre-line;
 
   }
@@ -38,13 +38,13 @@
     margin-right: -$notification-component-margin;
     padding-left: $notification-component-margin;
     padding-right: $notification-component-margin;
-    padding-top: 10px;
+    padding-top: 0.625rem;
     border-top: none;
     border-radius: $bottom-round;
   }
 
   .notification-errorCode-highlight {
-    padding: $padding-small-vertical;
+    padding: to-rem($padding-small-vertical);
     border: $rwth-blue solid;
     border-radius: 15px;
   }
@@ -63,8 +63,8 @@
     -moz-transition: all 0.4s ease;
     -o-transition: all 0.4s ease;
     transition: all 0.4s ease;
-    padding-left: $padding-small-horizontal;
-    padding-right: $padding-small-horizontal;
+    padding-left: to-rem($padding-small-horizontal);
+    padding-right: to-rem($padding-small-horizontal);
     border: 1px solid rgba($rwth-black-2, 0.5);
     background-color: white;
     color: black;
@@ -80,8 +80,8 @@
     -moz-transition: all 0.4s ease;
     -o-transition: all 0.4s ease;
     transition: all 0.4s ease;
-    padding-left: $padding-small-horizontal;
-    padding-right: $padding-small-horizontal;
+    padding-left: to-rem($padding-small-horizontal);
+    padding-right: to-rem($padding-small-horizontal);
     border: 1px solid rgba($rwth-may-green-3, 0.5);
     background-color: $rwth-may-green;
     color: black;
@@ -89,11 +89,11 @@
   }
 
   .notification-padding-bottom {
-    padding-bottom: $padding-large-vertical;
+    padding-bottom: to-rem($padding-large-vertical);
   }
 
   .notification-margin-right {
-    margin-right: $padding-large-horizontal;
+    margin-right: to-rem($padding-large-horizontal);
   }
 
   .notification-fill-space {
@@ -121,14 +121,14 @@
   box-shadow:0 0 20px rgba(0,0,0,0.8);
   top:0;
   bottom:0;
-  left:10px;
-  right:10px;
+  left:0.625rem;
+  right:0.625rem;
   -moz-border-radius:100px / 10px;
   border-radius:100px / 10px;
 }
 .effect7:after
 {
-  right:10px;
+  right:0.625rem;
   left:auto;
   -webkit-transform:skew(8deg) rotate(3deg);
   -moz-transform:skew(8deg) rotate(3deg);

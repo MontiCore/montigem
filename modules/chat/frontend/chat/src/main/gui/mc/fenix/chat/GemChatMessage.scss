@@ -3,7 +3,7 @@
 .gem-chat-message {
   box-sizing: border-box;
   max-width: 95%;
-  padding: 10px;
+  padding: 0.625rem;
   border-radius: 10px;
   background: var(--color-bg);
   color: var(--text-main);
@@ -38,5 +38,5 @@
 .gem-chat-message-sources {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 6px;
+  gap: 0.25rem 0.375rem;
 }

@@ -15,7 +15,7 @@
     width: 100%;
     height: 100%;
     line-height: 100%;
-    font-size: 16px;
+    font-size: 1rem;
     font-weight: 200;
     padding: $padding;
     border: $border;
@@ -28,8 +28,8 @@
     background-image: url("../img/error.png");
     background-position: right center;
     background-repeat: no-repeat;
-    background-size: 16px;
-    padding-right: 15px;
+    background-size: 1rem;
+    padding-right: 0.9375rem;
     /**/
   }
 
@@ -42,15 +42,15 @@
     background-image: url("../img/warning.png");
     background-position: right center;
     background-repeat: no-repeat;
-    background-size: 16px;
-    padding-right: 15px;
+    background-size: 1rem;
+    padding-right: 0.9375rem;
     /**/
   }
 
   .gem-label-textarea {
     display: flex;
     color: $colorText;
-    font-size: 16px;
+    font-size: 1rem;
     font-weight: bold;
     justify-content: $labelPosition;
     margin: $labelMargin;

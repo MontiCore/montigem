@@ -11,7 +11,7 @@
     min-width: 0;
     min-height: 0;
     margin-inline: auto;
-    padding: clamp(4px, 1.4vw, 20px);
+    padding: clamp(0.25rem, 1.4vw, 1.25rem);
     overflow-y: auto;
   }
 
@@ -22,7 +22,7 @@
 
   .sessionPanel {
     box-sizing: border-box;
-    padding: 14px;
+    padding: 0.875rem;
     border: 1px solid var(--color-border);
     border-radius: 10px;
     background: var(--color-surface);
@@ -35,7 +35,7 @@
   }
 
   .sessionPanel .dialogActions {
-    margin-block-start: 8px;
+    margin-block-start: 0.5rem;
 
     > .syncDetails,
     > .share {
@@ -45,7 +45,7 @@
 
     .moreInfoButton .gem-button,
     .openShareButton .gem-button {
-      min-height: 40px;
+      min-height: 2.5rem;
     }
   }
 
@@ -64,7 +64,7 @@
     box-sizing: border-box;
     max-width: 38rem;
     border-block-start: 1px solid var(--color-border);
-    padding-block-start: 12px;
+    padding-block-start: 0.75rem;
 
     .markdown-body {
       color: var(--text-main);
@@ -76,7 +76,7 @@
 
   .brands {
     border-block-start: 1px solid var(--color-border);
-    padding-block-start: 12px;
+    padding-block-start: 0.75rem;
   }
 
   .editors {
@@ -95,7 +95,7 @@
 
   .editorLabel {
     flex: 0 0 auto;
-    padding: 10px 16px;
+    padding: 0.625rem 1rem;
     border-block-end: 1px solid var(--color-border);
   }
 
@@ -108,7 +108,7 @@
   }
 
   .editor .gem-collab-textarea-text {
-    padding: 24px 16px 12px;
+    padding: 1.5rem 1rem 0.75rem;
   }
 }
 

@@ -5,7 +5,7 @@
 @mixin breadcrumb-theme($font-color) {
   .gem-breadcrumb-container {
     color: $font-color;
-    font-size: $font-size-h5;
+    font-size: to-rem($font-size-h5);
     font-weight: bold;
     white-space: nowrap;
     place-content: center flex-start;
@@ -33,7 +33,7 @@
   span,
   i {
     margin: 0;
-    padding: 0 2px 2px 5px;
+    padding: 0 0.125rem 0.125rem 0.3125rem;
   }
 
   a:first-child {
@@ -49,9 +49,9 @@
   }
 
   .breadcrumb-arrow {
-    margin-left: 8px;
+    margin-left: 0.5rem;
     font-size: medium;
     margin-right: -2px;
-    margin-bottom: -4px;
+    margin-bottom: -0.25rem;
   }
 }

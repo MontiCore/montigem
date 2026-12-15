@@ -1,5 +1,5 @@
 :host ::ng-deep .optionsColumn {
-  margin-top: 10px;
+  margin-top: 0.625rem;
 }
 
 // The charts of the preview fill their container and have no width of their own, so the preview
@@ -46,7 +46,7 @@
 }
 
 :host ::ng-deep .tutorialOptions {
-  margin-top: 10px !important;
+  margin-top: 0.625rem !important;
   border: 3px solid red;
   border-radius: 3px !important;
   animation: flash-border 1s ease-in-out infinite !important;

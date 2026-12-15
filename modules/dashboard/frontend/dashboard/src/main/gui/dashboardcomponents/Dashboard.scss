@@ -18,7 +18,7 @@ body.dark-theme :host {
 }
 
 .container{
-  padding-top: 2px;
+  padding-top: 0.125rem;
   background-color: var(--view-background);
 }
 
@@ -207,11 +207,11 @@ body.dark-theme :host ::ng-deep .darkModeSwitch .gem-dark-mode-switch {
 
 .infoDialog{
    position: fixed;
-   top: 300px;
+   top: 18.75rem;
    left: 50%;
    transform: translate(-50%, -50%);
    background: #fff;
-   padding: 20px;
+   padding: 1.25rem;
    border-radius: 8px;
    border: 1px solid #e0e0e0;
    z-index: 1000;
@@ -221,10 +221,10 @@ body.dark-theme :host ::ng-deep .darkModeSwitch .gem-dark-mode-switch {
 
 .deleteViewDialog{
    position: fixed;
-   top: 300px;
+   top: 18.75rem;
    left: 50%;
    transform: translate(-50%, -50%);
-   padding: 20px;
+   padding: 1.25rem;
    border-radius: 8px;
    border: 1px solid #e0e0e0;
    z-index: 1000;
@@ -234,11 +234,11 @@ body.dark-theme :host ::ng-deep .darkModeSwitch .gem-dark-mode-switch {
 
  .viewDialog{
     position: fixed;
-    top: 300px;
+    top: 18.75rem;
     left: 50%;
     transform: translate(-50%, -50%);
     background: #fff;
-    padding: 20px;
+    padding: 1.25rem;
     border-radius: 8px;
     border: 1px solid #e0e0e0;
     z-index: 1000;
@@ -248,14 +248,14 @@ body.dark-theme :host ::ng-deep .darkModeSwitch .gem-dark-mode-switch {
 
 // wide enough for the longest instruction line, the lines still wrap on small screens
 .tutorialDialog{
-   width: 540px;
-   max-width: calc(100vw - 32px);
+   width: 33.75rem;
+   max-width: calc(100vw - 2rem);
    position: fixed;
-   top: 150px;
+   top: 9.375rem;
    left: 50%;
    transform: translate(-50%, -50%);
    background: #fff;
-   padding: 20px;
+   padding: 1.25rem;
    border-radius: 8px;
    border: 1px solid #e0e0e0;
    z-index: 1002;
@@ -266,14 +266,14 @@ body.dark-theme :host ::ng-deep .darkModeSwitch .gem-dark-mode-switch {
 // at the bottom edge of the window, below the cell and view dialogs, so it does not cover their buttons
 // the steps ask to click (centred at 60% of the height it covered the footer of the cell dialog)
 .tutorialDialogBottom{
-   width: 540px;
-   max-width: calc(100vw - 32px);
+   width: 33.75rem;
+   max-width: calc(100vw - 2rem);
    position: fixed;
-   bottom: 16px;
+   bottom: 1rem;
    left: 50%;
    transform: translateX(-50%);
    background: #fff;
-   padding: 20px;
+   padding: 1.25rem;
    border-radius: 8px;
    border: 1px solid #e0e0e0;
    z-index: 1002;
@@ -284,8 +284,8 @@ body.dark-theme :host ::ng-deep .darkModeSwitch .gem-dark-mode-switch {
 // while a tutorial step is shown at the bottom, move the cell dialogs (View.scss) up below the top bar,
 // so that the tutorial dialog does not cover their footer buttons on smaller screens
 :host:has(> .tutorialDialogBottom) {
-  --cell-dialog-top: 64px;
-  --cell-dialog-bottom: min(250px, 35dvh);
+  --cell-dialog-top: 4rem;
+  --cell-dialog-bottom: min(15.625rem, 35dvh);
 }
 
 // The MontiGem default theme gives .gem-button min-width: 8rem, padding and margin, and the
@@ -295,14 +295,14 @@ body.dark-theme :host ::ng-deep .darkModeSwitch .gem-dark-mode-switch {
   width: 100%;
   height: 100%;
   margin: 0;
-  padding: 0 4px;
+  padding: 0 0.25rem;
 }
 
 :host > gem-row ::ng-deep .closeButton .gem-button,
 :host > gem-row ::ng-deep .closeButton2 .gem-button {
   width: auto;
   height: auto;
-  padding: 2px 8px;
+  padding: 0.125rem 0.5rem;
 }
 
 :host > gem-row ::ng-deep gem-button .gem-button gem-image {
@@ -334,7 +334,7 @@ body.dark-theme :host ::ng-deep .darkModeSwitch .gem-dark-mode-switch {
 
 :host > gem-row ::ng-deep gem-button .gem-button gem-text-input input {
   margin: 0 !important;
-  padding: 0 6px !important;
+  padding: 0 0.375rem !important;
   height: 100%;
 }
 
@@ -351,7 +351,7 @@ body.dark-theme :host ::ng-deep .darkModeSwitch .gem-dark-mode-switch {
 
 // small gap above the top bar (view tabs and edit buttons)
 :host {
-  padding-top: 4px;
+  padding-top: 0.25rem;
 }
 
 // the tutorial backdrop (an empty GemText) dims the dashboard behind the tutorial dialog, like the
@@ -367,14 +367,14 @@ body.dark-theme :host ::ng-deep .darkModeSwitch .gem-dark-mode-switch {
 
 // anchored at its top edge like the cell dialogs (View.scss), so that it grows downwards with a long info
 .viewInfoDialog{
-   width: 600px;
-   max-width: calc(100vw - 32px);
+   width: 37.5rem;
+   max-width: calc(100vw - 2rem);
    box-sizing: border-box;
    position: fixed;
-   top: 130px;
+   top: 8.125rem;
    left: 50%;
    transform: translateX(-50%);
-   padding: 20px;
+   padding: 1.25rem;
    border-radius: 8px;
    border: 1px solid #e0e0e0;
    z-index: 1000;

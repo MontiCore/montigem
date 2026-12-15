@@ -8,26 +8,26 @@
   .heroSection {
     background: linear-gradient(135deg, #00549F 0%, #0072C6 100%);
     color: white;
-    padding: 60px 20px;
+    padding: 3.75rem 1.25rem;
     box-shadow: 0 4px 6px rgba(0,0,0,0.1);
   }
 
   .sectionContainer {
-      padding: 60px 0;
+      padding: 3.75rem 0;
   }
 
   .sectionContainerLight {
-      padding: 60px 0;
+      padding: 3.75rem 0;
       background-color: var(--color-surface);
   }
 
   .demoRow {
-      margin-top: 40px;
+      margin-top: 2.5rem;
   }
 
   .codeBlock {
       background-color: var(--color-surface);
-      padding: 20px;
+      padding: 1.25rem;
       border-radius: 8px;
       font-family: 'Courier New', monospace;
       border: 1px solid var(--color-border);
@@ -35,7 +35,7 @@
   }
 
   .previewBlock {
-      padding: 20px;
+      padding: 1.25rem;
       border: 1px dashed var(--color-border);
       border-radius: 8px;
       background-color: var(--color-surface);

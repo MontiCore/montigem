@@ -5,7 +5,7 @@
   .gem-nav-aside {
     background-color: $sidebar-color;
     height: 100%;
-    padding-top: 40px;
+    padding-top: 2.5rem;
     overflow: hidden;
 
     flex-direction: $direction;
@@ -107,7 +107,7 @@
     .gem-sub:hover {
       background-color: $sidebarbutton-hover-color;
     }
-    height: 30px;
+    height: 1.875rem;
     .gem-sufix {
       position: absolute;
       right: 0;
@@ -118,8 +118,8 @@
       //display: none;
 
       .mat-list-item {
-        min-height: 36px;
-        height: 36px;
+        min-height: 2.25rem;
+        height: 2.25rem;
       }
 
       .active,
@@ -142,9 +142,9 @@
 
       .dot:before {
         content: " ";
-        margin-right: 10px;
-        height: 6px;
-        width: 6px;
+        margin-right: 0.625rem;
+        height: 0.375rem;
+        width: 0.375rem;
         background-color: white;
         display: block;
         border-radius: 3px;
@@ -181,9 +181,9 @@
     }
 
     .mat-icon {
-      font-size: 16px;
+      font-size: 1rem;
       padding-top: 0px;
-      margin-right: 5px !important;
+      margin-right: 0.3125rem !important;
     }
 
     a {
@@ -194,26 +194,26 @@
   }
 
   .gem-logo-ref {
-    flex: 0 0 90px;
+    flex: 0 0 5.625rem;
     box-sizing: border-box;
-    min-height: 90px;
+    min-height: 5.625rem;
     place-content: stretch center;
     align-items: stretch;
     flex-direction: row;
     display: flex;
-    max-height: 90px;
+    max-height: 5.625rem;
   }
 
   .gem-logo-brand {
-    width: 81px;
-    height: 87px;
+    width: 5.0625rem;
+    height: 5.4375rem;
     display: block;
     //background: url(https://git.rwth-aachen.de/uploads/-/system/project/avatar/2028/macoco-logo.png?width=64) no-repeat center;
     //background: url(https://git.rwth-aachen.de/uploads/-/system/project/avatar/2028/macoco-logo.png) center no-repeat,linear-gradient(transparent,transparent);
     //text-indent: -9999px;
     //-webkit-filter: drop-shadow(0 6px 5px rgba(0, 0, 0, 0.55));
     //filter: drop-shadow(0 6px 5px rgba(0, 0, 0, 0.55));
-    margin: 10px;
+    margin: 0.625rem;
   }
 
   .gem-nav-scrollbar {
@@ -244,15 +244,15 @@
     flex-basis: auto;
     flex-grow: 1;
     flex-shrink: 1;
-    line-height: 20px;
-    margin: 0 0 10px;
-    margin-bottom: 10px !important;
+    line-height: 1.25rem;
+    margin: 0 0 0.625rem;
+    margin-bottom: 0.625rem !important;
   }
 
   .gem-toggle-nav-bar-button {
-    font-size: 30px;
+    font-size: 1.875rem;
     color: white;
-    margin-top: -40px;
+    margin-top: -2.5rem;
     cursor: pointer;
 
     flex-direction: row;
@@ -276,14 +276,14 @@
 
   .main-nav {
     font-weight: bold;
-    font-size: 18px;
+    font-size: 1.125rem;
     transition: 0.3s;
   }
 
   md-list-item,
   md-list-item .md-list-item-inner {
-    min-height: 20px;
-    height: 25px;
+    min-height: 1.25rem;
+    height: 1.5625rem;
   }
 
   @keyframes ripple {
@@ -348,10 +348,10 @@
 
   .collapsed,
   .expanded {
-    margin-top: -6px;
-    margin-right: 15px;
-    width: 10px;
-    height: 10px;
+    margin-top: -0.375rem;
+    margin-right: 0.9375rem;
+    width: 0.625rem;
+    height: 0.625rem;
   }
 
   .gem-nav-version-row {
@@ -370,14 +370,14 @@
   }
 
   .gem-nav-bottom-row {
-    margin-bottom: 10px;
+    margin-bottom: 0.625rem;
     flex-direction: $direction;
     box-sizing: border-box;
     display: flex;
   }
 
   ::ng-deep .mat-snack-bar-container.mat-snack-bar-center {
-    margin-bottom: 20px !important;
+    margin-bottom: 1.25rem !important;
     background-color: $rwth-blue;
     box-shadow: 0 3px 1px -2px rgba(0, 0, 0, 0.2), 0 2px 2px 0 rgba(0, 0, 0, 0.14), 0 1px 5px 0 rgba(0, 0, 0, 0.12);
   }
@@ -395,9 +395,9 @@
   .dropdown-content {
     display: none;
     position: fixed;
-    margin-left: 44px;
+    margin-left: 2.75rem;
     background-color: #fff;
-    min-width: 150px;
+    min-width: 9.375rem;
     box-shadow: 0 8px 16px 0 rgba(0, 0, 0, 0.2);
     z-index: 99;
     font-weight: 700;
@@ -405,8 +405,8 @@
 
   #dropdown-main-item {
     background-color: $rwth-black-4;
-    height: 48px;
-    font-size: 18px;
+    height: 3rem;
+    font-size: 1.125rem;
     font-weight: bold;
     flex-direction: row;
     box-sizing: border-box;
@@ -418,12 +418,12 @@
   .dropdown-content a {
     position: relative;
     display: block;
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: normal;
-    line-height: 42px; /* instead margin to prevent hover covering only font-size */
+    line-height: 2.625rem; /* instead margin to prevent hover covering only font-size */
     color: #000;
-    padding-left: 4px; /* gets replaced by a border when this navigation item is active */
-    padding-right: 4px;
+    padding-left: 0.25rem; /* gets replaced by a border when this navigation item is active */
+    padding-right: 0.25rem;
   }
 
   /* Show the dropdown menu on hover */
