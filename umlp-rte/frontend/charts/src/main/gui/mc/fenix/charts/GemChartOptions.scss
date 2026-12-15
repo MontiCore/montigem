@@ -7,7 +7,7 @@
   background: light-dark(#fff, var(--color-surface));
   color: var(--text-main);
   text-align: left;
-  padding: 10px;
+  padding: 0.625rem;
   margin: 0;
 }
 
@@ -15,7 +15,7 @@
   .gem-settings-list > li {
     list-style-type: none;
     border-bottom: solid 1px light-dark(#8b8b8b, var(--color-border));
-    padding: 8px 0;
+    padding: 0.5rem 0;
   }
 
   .gem-settings-list > li:last-child {

@@ -25,20 +25,20 @@
 
   .gem-card-header {
     flex: 0 0 auto;
-    padding: 6px 12px;
+    padding: 0.375rem 0.75rem;
     font-size: 1rem;
-    line-height: 24px;
+    line-height: 1.5rem;
   }
 
   .gem-card-body {
-    padding: 8px 12px;
+    padding: 0.5rem 0.75rem;
     box-sizing: border-box;
   }
 }
 
 :host ::ng-deep .workspace {
   box-sizing: border-box;
-  padding: 5px;
+  padding: 0.3125rem;
   min-height: 0;
 
   > .parent {
@@ -49,7 +49,7 @@
   }
 
   > .chatPanel {
-    flex: 0 0 min(360px, 50vw);
+    flex: 0 0 min(22.5rem, 50vw);
     min-width: 0;
     height: 100% !important;
   }
@@ -66,9 +66,9 @@
 
   .gem-card-header {
     flex: 0 0 auto;
-    padding: 6px 8px;
+    padding: 0.375rem 0.5rem;
     font-size: 1rem;
-    line-height: 24px;
+    line-height: 1.5rem;
   }
 
   .gem-card-collapse-icon {
@@ -92,10 +92,10 @@
   }
 
   &:has(> .gem-card > .gem-card-header.gem-card-collapsed) {
-    flex-basis: 48px;
+    flex-basis: 3rem;
 
     .gem-card-header {
-      padding: 8px;
+      padding: 0.5rem;
     }
 
     .gem-card-collapse-icon,

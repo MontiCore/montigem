@@ -7,15 +7,15 @@
 ) {
 
   .gem-label-radio {
-    font-size: 16px;
+    font-size: 1rem;
     font-weight: bold;
     color: $text-color !important;
     display: grid;
-    line-height: 21px;
+    line-height: 1.3125rem;
     grid-template-columns: min-content auto;
     align-items: center;
     gap: 0.4em;
-    margin: 4px;
+    margin: 0.25rem;
   }
 
   .gem-radio {

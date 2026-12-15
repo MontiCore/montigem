@@ -19,7 +19,7 @@
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    padding: 10px;
+    padding: 0.625rem;
   }
 
   /* Toggle Buttons Styling */
@@ -38,37 +38,37 @@
   }
 
   .gem-button {
-    margin-right: 10px;
-    min-width: 100px;
+    margin-right: 0.625rem;
+    min-width: 6.25rem;
   }
 
   /* Horizontal Layout (Default/Bottom) */
   .editorsRow {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 0.625rem;
     flex: 1;
     height: auto;
     align-items: flex-start;
     align-content: flex-start;
-    margin-top: 10px;
+    margin-top: 0.625rem;
   }
 
   /* Vertical Layout (Right Sidebar) */
   .editorsCol {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 0.625rem;
     flex: 1;
     height: 100%;
-    margin-top: 10px;
+    margin-top: 0.625rem;
     justify-content: flex-start;
   }
 
   /* Editor Containers */
   .guiContainerHoriz, .javaContainerHoriz, .scssContainerHoriz {
-    flex: 1 1 400px;
-    min-width: 350px;
+    flex: 1 1 25rem;
+    min-width: 21.875rem;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
@@ -87,7 +87,7 @@
   /* Headers */
   .gem-text {
       font-weight: bold;
-      margin-bottom: 5px;
+      margin-bottom: 0.3125rem;
       display: block;
       flex-shrink: 0;
   }

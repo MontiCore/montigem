@@ -57,14 +57,14 @@
 
 .legendButtons {
   display: flex;
-  column-gap: 10px;
+  column-gap: 0.625rem;
   justify-content: space-between;
 }
 
 .legendButtons button {
   width: fit-content;
-  padding: 5px 8px;
-  font-size: 11px;
+  padding: 0.3125rem 0.5rem;
+  font-size: 0.6875rem;
   font-family: Roboto, "Helvetica Neue", sans-serif;
   border-radius: 4px;
   text-align: center;
@@ -80,7 +80,7 @@
 
 .chartTitle {
   text-align: center;
-  padding-bottom: 15px;
+  padding-bottom: 0.9375rem;
   font-family: Times, serif;
   font-weight: bold;
 }

@@ -20,8 +20,8 @@
     --graph-button-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
 
     // Settings specific to the Search-Node / Filter-Group inputs and panels
-    --max-node-input-width: min(400px, 80vw);
-    --min-node-panel-width: 200px;
+    --max-node-input-width: min(25rem, 80vw);
+    --min-node-panel-width: 12.5rem;
     --max-node-panel-width: 80vw;
 
     // Settings specific to the Filter-Group
@@ -61,8 +61,8 @@
 
     // Style the Error Container when no WebGL is supported
     .error-container {
-      margin: 10px 0;
-      padding: 15px;
+      margin: 0.625rem 0;
+      padding: 0.9375rem;
       text-align: center;
       color: #721c24;
       border: 1px solid #f5c6cb;

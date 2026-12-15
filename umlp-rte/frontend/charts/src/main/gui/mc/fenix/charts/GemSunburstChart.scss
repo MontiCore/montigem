@@ -72,13 +72,13 @@ gem-chart-legend {
 
 .legendButtons {
   display: flex;
-  column-gap: 10px;
+  column-gap: 0.625rem;
   justify-content: space-between;
 }
 
 .chartTitle {
   text-align: center;
-  padding-bottom: 15px;
+  padding-bottom: 0.9375rem;
   font-family: Times, serif;
   font-weight: bold;
 }

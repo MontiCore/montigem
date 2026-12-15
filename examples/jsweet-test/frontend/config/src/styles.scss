@@ -20,7 +20,7 @@ body {
 }
 
 .loginCard {
-  padding-top: 50px;
+  padding-top: 3.125rem;
 }
 
 
@@ -65,7 +65,7 @@ gem-text {
 
 .gem-textarea {
   font-family: monospace;
-  max-width: 800px;
+  max-width: 50rem;
   font-size: 1em;
 }
 
@@ -95,7 +95,7 @@ gem-text {
   -moz-transition: all 0.4s ease;
   -o-transition: all 0.4s ease;
   transition: all 0.4s ease;
-  padding: 5px 16px;
+  padding: 0.3125rem 1rem;
 }
 
 .gem-button:hover {
@@ -123,9 +123,9 @@ gem-text {
   background: $acronio-orange;
   background: rgba($acronio-black-3, 0.2);
   color : $acronio-warmgray-3;
-  padding: 5px 16px;
-  width: 170px;
-  height: 170px;
+  padding: 0.3125rem 1rem;
+  width: 10.625rem;
+  height: 10.625rem;
   cursor: pointer;
 }
 
@@ -135,8 +135,8 @@ gem-text {
   border: 1px solid $acronio-black-3;
   background: $acronio-orange;
   color: $acronio-orange-alternate-1;
-  padding: 5px 16px;
-  width: 170px;
-  height: 170px;
+  padding: 0.3125rem 1rem;
+  width: 10.625rem;
+  height: 10.625rem;
 }
 

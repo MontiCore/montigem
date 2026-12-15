@@ -3,12 +3,12 @@
 header {
 	background-color: #333;
 	color: #fff;
-	padding: 20px;
+	padding: 1.25rem;
 }
 
 h1 {
 	margin: 0;
-	font-size: 32px;
+	font-size: 2rem;
 }
 
 nav ul {
@@ -19,7 +19,7 @@ nav ul {
 
 nav li {
 	display: inline-block;
-	margin-right: 20px;
+	margin-right: 1.25rem;
 }
 
 nav a {
@@ -28,18 +28,18 @@ nav a {
 }
 
 main {
-	max-width: 800px;
+	max-width: 50rem;
 	margin: 0 auto;
-	padding: 20px;
+	padding: 1.25rem;
 }
 
 section {
-	margin-bottom: 40px;
+	margin-bottom: 2.5rem;
 }
 
 h2 {
-	font-size: 24px;
-	margin-bottom: 10px;
+	font-size: 1.5rem;
+	margin-bottom: 0.625rem;
 }
 
 ul {
@@ -54,28 +54,28 @@ form {
 }
 
 label {
-	margin-bottom: 10px;
+	margin-bottom: 0.625rem;
 }
 
 input[type="text"],
 input[type="email"],
 textarea {
-	padding: 10px;
+	padding: 0.625rem;
 	border: 1px solid #ccc;
-	margin-bottom: 20px;
+	margin-bottom: 1.25rem;
 }
 
 input[type="submit"] {
 	background-color: #333;
 	color: #fff;
 	border: none;
-	padding: 10px;
+	padding: 0.625rem;
 	cursor: pointer;
 }
 
 footer {
 	background-color: #ccc;
-	padding: 20px;
+	padding: 1.25rem;
 	text-align: center;
 }
 
@@ -83,9 +83,9 @@ pre {
   background-color: #f7f7f7;
   border: 1px solid #ddd;
   border-radius: 3px;
-  padding: 10px;
+  padding: 0.625rem;
   font-family: Consolas, Monaco, "Andale Mono", "Ubuntu Mono", monospace;
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 1.5;
   overflow: auto;
 }

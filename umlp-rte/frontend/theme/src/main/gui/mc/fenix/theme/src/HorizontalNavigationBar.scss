@@ -8,9 +8,9 @@
     color: $font-color;
     font-weight: bold;
     opacity: 1;
-    height: 34px;
+    height: 2.125rem;
     position: relative;
-    margin-right: 10px;
+    margin-right: 0.625rem;
   }
 }
 
@@ -26,16 +26,16 @@
 
 @media only screen and (max-width: 1288px) {
   .mat-tab-links .mat-tab-link {
-    padding: 0 10px;
-    min-width: 100px;
+    padding: 0 0.625rem;
+    min-width: 6.25rem;
   }
 }
 
 @media only screen and (max-width: 966px) {
   .mat-tab-links .mat-tab-link {
-    padding: 9px 5px;
-    width: 80px;
-    min-width: 80px;
+    padding: 0.5625rem 0.3125rem;
+    width: 5rem;
+    min-width: 5rem;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -45,9 +45,9 @@
 
 @media only screen and (max-width: 800px) {
   .mat-tab-links .mat-tab-link {
-    padding: 9px 5px;
-    width: 60px;
-    min-width: 60px;
+    padding: 0.5625rem 0.3125rem;
+    width: 3.75rem;
+    min-width: 3.75rem;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -74,7 +74,7 @@
 .gem-navigation-container {
   background-color: $rwth-black-4;
   //border-bottom: 1px solid black;
-  padding: 10px 36px 0;
+  padding: 0.625rem 2.25rem 0;
   box-shadow: inset 0 -7px 7px -7px $rwth-black-3;
   max-width: 100%;
   width: 100%;

@@ -11,7 +11,7 @@
   $valueColor
 ) {
   .gem-range {
-    --thumb-size: 16px;
+    --thumb-size: 1rem;
     --thumb-radius: 50%;
     --track-thickness: 4px;
     --track-radius: 25px;
@@ -47,7 +47,7 @@
     width: var(--thumb-size);
     height: var(--thumb-size);
     border-radius: var(--thumb-radius);
-    margin-top: -5px;
+    margin-top: -0.3125rem;
     border: none;
   }
 
@@ -57,7 +57,7 @@
     width: var(--thumb-size);
     height: var(--thumb-size);
     border-radius: var(--thumb-radius);
-    margin-top: -5px;
+    margin-top: -0.3125rem;
     border: none;
   }
 
@@ -72,9 +72,9 @@
     grid-row: 1;
     grid-column: 1;
     justify-self: left;
-    margin-bottom: 20px;
+    margin-bottom: 1.25rem;
     color: light-dark(#333, var(--text-main));
-    font-size: 16px;
+    font-size: 1rem;
     font-weight: bold;
   }
 
@@ -104,13 +104,13 @@
     top: -1.2em;
   }
   .gem-range-value span {
-    padding-left: 2px;
-    padding-right: 3px;
-    line-height: 18px;
+    padding-left: 0.125rem;
+    padding-right: 0.1875rem;
+    line-height: 1.125rem;
     text-align: center;
     background: $valueBackgroundColor;
     color: $valueColor;
-    font-size: 12px;
+    font-size: 0.75rem;
     display: block;
     position: absolute;
     left: 50%;
@@ -120,7 +120,7 @@
 
   .gem-range-min,
   .gem-range-max {
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: bold;
   }
 
@@ -129,9 +129,9 @@
   .gem-vertical-tick {
     position: absolute;
     transform: translateX(-50%);
-    top: -10px;
+    top: -0.625rem;
     width: 1px;
-    height: 12px;
+    height: 0.75rem;
     background: #888;
     display: flex;
     flex-direction: column;
@@ -142,17 +142,17 @@
   .gem-range-tick-mark,
   .gem-vertical-tick-mark {
     width: 2px;
-    height: 8px;
+    height: 0.5rem;
     background-color: light-dark(#555, var(--text-muted));
     border-radius: 3px;
-    margin-bottom: 14px;
+    margin-bottom: 0.875rem;
   }
 
   .gem-tick__label,
   .gem-range-tick-label,
   .gem-vertical-tick-label {
     display: block;
-    font-size: 12px;
+    font-size: 0.75rem;
     color: light-dark(#333, var(--text-main));
     white-space: nowrap;
     text-align: left;
@@ -195,7 +195,7 @@
     grid-column: 1;
     justify-self: center;
     position: relative;
-    margin-left: 20px;
+    margin-left: 1.25rem;
     z-index: 1;
   }
 
@@ -203,13 +203,13 @@
     grid-row: 1;
     grid-column: 1;
     justify-self: left;
-    margin-bottom: 4px;
+    margin-bottom: 0.25rem;
     color: light-dark(#333, var(--text-main));
-    font-size: 16px;
+    font-size: 1rem;
     font-weight: bold;
   }
 
-  .gem-vertical-tick-mark { margin-bottom: 9px; }
+  .gem-vertical-tick-mark { margin-bottom: 0.5625rem; }
   .gem-vertical-tick-label { transform: rotate(90deg); text-align: right; }
 }
 @mixin range-input-theme(

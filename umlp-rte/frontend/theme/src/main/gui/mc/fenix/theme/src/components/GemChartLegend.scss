@@ -18,8 +18,8 @@
   overflow-y: auto;
   width: 100%;
   justify-self: center;
-  row-gap: 4px;
-  column-gap: 12px;
+  row-gap: 0.25rem;
+  column-gap: 0.75rem;
 }
 
 //scrollbar when overflow happens
@@ -47,8 +47,8 @@
   flex-direction: row;
   justify-content: center;
   align-items: center;
-  margin-left: 4px;
-  margin-right: 4px;
+  margin-left: 0.25rem;
+  margin-right: 0.25rem;
   margin-top: 1px;
   margin-bottom: 1px;
 }
@@ -56,10 +56,10 @@
 .gem-label {
   display: flex;
   flex: 1 1 auto;
-  margin-left: 2px;
+  margin-left: 0.125rem;
   white-space: nowrap;
   min-width: 0;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-family: "Open Sans", verdana, arial, sans-serif;
   align-items: center;
   justify-content: flex-start;
@@ -69,13 +69,13 @@
 .gem-color {
   display: inline-block;
   border-radius: 50%;
-  width: 10px;
-  height: 10px;
-  min-width: 10px;
-  min-height: 10px;
-  max-width: 10px;
-  max-height: 10px;
-  margin-right: 6px;
+  width: 0.625rem;
+  height: 0.625rem;
+  min-width: 0.625rem;
+  min-height: 0.625rem;
+  max-width: 0.625rem;
+  max-height: 0.625rem;
+  margin-right: 0.375rem;
   flex-shrink: 0;
   align-self: center;
 }

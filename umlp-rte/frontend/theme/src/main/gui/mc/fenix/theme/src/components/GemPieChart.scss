@@ -28,18 +28,18 @@
 
 .legendButtons {
   display: flex;
-  column-gap: 10px;
+  column-gap: 0.625rem;
   justify-content: space-between;
 }
 
 .slider {
-  width: 100px;
+  width: 6.25rem;
   display: inline;
 }
 
 .right {
   display: inline-block;
-  padding: 5px;
+  padding: 0.3125rem;
   text-align: center;
 }
 

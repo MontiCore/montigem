@@ -2,7 +2,7 @@
 
 :host ::ng-deep {
   .wholeColumn {
-    max-height: calc(100dvh - 10px);
+    max-height: calc(100dvh - 0.625rem);
     overflow: hidden;
     padding-bottom: 2.75rem;
     box-sizing: border-box;

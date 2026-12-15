@@ -9,7 +9,7 @@
 
     .gem-container {
       min-height: 100vh;
-      padding-top: 50px;
+      padding-top: 3.125rem;
       flex-direction: column;
       box-sizing: border-box;
       display: flex;
@@ -17,7 +17,7 @@
       align-items: center;
 
       .gem-auth-header {
-        padding: 0 25px;
+        padding: 0 1.5625rem;
         flex: 1 1 100%;
         box-sizing: border-box;
         flex-direction: row;
@@ -31,18 +31,18 @@
 
           .gem-title {
             color: $title-color;
-            font-size: 60px;
+            font-size: 3.75rem;
             font-weight: bold;
-            line-height: 72px;
+            line-height: 4.5rem;
             text-align: center;
             margin-bottom: 0;
           }
 
           .gem-sub-title {
             color: $title-color;
-            font-size: 20px;
+            font-size: 1.25rem;
             font-weight: 300;
-            line-height: 24px;
+            line-height: 1.5rem;
             text-align: center;
             margin-top: 0;
           }
@@ -57,13 +57,13 @@
       .gem-pre-form-box {
         border-radius: $top-round;
         background-color: $gray-light;
-        height: 25px;
+        height: 1.5625rem;
       }
 
       .gem-form-box {
         border-radius: $bottom-round;
         background-color: $background-color;
-        padding: 50px 100px;
+        padding: 3.125rem 6.25rem;
       }
     }
   }
