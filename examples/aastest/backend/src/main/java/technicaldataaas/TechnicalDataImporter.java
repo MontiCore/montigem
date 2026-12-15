@@ -1,24 +1,13 @@
-package importer;
+package technicaldataaas;
 import org.apache.poi.openxml4j.exceptions.InvalidFormatException;
 import org.eclipse.digitaltwin.aas4j.v3.dataformat.aasx.AASXDeserializer;
 import org.eclipse.digitaltwin.aas4j.v3.dataformat.core.DeserializationException;
 import org.eclipse.digitaltwin.aas4j.v3.dataformat.json.JsonDeserializer;
 import org.eclipse.digitaltwin.aas4j.v3.dataformat.xml.XmlDeserializer;
 import org.eclipse.digitaltwin.aas4j.v3.model.*;
+import org.eclipse.digitaltwin.aas4j.v3.model.Key;
+import org.eclipse.digitaltwin.aas4j.v3.model.Submodel;
 import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultEnvironment;
-import technicaldataaas.AdministrativeInformationBuilder;
-import technicaldataaas.AssetInformationBuilder;
-import technicaldataaas.EnvironmentBuilder;
-import technicaldataaas.ExtensionBuilder;
-import technicaldataaas.Identifier;
-import technicaldataaas.LangStringBuilder;
-import technicaldataaas.MultiLanguageNameTypeBuilder;
-import technicaldataaas.MultiLanguageTextTypeBuilder;
-import technicaldataaas.NameType;
-import technicaldataaas.ReferenceBuilder;
-import technicaldataaas.ResourceBuilder;
-import technicaldataaas.SpecificAssetIdBuilder;
-import technicaldataaas.TechnicalDataAASManager;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -78,7 +67,7 @@ public class TechnicalDataImporter {
 
     File aasPath = new File(arg);
     System.out.println(aasPath);
-    Environment env = new DefaultEnvironment();
+    org.eclipse.digitaltwin.aas4j.v3.model.Environment env = new DefaultEnvironment();
 
     try (InputStream input = new FileInputStream(aasPath)) {
       if (aasPath.getName().endsWith(".aasx")) {
@@ -86,7 +75,7 @@ public class TechnicalDataImporter {
 
       } else if (aasPath.getName().endsWith(".json")) {
         env = new JsonDeserializer()
-            .read(input, StandardCharsets.UTF_8, Environment.class);
+            .read(input, StandardCharsets.UTF_8, org.eclipse.digitaltwin.aas4j.v3.model.Environment.class);
 
       } else if (aasPath.getName().endsWith(".xml")) {
         env = new XmlDeserializer()
@@ -110,9 +99,9 @@ public class TechnicalDataImporter {
 
     System.out.println("hello?");
 
-    for (AssetAdministrationShell shell : env.getAssetAdministrationShells()) {
+    for (org.eclipse.digitaltwin.aas4j.v3.model.AssetAdministrationShell shell : env.getAssetAdministrationShells()) {
 
-      if (0 != shell.getAssetInformation().getAssetKind().compareTo(AssetKind.INSTANCE)) {
+      if (0 != shell.getAssetInformation().getAssetKind().compareTo(org.eclipse.digitaltwin.aas4j.v3.model.AssetKind.INSTANCE)) {
         continue;
       }
 
@@ -127,7 +116,7 @@ public class TechnicalDataImporter {
       System.out.println("embed succeeded");
 
       if (shell.getExtensions() != null) {
-        for (Extension extension : shell.getExtensions()) {
+        for (org.eclipse.digitaltwin.aas4j.v3.model.Extension extension : shell.getExtensions()) {
           cdShellBuilder.addExtension(AASExtension2CDExtension(extension));
         }
       }
@@ -175,14 +164,14 @@ public class TechnicalDataImporter {
         continue;
       }
 
-      for (Reference reference : shell.getSubmodels()) {
+      for (org.eclipse.digitaltwin.aas4j.v3.model.Reference reference : shell.getSubmodels()) {
         if (reference == null) {
           continue;
         }
 
         cdShellBuilder.addSubmodel(AASReference2CDReference(reference));
 
-        Submodel submodel = getSubmodelForReference(reference, env.getSubmodels());
+        org.eclipse.digitaltwin.aas4j.v3.model.Submodel submodel = getSubmodelForReference(reference, env.getSubmodels());
 
         if (submodel == null) {
           continue;
@@ -203,7 +192,7 @@ public class TechnicalDataImporter {
 
   }
 
-  private static technicaldataaas.Extension AASExtension2CDExtension(Extension extension) {
+  private static technicaldataaas.Extension AASExtension2CDExtension(org.eclipse.digitaltwin.aas4j.v3.model.Extension extension) {
     ExtensionBuilder builder = extensionBuilder();
 
     builder.name(String2NameType(extension.getName()));
@@ -217,7 +206,7 @@ public class TechnicalDataImporter {
     }
 
     if (extension.getRefersTo() != null) {
-      for (Reference reference : extension.getRefersTo()) {
+      for (org.eclipse.digitaltwin.aas4j.v3.model.Reference reference : extension.getRefersTo()) {
         builder.addRefersTo(AASReference2CDReference(reference));
       }
     }
@@ -227,7 +216,7 @@ public class TechnicalDataImporter {
     }
 
     if (extension.getSupplementalSemanticIds() != null) {
-      for (Reference reference : extension.getSupplementalSemanticIds()) {
+      for (org.eclipse.digitaltwin.aas4j.v3.model.Reference reference : extension.getSupplementalSemanticIds()) {
         builder.addSupplementalSemanticId(AASReference2CDReference(reference));
       }
     }
@@ -289,7 +278,7 @@ public class TechnicalDataImporter {
     }
   }
 
-  private static technicaldataaas.AdministrativeInformation AASAdministration2CDAdministration(AdministrativeInformation administration) {
+  private static technicaldataaas.AdministrativeInformation AASAdministration2CDAdministration(org.eclipse.digitaltwin.aas4j.v3.model.AdministrativeInformation administration) {
     AdministrativeInformationBuilder builder = administrativeInformationBuilder();
 
     if (administration.getRevision() != null) {
@@ -323,7 +312,7 @@ public class TechnicalDataImporter {
     }
   }
 
-  private static technicaldataaas.AssetInformation AASAssetInformation2CdAssetInformation(AssetInformation assetInformation) {
+  private static technicaldataaas.AssetInformation AASAssetInformation2CdAssetInformation(org.eclipse.digitaltwin.aas4j.v3.model.AssetInformation assetInformation) {
     AssetInformationBuilder builder = assetInformationBuilder();
     builder.assetKind(AASAssetKind2CDAssetKind(assetInformation.getAssetKind()));
 
@@ -331,7 +320,7 @@ public class TechnicalDataImporter {
       builder.globalAssetId(String2Identifier(assetInformation.getGlobalAssetId()));
     }
 
-    for (SpecificAssetId specificAssetId : assetInformation.getSpecificAssetIds()) {
+    for (org.eclipse.digitaltwin.aas4j.v3.model.SpecificAssetId specificAssetId : assetInformation.getSpecificAssetIds()) {
       if (specificAssetId == null) {
         continue;
       }
@@ -356,7 +345,7 @@ public class TechnicalDataImporter {
     }
   }
 
-  private static technicaldataaas.Resource AASResource2CDResource(Resource resource) {
+  private static technicaldataaas.Resource AASResource2CDResource(org.eclipse.digitaltwin.aas4j.v3.model.Resource resource) {
     ResourceBuilder builder = resourceBuilder();
 
     builder.path(String2PathType(resource.getPath()));
@@ -375,7 +364,7 @@ public class TechnicalDataImporter {
   }
 
 
-  private static technicaldataaas.SpecificAssetId AASSpecificAssetId2CDSpecificAssetId(SpecificAssetId specificAssetId) {
+  private static technicaldataaas.SpecificAssetId AASSpecificAssetId2CDSpecificAssetId(org.eclipse.digitaltwin.aas4j.v3.model.SpecificAssetId specificAssetId) {
     SpecificAssetIdBuilder builder = specificAssetIdBuilder();
 
     builder.name(String2LabelType(specificAssetId.getName()));
@@ -442,10 +431,10 @@ public class TechnicalDataImporter {
         v -> valueDataTypeBuilder().value(v).build());
   }
 
-  private static Submodel getSubmodelForReference(Reference reference, List<Submodel> submodels) {
+  private static org.eclipse.digitaltwin.aas4j.v3.model.Submodel getSubmodelForReference(org.eclipse.digitaltwin.aas4j.v3.model.Reference reference, List<org.eclipse.digitaltwin.aas4j.v3.model.Submodel> submodels) {
 
     StringBuilder id = new StringBuilder();
-    for (Key key : reference.getKeys()) {
+    for (org.eclipse.digitaltwin.aas4j.v3.model.Key key : reference.getKeys()) {
       id.append(key.getValue());
     }
 
@@ -457,7 +446,7 @@ public class TechnicalDataImporter {
     return null;
   }
 
-  private static technicaldataaas.Reference AASReference2CDReference(Reference reference) {
+  private static technicaldataaas.Reference AASReference2CDReference(org.eclipse.digitaltwin.aas4j.v3.model.Reference reference) {
     ReferenceBuilder builder = referenceBuilder();
     for (Key key : reference.getKeys()) {
       builder.addKey(keyBuilder().type(AASKeyTypes2CDKeyTypes(key.getType())).value(String2Identifier(key.getValue())));
@@ -480,20 +469,20 @@ public class TechnicalDataImporter {
 
 
   // simplify this to generator and not all written out (only maybe AASEntityType)
-  private static technicaldataaas.KeyTypes AASKeyTypes2CDKeyTypes(KeyTypes type) {
+  private static technicaldataaas.KeyTypes AASKeyTypes2CDKeyTypes(org.eclipse.digitaltwin.aas4j.v3.model.KeyTypes type) {
     return technicaldataaas.KeyTypes.valueOf(type.name());
   }
 
 
-  private static technicaldataaas.AssetKind AASAssetKind2CDAssetKind(AssetKind type) {
+  private static technicaldataaas.AssetKind AASAssetKind2CDAssetKind(org.eclipse.digitaltwin.aas4j.v3.model.AssetKind type) {
     return technicaldataaas.AssetKind.valueOf(type.name());
   }
 
-  private static technicaldataaas.ModellingKind AASModellingKind2CDModellingKind(ModellingKind type) {
+  private static technicaldataaas.ModellingKind AASModellingKind2CDModellingKind(org.eclipse.digitaltwin.aas4j.v3.model.ModellingKind type) {
     return technicaldataaas.ModellingKind.valueOf(type.name());
   }
 
-  private static technicaldataaas.QualifierKind AASQualifierKind2CDQualifierKind(QualifierKind type) {
+  private static technicaldataaas.QualifierKind AASQualifierKind2CDQualifierKind(org.eclipse.digitaltwin.aas4j.v3.model.QualifierKind type) {
     return technicaldataaas.QualifierKind.valueOf(type.name());
   }
 
@@ -501,19 +490,19 @@ public class TechnicalDataImporter {
     return technicaldataaas.AASEntityType.valueOf(type.name());
   }
 
-  private static technicaldataaas.ReferenceTypes AASReferenceTypes2CDReferenceTypes(ReferenceTypes type) {
+  private static technicaldataaas.ReferenceTypes AASReferenceTypes2CDReferenceTypes(org.eclipse.digitaltwin.aas4j.v3.model.ReferenceTypes type) {
     return technicaldataaas.ReferenceTypes.valueOf(type.name());
   }
 
-  private static technicaldataaas.Direction AASDirection2CDDirection(Direction type) {
+  private static technicaldataaas.Direction AASDirection2CDDirection(org.eclipse.digitaltwin.aas4j.v3.model.Direction type) {
     return technicaldataaas.Direction.valueOf(type.name());
   }
 
-  private static technicaldataaas.StateOfEvent AASStateOfEvent2CDStateOfEvent(StateOfEvent type) {
+  private static technicaldataaas.StateOfEvent AASStateOfEvent2CDStateOfEvent(org.eclipse.digitaltwin.aas4j.v3.model.StateOfEvent type) {
     return technicaldataaas.StateOfEvent.valueOf(type.name());
   }
 
-  private static technicaldataaas.DataTypeDefXsd AASDataTypeDefXsd2DataTypeDefXsd(DataTypeDefXsd type) {
+  private static technicaldataaas.DataTypeDefXsd AASDataTypeDefXsd2DataTypeDefXsd(org.eclipse.digitaltwin.aas4j.v3.model.DataTypeDefXsd type) {
     return technicaldataaas.DataTypeDefXsd.valueOf(type.name());
   }
 
