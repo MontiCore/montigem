@@ -10,11 +10,12 @@ component NavContainer(List<GUIViewElement> content) {
   // row of components, from left to right: navigation bar, main content.
   @GemRow(colGap = "25px", components =  [
     // navigation bar
-    @GemNavList(width = "40ch", height = "100vh", components = [
+    @GemNavList(width = "20vw", height = "100vh", components = [
       @GemNavItem(title = "Home", target = "/gui/Start"),
-      @GemNavItem(title = "Asset Administration Shells", target = "/gui/AASOverview")
+      @GemNavItem(title = "Asset Administration Shells", target = "/gui/AASOverview"),
+      @GemNavItem(title = "Submodels", target = "/gui/SubmodelOverview")
     ]),
     // main content
-    @GemColumn(hAlign = "center", components = content)
+    @GemColumn(hAlign = "left", components = content, width = "80vw")
   ]);
 }

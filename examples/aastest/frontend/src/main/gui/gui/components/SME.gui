@@ -1,0 +1,13 @@
+package gui.components;
+
+import TechnicalDataAAS.SubmodelElement;
+
+import mc.fenix.arrange.GemCard;
+import mc.fenix.arrange.GemColumn;
+import mc.fenix.basic.GemText;
+
+component SME (SubmodelElement sme) {
+  @GemCard(title = getTitle(sme),
+      collapsible = true
+  );
+}

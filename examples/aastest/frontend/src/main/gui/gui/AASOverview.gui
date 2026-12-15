@@ -5,6 +5,7 @@ import mc.fenix.basic.GemText;
 import TechnicalDataAAS.AssetAdministrationShell;
 
 import gui.navigation.NavContainer;
+import gui.components.Shell;
 
 page AASOverview (List<AssetAdministrationShell> shells) {
 
@@ -15,7 +16,7 @@ page AASOverview (List<AssetAdministrationShell> shells) {
         else {
         @GemText(value = "Loaded shells: ");
           @iterate(AssetAdministrationShell s : shells) {
-            @GemText(value= getShellInfo(s));
+            @Shell(shell = s);
           }
         }
     ]);

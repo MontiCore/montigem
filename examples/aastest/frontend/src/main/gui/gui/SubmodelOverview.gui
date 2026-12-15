@@ -1,0 +1,23 @@
+package gui;
+
+import mc.fenix.basic.GemText;
+
+import TechnicalDataAAS.Submodel;
+
+import gui.navigation.NavContainer;
+import gui.components.SM;
+
+page SubmodelOverview (List<Submodel> submodels) {
+
+  @NavContainer(content = [
+      @guard(isEmpty(submodels)) {
+          @GemText(value = "No submodels loaded");
+        }
+        else {
+        @GemText(value = "Loaded submodels: ");
+          @iterate(Submodel s : submodels) {
+            @SM(submodel = s);
+          }
+        }
+    ]);
+}

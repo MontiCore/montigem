@@ -128,7 +128,7 @@ association [1] SpecificAssetId -> (value) Identifier [1];
 association [1] SpecificAssetId -> (externalSubjectId) Reference [0..1];
 
 
-class Submodel implements Identifiable, HasKind, HasSemantics, Qualifiable, HasDataSpecification {
+abstract class Submodel implements Identifiable, HasKind, HasSemantics, Qualifiable, HasDataSpecification {
 }
 
 association [1] Submodel -> (submodelElement) SubmodelElement [*];

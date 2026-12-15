@@ -1,0 +1,13 @@
+package gui.components;
+
+import TechnicalDataAAS.AssetAdministrationShell;
+
+import mc.fenix.arrange.GemCard;
+import mc.fenix.arrange.GemColumn;
+import mc.fenix.basic.GemText;
+
+component Shell (AssetAdministrationShell shell) {
+  @GemCard(title = getTitleForShell(shell),
+      collapsible = true
+  );
+}

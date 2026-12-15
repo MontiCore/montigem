@@ -3,14 +3,12 @@ package technicaldataaas;
 import jakarta.annotation.PostConstruct;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
-import org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration;
-import org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration;
+
 
 import java.io.IOException;
 import java.util.Optional;
 
 @SpringBootApplication(
-    exclude = {DataSourceAutoConfiguration.class, HibernateJpaAutoConfiguration.class},
     scanBasePackages = {"umlp.backendrte.service.websocket", "umlp.backendrte.service.rest", "service"}
 )
 public class TechnicalDataAASServerApplication extends TechnicalDataAASServerApplicationTOP{
@@ -51,9 +49,26 @@ public class TechnicalDataAASServerApplication extends TechnicalDataAASServerApp
       throw new   RuntimeException("Shell is empty");
     }
 
+    Optional<Identifier> identifier2 = TechnicalDataAASManager.identifierBuilder().value("subid").build();
+
+    if (identifier2.isEmpty()) {
+
+      throw new RuntimeException("Identifier2 is empty");
+    }
+
+    var submodel = TechnicalDataAASManager.technicalDataBuilder()
+        .id(identifier2.get())
+        .build();
+
+    if (submodel.isEmpty()) {
+
+      throw new    RuntimeException("Submodel is empty");
+    }
+
 
     Optional<Environment> env = TechnicalDataAASManager.environmentBuilder()
         .assetAdministrationShellAdd(shell.get())
+        .submodelAdd(submodel.get())
         .build();
 
     if (env.isEmpty()) {

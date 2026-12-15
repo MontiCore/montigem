@@ -13,9 +13,4 @@ public class AASOverview extends AASOverviewTOP{
     return shells == null || shells.isEmpty();
   }
 
-  @Override
-  public String getShellInfo(AssetAdministrationShell shell) {
-    return "- Id: " + shell.getId().getValue() + ", IdShort: " + shell.getIdShort().getValue();
-  }
-
 }
