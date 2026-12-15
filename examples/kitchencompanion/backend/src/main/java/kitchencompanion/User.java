@@ -54,9 +54,11 @@ public class User extends UserTOP {
     List<Tally> list = getPrevTalliesList();
     List<Tally> sorted = new ArrayList<>();
     for (Tally past : getReceiptsList().get(0).getPastTalliesList()) {
-      Tally t = findByOffer(list, past.getOffer());
-      if (t != null && !containsTally(sorted, t)) {
-        sorted.add(t);
+      for (Tally t : list) {
+        if (t.getOffer().getGemId() == past.getOffer().getGemId() && !containsTally(sorted, t)) {
+          sorted.add(t);
+          break;
+        }
       }
     }
     for (Tally t : list) {
@@ -269,16 +271,12 @@ public class User extends UserTOP {
   }
 
   private boolean offerExists(List<Tally> tallyList, Offer offer) {
-    return findByOffer(tallyList, offer) != null;
-  }
-
-  private Tally findByOffer(List<Tally> tallyList, Offer offer) {
     for (Tally t : tallyList) {
       if (t.getOffer().getGemId() == offer.getGemId()) {
-        return t;
+        return true;
       }
     }
-    return null;
+    return false;
   }
 
   /**
@@ -289,7 +287,14 @@ public class User extends UserTOP {
    * @return
    */
   private Tally tallyExists(Offer offer) {
-    return findByOffer(getTalliesList(), offer);
+    Tally found = null;
+    for (Tally t : getTalliesList()) {
+      if (t.getOffer().getGemId() == offer.getGemId()) {
+        found = t;
+        break;
+      }
+    }
+    return found;
   }
 
   // static methods
