@@ -4,33 +4,35 @@ The Python client generator creates a [pydantic](https://docs.pydantic.dev/)-bas
 
 ## 14.1 Gradle Setup
 
-The [CDGen](https://github.com/MontiCore/cd4analysis) Gradle plugin is used with custom decorators.
+The task `UMLPCDGenTask` of the MontiGem Gradle plugin runs the [CDGen](https://github.com/MontiCore/cd4analysis) tool with custom decorators.
+It reads the model with the UMLP parser, as the other MontiGem generators do.
 
 ```groovy
+import de.montigem.gradle.specific.cd.UMLPCDGenTask
+
 plugins {
-  id 'de.rwth.se.cdgen' version "$mc_version"
+  id 'de.rwth.se.montigem-backend'
 }
-import de.monticore.cdgen.gradleplugin.CDGenTask
+
+configurations {
+  pyGen
+}
 
 dependencies {
-  cdTool("de.monticore.lang.cd4analysis:cdgradle:$mc_version")
-  cdTool("de.monticore.lang:cd4analysis:$mc_version")
-  cdTool("umlp.experiments.python-client:backend:$umlp_version:cd2pojo")
+  pyGen("umlp.experiments.python-client:backend:$umlp_version:cd2pojo")
 }
 
 // Generate the files for use with the python-generator
-def generatePyGem = tasks.register("generatePyGem", CDGenTask) {
+def generatePyGem = tasks.register("generatePyGem", UMLPCDGenTask) {
   input.from(project.file("models/MyDomain.umlp"))
-  class2MC = true
   outputDir.set(project.layout.buildDirectory.dir("py_out"))
   configTemplate = 'cd2python.Gem2Py' // This config template describes the Gem2Py decorators
-  getExtraClasspathElements().from(configurations.cdTool)
+  getExtraClasspathElements().from(configurations.pyGen)
 }
 ```
 
 Run `gradle generatePyGem`; the client is placed in `build/py_out`.
 
-**Known issue:** The .umlp model MUST use `classdiagram` instead of the keyword `umlp`!
 
 ## 14.2 Runtime
 
@@ -78,7 +80,7 @@ if __name__ == "__main__":
 ```
 
 ```
-classdiagram MyDomain { // known issue: umlp MyDomain does not work!
+umlp MyDomain {
   class Person {
     String name;
   }

@@ -1,9 +1,8 @@
-// CD2Pojo only supports "classdiagram", not "umlp"
 import java.time.LocalDateTime;
 
 
 <<pygem>>
-classdiagram MyDomain { //b
+umlp MyDomain { //b
 
   class A {
     String myStr = "hello";
