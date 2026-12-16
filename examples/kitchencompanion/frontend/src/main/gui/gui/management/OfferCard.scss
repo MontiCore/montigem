@@ -92,3 +92,29 @@
     cursor: auto;
   }
 }
+
+:host ::ng-deep {
+  .offerBtn > button.gem-button {
+    position: relative;
+  }
+
+  .candyFrame {
+    position: absolute;
+    inset: 0;
+    width: auto !important;
+    padding: 6px;
+    border-radius: 0.6rem;
+    pointer-events: none;
+    background: repeating-linear-gradient(45deg, #d32f2f 0 10px, #ffffff 10px 20px);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    opacity: 0;
+    transition: opacity 450ms ease-out;
+  }
+
+  .offerBtn > button.gem-button:active .candyFrame {
+    opacity: 1;
+    transition: opacity 60ms ease-in;
+  }
+}

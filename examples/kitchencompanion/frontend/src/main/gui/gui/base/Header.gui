@@ -36,12 +36,17 @@ component Header(String headline, float progress, boolean backBtnNeeded, boolean
               }
             ]),
             titleSlot@GemRow(hAlign = "center", vAlign = "center", colGap = "20px", components = [
-              img@GemImage(
-                source = "assets/images/se-kaffeekasse-logo.png",
-                alt = "SE KitchenCompanion logo",
-                height = "70px",
-                width = "70px"
-              ),
+              logoSlot@GemRow(width = "auto", height = "auto", components = [
+                img@GemImage(
+                  source = "assets/images/se-kaffeekasse-logo.png",
+                  alt = "SE KitchenCompanion logo",
+                  height = "70px",
+                  width = "70px"
+                ),
+                @guard(isChristmasSeason()) {
+                  santaHat@GemImage(source = "assets/images/santa-hat.svg", alt = "", height = "auto", width = "auto");
+                }
+              ]),
               mainText@GemText(
                 value = headline,
                 width = "auto",

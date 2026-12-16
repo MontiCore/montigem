@@ -132,3 +132,40 @@
     }
   }
 }
+
+:host {
+  display: block;
+  position: relative;
+}
+
+:host ::ng-deep .garland {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -14px;
+  z-index: 2;
+  width: auto !important;
+  height: 12px !important;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 12px 8px, #e53935 3.5px, transparent 4.5px) 0 0 / 60px 12px repeat-x,
+    radial-gradient(circle at 32px 8px, #2e7d32 3.5px, transparent 4.5px) 0 0 / 60px 12px repeat-x,
+    radial-gradient(circle at 52px 8px, #fbc02d 3.5px, transparent 4.5px) 0 0 / 60px 12px repeat-x,
+    linear-gradient(#6d4c41, #6d4c41) 0 4px / 100% 1px no-repeat;
+  animation: garland-twinkle 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes garland-twinkle {
+  0% {
+    filter: brightness(0.85) saturate(0.9);
+  }
+  100% {
+    filter: brightness(1.2) saturate(1.2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host ::ng-deep .garland {
+    animation: none;
+  }
+}

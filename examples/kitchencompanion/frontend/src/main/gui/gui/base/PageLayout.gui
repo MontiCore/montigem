@@ -1,6 +1,7 @@
 package gui.base;
 import mc.fenix.arrange.GemRow;
 import mc.fenix.arrange.GemColumn;
+import mc.fenix.basic.GemText;
 
 component PageLayout(List<GUIViewElement> topContent, List<GUIViewElement> scrollableContent, GUIViewElement footer){
 wholeColumn@GemColumn(hAlign = "center", rowGap="1rem",
@@ -13,4 +14,11 @@ wholeColumn@GemColumn(hAlign = "center", rowGap="1rem",
     )
   ]);
   footer;
+  @guard(isWinterSeason()) {
+    snow@GemRow(components = [
+      @iterate(Integer flake : snowflakeIds()) {
+        snowflake@GemText(value = "❄", width = "auto", height = "auto");
+      }
+    ]);
+  }
 }

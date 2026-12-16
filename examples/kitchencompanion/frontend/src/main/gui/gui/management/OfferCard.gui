@@ -37,7 +37,10 @@ component OfferCard(Offer offer, User user, String count, boolean adminRights = 
                   source = offer.imgSource
                   )
               ])
-            )
+            ),
+          @guard(isChristmasSeason()) {
+            candyFrame@GemRow(height = "auto", components = []);
+          }
         ],
         leftClick = addTally(offer)
       ),

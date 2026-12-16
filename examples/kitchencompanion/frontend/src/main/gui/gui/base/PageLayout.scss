@@ -54,3 +54,210 @@
     box-sizing: border-box;
   }
 }
+
+
+:host ::ng-deep {
+  .snow {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .snowflake {
+    position: absolute;
+    top: -3rem;
+    color: #6fa3d8;
+    text-shadow: 0 0 2px #ffffff, 0 0 6px rgba(20, 70, 140, 0.45);
+    opacity: 0.95;
+    animation-name: snowfall;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+    will-change: transform;
+
+    * {
+      margin: 0;
+    }
+
+    &:nth-child(1) {
+      left: 3.6%;
+      font-size: 1.11rem;
+      animation-duration: 16s;
+      animation-delay: -10.8s;
+    }
+
+    &:nth-child(2) {
+      left: 7.3%;
+      font-size: 1.65rem;
+      animation-duration: 14s;
+      animation-delay: -7.4s;
+    }
+
+    &:nth-child(3) {
+      left: 11.7%;
+      font-size: 1.8rem;
+      animation-duration: 15s;
+      animation-delay: -14.4s;
+    }
+
+    &:nth-child(4) {
+      left: 15.5%;
+      font-size: 1.21rem;
+      animation-duration: 15s;
+      animation-delay: -1.2s;
+    }
+
+    &:nth-child(5) {
+      left: 19.4%;
+      font-size: 1.86rem;
+      animation-duration: 16s;
+      animation-delay: -0.8s;
+    }
+
+    &:nth-child(6) {
+      left: 23.9%;
+      font-size: 1.97rem;
+      animation-duration: 9s;
+      animation-delay: -5.9s;
+    }
+
+    &:nth-child(7) {
+      left: 27.3%;
+      font-size: 1.34rem;
+      animation-duration: 11s;
+      animation-delay: -1.0s;
+    }
+
+    &:nth-child(8) {
+      left: 30.0%;
+      font-size: 1.1rem;
+      animation-duration: 12s;
+      animation-delay: -0.4s;
+    }
+
+    &:nth-child(9) {
+      left: 35.8%;
+      font-size: 1.83rem;
+      animation-duration: 12s;
+      animation-delay: -5.9s;
+    }
+
+    &:nth-child(10) {
+      left: 39.1%;
+      font-size: 1.95rem;
+      animation-duration: 16s;
+      animation-delay: -8.5s;
+    }
+
+    &:nth-child(11) {
+      left: 42.5%;
+      font-size: 1.69rem;
+      animation-duration: 14s;
+      animation-delay: -0.8s;
+    }
+
+    &:nth-child(12) {
+      left: 48.8%;
+      font-size: 1.87rem;
+      animation-duration: 15s;
+      animation-delay: -10.4s;
+    }
+
+    &:nth-child(13) {
+      left: 53.0%;
+      font-size: 1.85rem;
+      animation-duration: 12s;
+      animation-delay: -7.8s;
+    }
+
+    &:nth-child(14) {
+      left: 57.0%;
+      font-size: 1.48rem;
+      animation-duration: 11s;
+      animation-delay: -0.7s;
+    }
+
+    &:nth-child(15) {
+      left: 60.7%;
+      font-size: 1.71rem;
+      animation-duration: 12s;
+      animation-delay: -6.7s;
+    }
+
+    &:nth-child(16) {
+      left: 63.8%;
+      font-size: 1.97rem;
+      animation-duration: 16s;
+      animation-delay: -11.9s;
+    }
+
+    &:nth-child(17) {
+      left: 69.4%;
+      font-size: 1.17rem;
+      animation-duration: 9s;
+      animation-delay: -0.2s;
+    }
+
+    &:nth-child(18) {
+      left: 74.2%;
+      font-size: 1.94rem;
+      animation-duration: 16s;
+      animation-delay: -14.3s;
+    }
+
+    &:nth-child(19) {
+      left: 78.0%;
+      font-size: 1.75rem;
+      animation-duration: 11s;
+      animation-delay: -2.4s;
+    }
+
+    &:nth-child(20) {
+      left: 81.7%;
+      font-size: 1.92rem;
+      animation-duration: 11s;
+      animation-delay: -2.1s;
+    }
+
+    &:nth-child(21) {
+      left: 84.5%;
+      font-size: 1.73rem;
+      animation-duration: 11s;
+      animation-delay: -8.0s;
+    }
+
+    &:nth-child(22) {
+      left: 90.8%;
+      font-size: 1.36rem;
+      animation-duration: 12s;
+      animation-delay: -1.8s;
+    }
+
+    &:nth-child(23) {
+      left: 95.1%;
+      font-size: 1.34rem;
+      animation-duration: 15s;
+      animation-delay: -7.1s;
+    }
+
+    &:nth-child(24) {
+      left: 99.3%;
+      font-size: 1.58rem;
+      animation-duration: 14s;
+      animation-delay: -1.5s;
+    }
+  }
+}
+
+@keyframes snowfall {
+  0% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate(2rem, 56vh) rotate(180deg);
+  }
+  100% {
+    transform: translate(-1rem, calc(100vh + 6rem)) rotate(360deg);
+  }
+}
