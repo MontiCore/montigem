@@ -1,3 +1,27 @@
+## Changing the Generator: Decorator or Template
+
+Never edit generated code under `build/`. Its source is a decorator or a template in `umlp-tool`.
+
+| What you want to change | Where |
+|---|---|
+| Which classes, methods, fields, types and imports exist | Decorator in `umlp-tool/src/main/java/umlp/generator/` |
+| What a method body looks like | FreeMarker template in `umlp-tool/src/main/resources/umlp/` |
+
+A new method usually needs both, and often an `addImport(...)` call in the decorator.
+A missing import shows up only when the generated code is compiled, not when the generator is compiled.
+
+Decorator tests in `umlp-tool/src/test/java/umlp/decorator/` check the number of generated methods:
+
+```java
+() -> assertEquals(N, clazz.getCDMethodList().size(), "number of methods")
+```
+
+When you add or remove a generated method, update these numbers. Otherwise the pipeline fails although nothing is broken.
+
+`umlp-tool` is a composite build (`includeBuild "umlp-tool"`).
+A change in `umlp-tool/gradle-plugin` affects the configuration phase of every build that uses the plugin.
+Compile it first: `gradle :umlp-tool:gradle-plugin:compileJava`.
+
 ## Compare Files in Gradle Task
 
 When developing generators, it is interesting to see how the generated code changed.
