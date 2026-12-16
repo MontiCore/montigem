@@ -1,9 +1,10 @@
 package technicaldataaas.commands;
 
 import de.se_rwth.commons.logging.Log;
-import technicaldataaas.ImportHandler;
 import technicaldataaas.TechnicalDataImporter;
 import umlp.backendrte.command.StatusResult;
+import umlp.jsweet.extension.annotation.BackendOnly;
+import umlp.jsweet.extension.annotation.BackendOnlyModes;
 
 public class CallImporter extends CallImporterTOP {
 
@@ -12,6 +13,7 @@ public class CallImporter extends CallImporterTOP {
   }
 
   @Override
+  @BackendOnly(BackendOnlyModes.THROW_ERROR)
   public StatusResult doAction() {
     try {
       TechnicalDataImporter.main(new String[]{getPath()});
