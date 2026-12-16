@@ -35,7 +35,7 @@ import {LineClickEventBuilder} from "../../../../../../build/gui2java2ts/mc/feni
 
 @Component({
   standalone:true,
-  imports:[...config.imports, MonacoEditorModule, FormsModule],
+  imports:[...config.imports, MonacoEditorModule],
   selector: config.selector,
   providers: [
     provideMonacoEditor ({
@@ -63,6 +63,7 @@ export class MonacoEditor extends MonacoEditorComponent implements AfterViewInit
   protected highlightingCache;
   private resizeObserver: ResizeObserver;
   private contentSizeListener: monacoTypes.IDisposable;
+  private modelContentListener: monacoTypes.IDisposable;
   private decorationsCollection: monacoTypes.editor.IEditorDecorationsCollection | null = null;
   private darkModeObserver: MutationObserver;
   private lastEmittedLine: number = -1;
@@ -162,6 +163,10 @@ export class MonacoEditor extends MonacoEditorComponent implements AfterViewInit
       clearTimeout(this.keyboardCursorTimer);
       this.keyboardCursorTimer = null;
     }
+    if (this.modelContentListener) {
+      this.modelContentListener.dispose();
+    }
+    this.editor = undefined;
     super.ngOnDestroy();
   }
 
@@ -184,12 +189,41 @@ export class MonacoEditor extends MonacoEditorComponent implements AfterViewInit
       this.decorationsCollection = null;
       this.highlightingCache = "";
       this.lastEmittedLine = -1;
+      if (this.contentSizeListener) {
+        this.contentSizeListener.dispose();
+        this.contentSizeListener = undefined;
+      }
+      if (this.modelContentListener) {
+        this.modelContentListener.dispose();
+        this.modelContentListener = undefined;
+      }
     }
     this.editor = editorInstance;
+
+    // ngx-monaco-editor-v2 initializes the buffer to its internal _value ('') before emitting onInit;
+    // sync the current entry synchronously before applying decorations.
+    const initialValue = this.getEntry() ?? '';
+    if (editorInstance.getModel() && editorInstance.getValue() !== initialValue) {
+      editorInstance.setValue(initialValue);
+    }
+
     if(this.getHighlighting()) {
       this.highlightInitialization(editorInstance)
       this.scrollToLine(this.editor)
     }
+
+    // Propagate user edits back to entry/entryChange inside Angular's zone (ignoring programmatic setValue flushes)
+    this.modelContentListener = this.editor.onDidChangeModelContent((e: monacoTypes.editor.IModelContentChangedEvent) => {
+      if (!e.isFlush && this.editor) {
+        const value = this.editor.getValue();
+        super.setEntry(value);
+        this.ngZone.run(() => {
+          this.entryChange.emit(value);
+          this.highlightInitialization(this.editor);
+          this.scrollToLine(this.editor);
+        });
+      }
+    });
 
     if (this.isAutoHeight()) {
         this.updateHeight();
@@ -298,6 +332,17 @@ export class MonacoEditor extends MonacoEditorComponent implements AfterViewInit
       return;
     }
     editor.revealLineNearTop(this.getInitialScrollToLine())
+  }
+
+  public override setEntry(val: string) {
+    super.setEntry(val);
+    const nextVal = val ?? '';
+    if (this.editor && this.editor.getModel() && this.editor.getValue() !== nextVal) {
+      this.editor.setValue(nextVal);
+      // setValue() flushes the model and wipes Monaco decorations; clear local state so subsequent highlights apply cleanly.
+      this.decorationsCollection?.clear();
+      this.highlightingCache = "";
+    }
   }
 
   public override setLanguage(val: string) {
