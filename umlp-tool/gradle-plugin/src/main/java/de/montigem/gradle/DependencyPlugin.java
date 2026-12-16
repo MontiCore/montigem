@@ -5,6 +5,7 @@ import de.montigem.gradle.specific.GUI2JSweetAdapterTask;
 import de.montigem.gradle.specific.GUIJava2TSTask;
 import de.montigem.gradle.specific.UMLP2JSweetAdapterTask;
 import de.montigem.gradle.specific.UMLPJava2TSTask;
+import de.montigem.gradle.specific.cd.UMLPCDGenTask;
 import de.montigem.gradle.specific.serialize.GUI2SymTask;
 import de.se_rwth.commons.logging.Log;
 import de.montigem.gradle.common.GradleLogGuard;
@@ -70,6 +71,7 @@ public abstract class DependencyPlugin implements Plugin<Project> {
     // And add the config to the classpath of various tasks
     project.getTasks().withType(MGSingleFileTask.class).configureEach(t -> t.getExtraClasspathElements().from(toolConfig));
     project.getTasks().withType(MGAllFilesTask.class).configureEach(t -> t.getExtraClasspathElements().from(toolConfig));
+    project.getTasks().withType(UMLPCDGenTask.class).configureEach(t -> t.getExtraClasspathElements().from(toolConfig));
     project.getTasks().withType(CD2SymTask.class).configureEach(t -> t.getClassPath().from(toolConfig));
     project.getTasks().withType(GUI2SymTask.class).configureEach(t -> t.getClassPath().from(toolConfig));
     project.getTasks().withType(MergeTask.class).configureEach(t -> t.getClassPath().from(toolConfig));
