@@ -9,13 +9,10 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
 
-/**
- * java.time values as text in transpiled code: string building and toString in the format of java.time, also for
- * values of a static type like Object or a type parameter, and parse with the formats of java.time only
- */
+/** java.time values as text in transpiled code: the format of java.time, not the one of Temporal */
 public class JavaTimeStringRuntimeCheck {
 
-  /** values of the static type Object or a type parameter: the format of java.time, other values unchanged */
+  /** static type Object or a type parameter */
   @JSweetTest
   public static String checkUntypedValues() {
     Object time = LocalTime.of(10, 15);
@@ -67,7 +64,6 @@ public class JavaTimeStringRuntimeCheck {
     return result;
   }
 
-  /** string building with java.time values: the format of java.time, not the one of Temporal */
   @JSweetTest
   public static String checkStringBuilding() {
     LocalTime time = LocalTime.of(10, 15);

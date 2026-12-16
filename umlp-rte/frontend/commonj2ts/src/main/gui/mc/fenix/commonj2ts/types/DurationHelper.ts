@@ -7,23 +7,22 @@ const SECONDS_PER_MINUTE = BigInt(TimeUnits.SECONDS_PER_MINUTE);
 const SECONDS_PER_HOUR = BigInt(TimeUnits.SECONDS_PER_HOUR);
 const SECONDS_PER_DAY = BigInt(TimeUnits.SECONDS_PER_DAY);
 
-/** the estimated length of a year like Java (365.2425 days), in seconds */
+/** 365.2425 days in seconds, like Java */
 const SECONDS_PER_ESTIMATED_YEAR = 31556952n;
 
-/** the nanoseconds of the ChronoUnits of exact length (Duration.of, plus(amount, unit) on times) */
 const UNIT_NANOS: { [unit: string]: bigint } = {
   NANOS: 1n, MICROS: BigInt(TimeUnits.NANOS_PER_MICRO), MILLIS: BigInt(TimeUnits.NANOS_PER_MILLI),
   SECONDS: NANOS_PER_SECOND, MINUTES: SECONDS_PER_MINUTE * NANOS_PER_SECOND, HOURS: SECONDS_PER_HOUR * NANOS_PER_SECOND,
   HALF_DAYS: SECONDS_PER_DAY / 2n * NANOS_PER_SECOND, DAYS: SECONDS_PER_DAY * NANOS_PER_SECOND
 };
 
-/** the Temporal rounding of truncatedTo(unit): the smallest unit and its increment */
+/** truncatedTo(unit) as Temporal smallestUnit and roundingIncrement */
 const TRUNCATION_UNITS: { [unit: string]: [string, number] } = {
   NANOS: ["nanosecond", 1], MICROS: ["microsecond", 1], MILLIS: ["millisecond", 1], SECONDS: ["second", 1],
   MINUTES: ["minute", 1], HOURS: ["hour", 1], HALF_DAYS: ["hour", 12], DAYS: ["day", 1]
 };
 
-/** ChronoUnit.getDuration(): the estimated lengths of the date-based units like Java, in seconds */
+/** the estimated seconds of the date-based units, like ChronoUnit.getDuration() */
 const ESTIMATED_SECONDS: { [unit: string]: bigint } = {
   WEEKS: 7n * SECONDS_PER_DAY, MONTHS: SECONDS_PER_ESTIMATED_YEAR / 12n, YEARS: SECONDS_PER_ESTIMATED_YEAR,
   DECADES: 10n * SECONDS_PER_ESTIMATED_YEAR, CENTURIES: 100n * SECONDS_PER_ESTIMATED_YEAR,
@@ -36,16 +35,12 @@ const CALENDAR_UNITS: { [unit: string]: [string, number] } = {
   CENTURIES: ["years", 100], MILLENNIA: ["years", 1000]
 };
 
-/**
- * java.time.Duration on Temporal.Duration, used by the transpiled code (see JavaTimeAdapter): a duration is kept
- * balanced from hours to nanoseconds, so that equal durations have equal fields, and computed exactly in nanoseconds
- * like Java. Also the ChronoUnit methods: plus(amount, unit), minus(amount, unit) and unit.between(start, end).
- */
+/** java.time.Duration on Temporal.Duration, exact in nanoseconds (see JavaTimeAdapter) */
 export class DurationHelper {
 
   static readonly ZERO: Temporal.Duration = new Temporal.Duration();
 
-  /** the duration of nanos nanoseconds, balanced from hours to nanoseconds */
+  /** balanced from hours to nanoseconds, so that equal durations have equal fields */
   static ofNanos(nanos: number | bigint): Temporal.Duration {
     let rest = BigInt(nanos);
     const sign = rest < 0n ? -1n : 1n;
@@ -59,7 +54,7 @@ export class DurationHelper {
     return new Temporal.Duration(0, 0, 0, 0, Number(sign * rest), min, s, ms, us, ns);
   }
 
-  /** toNanos(): the total nanoseconds (without years, months and weeks), exact within 2^53, about 104 days */
+  /** exact within 2^53 nanoseconds, about 104 days */
   static toNanos(duration: Temporal.Duration): number {
     return Number(DurationHelper.nanosOf(duration));
   }
@@ -84,17 +79,16 @@ export class DurationHelper {
     return DurationHelper.ofNanos(BigInt(millis) * UNIT_NANOS["MILLIS"]);
   }
 
-  /** Duration.of(amount, unit), for the units of exact length up to DAYS */
+  /** only for the units of exact length, up to DAYS */
   static of(amount: number, unit: string): Temporal.Duration {
     return DurationHelper.ofNanos(BigInt(amount) * DurationHelper.unitNanos(unit));
   }
 
-  /** Duration.between(start, end) of two LocalDateTimes, LocalTimes or Instants */
   static between(start: any, end: any): Temporal.Duration {
     return DurationHelper.ofNanos(DurationHelper.nanosBetween(start, end));
   }
 
-  /** Duration.parse(text): the ISO format of java.time, e.g. PT1H30M, -PT0.5S, PT-1M-30S or P2DT3H */
+  /** e.g. PT1H30M, -PT0.5S, PT-1M-30S or P2DT3H */
   static parse(text: string): Temporal.Duration {
     const m = /^([-+]?)P(?:([-+]?\d+)D)?(T(?:([-+]?\d+)H)?(?:([-+]?\d+)M)?(?:([-+]?\d+)(?:[.,](\d{0,9}))?S)?)?$/i
       .exec(text);
@@ -173,7 +167,7 @@ export class DurationHelper {
     return DurationHelper.ofNanos(DurationHelper.nanosOf(duration) * BigInt(factor));
   }
 
-  /** dividedBy(divisor) and dividedBy(Duration), truncated like Java */
+  /** dividedBy(long) and dividedBy(Duration), truncated like Java */
   static dividedBy(duration: Temporal.Duration, divisor: number | Temporal.Duration): any {
     if (divisor instanceof Temporal.Duration) {
       return Number(DurationHelper.nanosOf(duration) / DurationHelper.nanosOf(divisor));
@@ -201,12 +195,11 @@ export class DurationHelper {
     return duration.sign < 0;
   }
 
-  /** getSeconds(): the seconds rounded down, like Java (the nanoseconds are never negative) */
+  /** rounded down like Java, so that getNano() is never negative */
   static getSeconds(duration: Temporal.Duration): number {
     return Number(TimeUnits.secondsOf(DurationHelper.nanosOf(duration)));
   }
 
-  /** getNano(): the nanoseconds within the second, 0 to 999,999,999 */
   static getNano(duration: Temporal.Duration): number {
     return Number(TimeUnits.nanoOf(DurationHelper.nanosOf(duration)));
   }
@@ -227,7 +220,7 @@ export class DurationHelper {
     return DurationHelper.getSeconds(duration);
   }
 
-  /** toDaysPart() to toNanosPart(), like Java: from the seconds rounded down and the nanoseconds of the second */
+  /** the *Part methods split getSeconds() and getNano(), like Java */
   static toDaysPart(duration: Temporal.Duration): number {
     return DurationHelper.toDays(duration);
   }
@@ -252,7 +245,7 @@ export class DurationHelper {
     return DurationHelper.getNano(duration);
   }
 
-  /** toMillis(): the whole milliseconds, truncated towards zero like Java */
+  /** truncated towards zero, like Java */
   static toMillis(duration: Temporal.Duration): number {
     return Number(DurationHelper.nanosOf(duration) / UNIT_NANOS["MILLIS"]);
   }
@@ -262,7 +255,7 @@ export class DurationHelper {
     return difference < 0n ? -1 : difference > 0n ? 1 : 0;
   }
 
-  /** toString() like java.time, e.g. PT1H30M, PT0.5S, PT-0.5S, PT-1M-30S, PT0S */
+  /** like java.time, e.g. PT1H30M, PT-0.5S, PT-1M-30S, PT0S */
   static toString(duration: Temporal.Duration): string {
     if (duration == null) {
       return null;
@@ -289,7 +282,7 @@ export class DurationHelper {
     return s + "S";
   }
 
-  /** plus(amount, unit) of a LocalDate, LocalDateTime, LocalTime, Instant or Duration */
+  /** plus(amount, unit) of a java.time value */
   static plusUnits<T>(value: T, amount: number, unit: string): T {
     const v: any = value;
     if (v instanceof Temporal.Duration) {
@@ -305,15 +298,11 @@ export class DurationHelper {
     return v.add({[field]: amount * factor});
   }
 
-  /** minus(amount, unit), see plusUnits */
   static minusUnits<T>(value: T, amount: number, unit: string): T {
     return DurationHelper.plusUnits(value, -amount, unit);
   }
 
-  /**
-   * truncatedTo(unit) of a LocalDateTime, LocalTime, Instant, ZonedDateTime or Duration: the smaller fields set to
-   * zero, for units up to DAYS like Java (an Instant towards the past, a Duration towards zero within the day)
-   */
+  /** units up to DAYS like Java: an Instant towards the past, a Duration only within the day */
   static truncatedTo<T>(value: T, unit: string): T {
     const v: any = value;
     const truncation = TRUNCATION_UNITS[unit];
@@ -321,7 +310,7 @@ export class DurationHelper {
       throw new RangeError("Unit is too large to be used for truncation: " + unit);
     }
     if (v instanceof Temporal.Duration) {
-      // like Duration.truncatedTo: the nanoseconds of the day, truncated to the unit
+      // like Java, only the nanoseconds within the day are truncated
       const total = DurationHelper.nanosOf(v);
       const nanoOfDay = (TimeUnits.secondsOf(total) % SECONDS_PER_DAY) * NANOS_PER_SECOND + TimeUnits.nanoOf(total);
       const unitNanos = DurationHelper.unitNanos(unit);
@@ -338,14 +327,14 @@ export class DurationHelper {
       roundingMode: v instanceof Temporal.Instant ? "floor" : "trunc"});
   }
 
-  /** ChronoUnit.getDuration(): exact for the units up to DAYS, estimated for the longer ones like Java */
+  /** ChronoUnit.getDuration() */
   static getDuration(unit: string): Temporal.Duration {
     const estimated = ESTIMATED_SECONDS[unit];
     return estimated !== undefined ? DurationHelper.ofNanos(estimated * NANOS_PER_SECOND)
       : DurationHelper.ofNanos(DurationHelper.unitNanos(unit));
   }
 
-  /** ChronoUnit.toString(): the display name like Java, e.g. "Days" or "HalfDays" for HALF_DAYS */
+  /** ChronoUnit.toString(), e.g. "HalfDays" for HALF_DAYS */
   static unitToString(unit: string): string {
     if (unit == null) {
       return null;
@@ -353,7 +342,7 @@ export class DurationHelper {
     return unit.split("_").map(part => part.charAt(0) + part.substring(1).toLowerCase()).join("");
   }
 
-  /** ChronoUnit.valueOf(name): the name of a constant */
+  /** ChronoUnit.valueOf(name) */
   static unitOf(name: string): string {
     if (UNIT_NANOS[name] === undefined && CALENDAR_UNITS[name] === undefined) {
       throw new RangeError("No enum constant java.time.temporal.ChronoUnit." + name);
@@ -361,10 +350,7 @@ export class DurationHelper {
     return name;
   }
 
-  /**
-   * unit.between(start, end): the whole units from start to end, truncated like Java; the date-based units of a
-   * date-time count its local date-time (a ZonedDateTime in the zone of start, a day across a DST change is a day)
-   */
+  /** unit.between(start, end); date-based units count local date-times, so a day across a DST change is a day */
   static unitsBetween(unit: string, start: any, end: any): number {
     DurationHelper.checkTimeUnit(start, unit);
     const nanos = UNIT_NANOS[unit];
@@ -392,7 +378,7 @@ export class DurationHelper {
     return DurationHelper.dateUnitsBetween(unit, from.toPlainDate(), endDate);
   }
 
-  /** the date-based units between two dates like LocalDate.until: a month counts once its day of month is reached */
+  /** like LocalDate.until: a month counts once its day of month is reached */
   private static dateUnitsBetween(unit: string, start: Temporal.PlainDate, end: Temporal.PlainDate): number {
     const [field, factor] = DurationHelper.calendarUnit(unit);
     if (field === "days" || field === "weeks") {
@@ -425,7 +411,7 @@ export class DurationHelper {
     return nanos;
   }
 
-  /** a LocalTime supports the units up to HALF_DAYS only, like Java (Temporal ignores days on a PlainTime) */
+  /** Temporal ignores days on a PlainTime, Java rejects units above HALF_DAYS */
   private static checkTimeUnit(value: any, unit: string): void {
     const nanos = UNIT_NANOS[unit];
     if (value instanceof Temporal.PlainTime && (nanos === undefined || nanos >= UNIT_NANOS["DAYS"])) {

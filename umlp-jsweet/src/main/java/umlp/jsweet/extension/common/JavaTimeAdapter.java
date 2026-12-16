@@ -27,10 +27,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * This adapter is responsible to enable the usage of java.time classes: LocalDate, LocalDateTime, LocalTime, Instant,
- * Duration and ZonedDateTime become the Temporal types of @umlp/commonj2ts (see TEMPORAL_TYPES), ZoneId and ZoneOffset
- * their ids like in Java ("Europe/Berlin", "+02:00", "Z"), the constants of DayOfWeek and ChronoUnit strings.
- * java.util.Date is not supported (JSweetCoCoChecker, 0xEE013).
+ * This adapter is responsible to enable the usage of java.time classes on the Temporal API of @umlp/commonj2ts.
  */
 public class JavaTimeAdapter extends AbstractAdapter {
 
@@ -49,7 +46,6 @@ public class JavaTimeAdapter extends AbstractAdapter {
   private static final String DAY_OF_WEEK = "java.time.DayOfWeek";
   private static final String CHRONO_UNIT = "java.time.temporal.ChronoUnit";
 
-  /** the java.time types that are Temporal types */
   private static final Map<String, String> TEMPORAL_TYPES = Map.of(
       LOCAL_DATE, "Temporal.PlainDate",
       LOCAL_DATE_TIME, "Temporal.PlainDateTime",
@@ -58,17 +54,13 @@ public class JavaTimeAdapter extends AbstractAdapter {
       DURATION, "Temporal.Duration",
       ZONED_DATE_TIME, "Temporal.ZonedDateTime");
 
-  /** ZoneId and ZoneOffset (a ZoneId), strings in transpiled code, see ZonedDateTimeHelper */
   private static final List<String> ZONE_TYPES = List.of("java.time.ZoneId", ZONE_OFFSET);
 
-  /** the java.time types whose methods are translated, see JSweetCoCoChecker (0xEE009) */
+  /** checked by JSweetCoCoChecker (0xEE009) */
   public static final Set<String> SUPPORTED_TYPES = Set.of(LOCAL_DATE, LOCAL_DATE_TIME, LOCAL_TIME, INSTANT, DURATION,
       ZONED_DATE_TIME, "java.time.ZoneId", ZONE_OFFSET, CHRONO_UNIT);
 
-  /**
-   * the translated methods that java.time declares in other types (interfaces of the supported types, DayOfWeek), see
-   * JSweetCoCoChecker (0xEE009)
-   */
+  /** supported methods declared in interfaces of the supported types or in DayOfWeek (0xEE009) */
   public static final Map<String, Set<String>> SUPPORTED_METHODS = Map.of(
       "java.time.chrono.ChronoZonedDateTime", Set.of("isBefore", "isAfter", "isEqual", "compareTo", "toInstant",
           "toEpochSecond", "toLocalDate", "toLocalTime", "toLocalDateTime"),
@@ -78,70 +70,59 @@ public class JavaTimeAdapter extends AbstractAdapter {
           "lengthOfYear", "isLeapYear"),
       DAY_OF_WEEK, Set.of("getValue"));
 
-  /** a printed Temporal type or call, e.g. "Temporal.PlainDate" */
   private static final Pattern TEMPORAL_USE = Pattern.compile("\\bTemporal\\.");
 
   // ---------------------------------------------------------------------------------------------------------------
   // static methods and constants
 
-  /** the Temporal functions for now, by java.time type; with a zone as argument for now(zone) */
   private static final Map<String, String> TEMPORAL_NOW = Map.of(
       LOCAL_DATE, "Temporal.Now.plainDateISO",
       LOCAL_DATE_TIME, "Temporal.Now.plainDateTimeISO",
       LOCAL_TIME, "Temporal.Now.plainTimeISO",
       ZONED_DATE_TIME, "Temporal.Now.zonedDateTimeISO");
 
-  /** ofInstant(instant, zone) of the local types: the local part of the ZonedDateTime */
+  /** ofInstant: the local part of the ZonedDateTime */
   private static final Map<String, String> OF_INSTANT_PART = Map.of(
       LOCAL_DATE, ".toPlainDate()",
       LOCAL_DATE_TIME, ".toPlainDateTime()",
       LOCAL_TIME, ".toPlainTime()",
       ZONED_DATE_TIME, "");
 
-  /** the parse methods of LocalDateTimeHelper, which accept the formats of java.time only */
   private static final Map<String, String> PARSE_METHODS = Map.of(
       LOCAL_DATE, "parseDate",
       LOCAL_DATE_TIME, "parseDateTime",
       LOCAL_TIME, "parseTime");
 
-  /** the static methods of ZoneId and ZoneOffset, see ZonedDateTimeHelper; of is zoneOf or offsetOf */
   private static final List<String> ZONE_FACTORIES = List.of(
       "systemDefault", "ofHours", "ofHoursMinutes", "ofHoursMinutesSeconds", "ofTotalSeconds");
 
-  /** the constants of ZoneOffset as ids */
   private static final Map<String, String> ZONE_OFFSET_CONSTANTS = Map.of("UTC", "Z", "MIN", "-18:00", "MAX", "+18:00");
 
-  /** the static methods of Duration, see DurationHelper */
   private static final List<String> DURATION_FACTORIES = List.of(
       "ofDays", "ofHours", "ofMinutes", "ofSeconds", "ofMillis", "ofNanos", "of", "between", "parse");
 
   // ---------------------------------------------------------------------------------------------------------------
   // instance methods
 
-  /** the Temporal properties of the java.time getters */
   private static final Map<String, String> TEMPORAL_GETTERS = Map.of(
       "getYear", "year", "getMonthValue", "month", "getDayOfMonth", "day", "getDayOfYear", "dayOfYear",
       "getHour", "hour", "getMinute", "minute", "getSecond", "second", "lengthOfMonth", "daysInMonth",
       "lengthOfYear", "daysInYear", "isLeapYear", "inLeapYear");
 
-  /** the Temporal fields of the java.time with methods, e.g. withYear */
   private static final Map<String, String> TEMPORAL_WITH = Map.of(
       "withYear", "year", "withMonth", "month", "withDayOfMonth", "day", "withHour", "hour",
       "withMinute", "minute", "withSecond", "second");
 
-  /** the with methods that adjust the day of month like java.time; the others reject invalid values */
+  /** clamp the day of month like java.time; the other with methods reject invalid values */
   private static final List<String> TEMPORAL_WITH_ADJUSTING = List.of("withYear", "withMonth");
 
-  /** the Temporal duration units of the plus and minus methods, e.g. plusDays */
   private static final Map<String, String> TEMPORAL_UNITS = Map.of(
       "Years", "years", "Months", "months", "Weeks", "weeks", "Days", "days", "Hours", "hours",
       "Minutes", "minutes", "Seconds", "seconds", "Nanos", "nanoseconds");
 
-  /** the Temporal duration units of the plus and minus methods of Instant, e.g. plusMillis */
   private static final Map<String, String> INSTANT_UNITS = Map.of(
       "Seconds", "seconds", "Millis", "milliseconds", "Nanos", "nanoseconds");
 
-  /** the methods of a Duration, see DurationHelper; plus and minus of an amount in a unit are plusUnits/minusUnits */
   private static final List<String> DURATION_METHODS = List.of(
       "plus", "minus", "plusDays", "plusHours", "plusMinutes", "plusSeconds", "plusMillis", "plusNanos", "minusDays",
       "minusHours", "minusMinutes", "minusSeconds", "minusMillis", "minusNanos", "multipliedBy", "dividedBy",
@@ -160,8 +141,7 @@ public class JavaTimeAdapter extends AbstractAdapter {
 
   @Override
   public void afterType(TypeElement type) {
-    // the string type mappings print the Temporal types without a hook (also in default methods injected from
-    // interfaces), so Temporal is imported if the printed code uses it
+    // the type mappings print Temporal types without a hook, so the import is added from the output
     if (TEMPORAL_USE.matcher(getPrinter().getOutput()).find()) {
       useTemporal();
     }
@@ -198,10 +178,6 @@ public class JavaTimeAdapter extends AbstractAdapter {
     return substituted || super.substituteMethodInvocation(invocation);
   }
 
-  /**
-   * the methods of LocalDate, LocalDateTime, LocalTime and ZonedDateTime on their Temporal types; the ones without a
-   * direct counterpart call LocalDateTimeHelper or ZonedDateTimeHelper
-   */
   private boolean substituteMethodInvocation_Temporal(MethodInvocationElement invocation, String javaType) {
     String methodName = invocation.getMethodName();
     List<ExtendedElement> args = invocation.getArguments();
@@ -397,7 +373,6 @@ public class JavaTimeAdapter extends AbstractAdapter {
     return false;
   }
 
-  /** the methods of Instant on Temporal.Instant; the ones without a direct counterpart call LocalDateTimeHelper */
   private boolean substituteMethodInvocation_Instant(MethodInvocationElement invocation) {
     String methodName = invocation.getMethodName();
     List<ExtendedElement> args = invocation.getArguments();
@@ -452,7 +427,7 @@ public class JavaTimeAdapter extends AbstractAdapter {
     return false;
   }
 
-  /** plusDays(n), minusMillis(n), ...: add or subtract n of the unit, see TEMPORAL_UNITS and INSTANT_UNITS */
+  /** plusDays(n), minusMillis(n), ... */
   private boolean substitutePlusMinus(String methodName, ExtendedElement target, List<ExtendedElement> args,
       Map<String, String> units) {
     boolean isPlus = methodName.startsWith("plus");
@@ -468,10 +443,6 @@ public class JavaTimeAdapter extends AbstractAdapter {
     return true;
   }
 
-  /**
-   * equals (only to a value of the same type, see JavaUtilUtils), isAfter, isBefore, isEqual (by the instant of a
-   * ZonedDateTime) and compareTo (a ZonedDateTime by the instant, then the local date-time, then the zone, like Java)
-   */
   private boolean substituteComparison(String methodName, ExtendedElement target, List<ExtendedElement> args,
       String javaType) {
     String temporalType = TEMPORAL_TYPES.get(javaType);
@@ -500,7 +471,7 @@ public class JavaTimeAdapter extends AbstractAdapter {
     return false;
   }
 
-  /** the methods of ZoneId and ZoneOffset on their ids, see ZonedDateTimeHelper */
+  /** a ZoneId or ZoneOffset is its id, e.g. "Europe/Berlin" or "+02:00" */
   private boolean substituteMethodInvocation_Zone(MethodInvocationElement invocation, String targetType) {
     String methodName = invocation.getMethodName();
     List<ExtendedElement> args = invocation.getArguments();
@@ -537,7 +508,7 @@ public class JavaTimeAdapter extends AbstractAdapter {
     return false;
   }
 
-  /** the methods of DayOfWeek on the name of the constant */
+  /** a DayOfWeek is the name of its constant */
   private boolean substituteMethodInvocation_DayOfWeek(MethodInvocationElement invocation) {
     switch (invocation.getMethodName()) {
       case "name":
@@ -553,7 +524,7 @@ public class JavaTimeAdapter extends AbstractAdapter {
     return false;
   }
 
-  /** the methods of ChronoUnit on the name of the constant, see DurationHelper */
+  /** a ChronoUnit is the name of its constant */
   private boolean substituteMethodInvocation_ChronoUnit(MethodInvocationElement invocation) {
     String methodName = invocation.getMethodName();
     ExtendedElement target = invocation.getTargetExpression();
@@ -587,7 +558,6 @@ public class JavaTimeAdapter extends AbstractAdapter {
     return false;
   }
 
-  /** until(end, unit) and truncatedTo(unit) of the java.time values, see DurationHelper */
   private boolean substituteUnitMethods(MethodInvocationElement invocation) {
     String methodName = invocation.getMethodName();
     ExtendedElement target = invocation.getTargetExpression();
@@ -608,10 +578,7 @@ public class JavaTimeAdapter extends AbstractAdapter {
     return false;
   }
 
-  /**
-   * plus(Duration) and minus(Duration) of a LocalDateTime, LocalTime, Instant or ZonedDateTime (a LocalDate has no
-   * time, Java rejects a Duration); plus(amount, unit) and minus(amount, unit) of all of them
-   */
+  /** plus and minus of a Duration (not on a LocalDate, like Java) or of an amount in a unit */
   private boolean substituteDurationArithmetic(MethodInvocationElement invocation, String targetType) {
     String methodName = invocation.getMethodName();
     List<ExtendedElement> args = invocation.getArguments();
@@ -634,7 +601,6 @@ public class JavaTimeAdapter extends AbstractAdapter {
     return false;
   }
 
-  /** the methods of Duration on Temporal.Duration, all through DurationHelper (exact, java.time formats) */
   private boolean substituteMethodInvocation_Duration(MethodInvocationElement invocation) {
     String methodName = invocation.getMethodName();
     List<ExtendedElement> args = invocation.getArguments();
@@ -662,10 +628,7 @@ public class JavaTimeAdapter extends AbstractAdapter {
   // ---------------------------------------------------------------------------------------------------------------
   // strings: string building, toString of values of an unknown type
 
-  /**
-   * string concatenation: Temporal values refuse the + operator, so a java.time operand is printed with its
-   * java.time toString
-   */
+  /** Temporal values refuse the + operator, so java.time operands are printed with their toString */
   @Override
   public boolean substituteBinaryOperator(BinaryOperatorElement binaryOperator) {
     ExtendedElement left = binaryOperator.getLeftHandSide();
@@ -681,12 +644,11 @@ public class JavaTimeAdapter extends AbstractAdapter {
     return super.substituteBinaryOperator(binaryOperator);
   }
 
-  /** string concatenation by +=, see substituteBinaryOperator */
   @Override
   public boolean substituteAssignmentWithOperator(AssignmentWithOperatorElement assignment) {
     if ("+=".equals(assignment.getOperator()) && hasJavaString(assignment.getValue()) && assignment.getType() != null
         && "java.lang.String".equals(assignment.getType().toString())) {
-      // the target from the tree: getTarget() supports variables only, not e.g. array elements
+      // getTarget() supports variables only, not e.g. array elements
       getPrinter().print(((CompoundAssignmentTree) ExtendedElementFactory.toTree(assignment)).getVariable())
           .print(" += ");
       printJavaString(assignment.getValue());
@@ -695,10 +657,7 @@ public class JavaTimeAdapter extends AbstractAdapter {
     return super.substituteAssignmentWithOperator(assignment);
   }
 
-  /**
-   * StringBuilder.append and String.valueOf with a java.time value, see substituteBinaryOperator; the value is
-   * evaluated outside the lambda, as it may contain an await
-   */
+  /** the value is evaluated outside the lambda, as it may contain an await */
   private boolean substituteStringBuilding(MethodInvocationElement invocation, String targetType) {
     if (invocation.getArgumentCount() != 1 || !hasJavaString(invocation.getArgument(0))) {
       return false;
@@ -723,7 +682,6 @@ public class JavaTimeAdapter extends AbstractAdapter {
     return false;
   }
 
-  /** toString() of a value of an unknown type (see isUntyped): a java.time value in the format of java.time */
   private boolean substituteUntypedToString(MethodInvocationElement invocation) {
     if (!"toString".equals(invocation.getMethodName()) || invocation.getArgumentCount() != 0
         || invocation.getTargetExpression() == null || !isUntyped(invocation.getTargetExpression())) {
@@ -734,16 +692,11 @@ public class JavaTimeAdapter extends AbstractAdapter {
     return true;
   }
 
-  /**
-   * whether the string of the element differs from the one JS makes: a java.time value (the format of java.time;
-   * Temporal values refuse the + operator), a ChronoUnit (its display name, e.g. "Days") or a value of an unknown type
-   * (see isUntyped)
-   */
+  /** whether Java prints the element differently than JS, e.g. a java.time value or a ChronoUnit */
   public static boolean hasJavaString(ExtendedElement element) {
     return isTemporal(element) || isChronoUnit(element) || isUntyped(element);
   }
 
-  /** the toString of the element like in Java, see hasJavaString */
   private void printJavaString(ExtendedElement element) {
     if (isTemporal(element)) {
       useTemporal();
@@ -766,7 +719,7 @@ public class JavaTimeAdapter extends AbstractAdapter {
   // ---------------------------------------------------------------------------------------------------------------
   // constants and case labels
 
-  /** a case label of DayOfWeek or ChronoUnit is the name of the constant, like the constants themselves */
+  /** constants of DayOfWeek and ChronoUnit are their names, also in case labels */
   @Override
   public boolean substituteCaseStatementPattern(CaseElement caseStatement, ExtendedElement pattern) {
     if (pattern.getType() != null && (DAY_OF_WEEK.equals(pattern.getType().toString())
@@ -802,7 +755,6 @@ public class JavaTimeAdapter extends AbstractAdapter {
   // ---------------------------------------------------------------------------------------------------------------
   // types of elements
 
-  /** whether the element is a java.time value, see TEMPORAL_TYPES */
   private static boolean isTemporal(ExtendedElement element) {
     return element.getType() != null && TEMPORAL_TYPES.containsKey(element.getType().toString());
   }
@@ -815,10 +767,7 @@ public class JavaTimeAdapter extends AbstractAdapter {
     return element.getType() != null && ZONE_TYPES.contains(element.getType().toString());
   }
 
-  /**
-   * whether the static type of the element does not tell whether it is a java.time value: Object, a type parameter or
-   * an interface of java.time.temporal or java.time.chrono
-   */
+  /** static type Object, a type parameter or an interface of java.time.temporal or java.time.chrono */
   private static boolean isUntyped(ExtendedElement element) {
     TypeMirror type = element.getType();
     if (type == null) {
@@ -850,13 +799,11 @@ public class JavaTimeAdapter extends AbstractAdapter {
     return targetAndArgs;
   }
 
-  /** equals of java.time values: only to a value of the same type, like Objects.equals (see JavaBasicsAdapter) */
   private void printEquals(ExtendedElement target, ExtendedElement other) {
     getPrinter().useModule(new ModuleImportDescriptor("JavaUtilUtils", getLibraryLocation()));
     print("JavaUtilUtils.equalsSync(").print(target).print(", ").print(other).print(")");
   }
 
-  /** the Temporal time zone of a ZoneId */
   private void printTimeZone(ExtendedElement zone) {
     printZonedDateTimeHelper("tz", List.of(zone));
   }

@@ -125,10 +125,7 @@ export class GemDateInput extends GemDateInputComponent implements AfterViewInit
     this.picker.setDate(this.pickerEntry);
   }
 
-  /**
-   * the entry with the fields the picker shows (the date, hours and minutes) from the picked date; the others, e.g. the
-   * seconds and their fraction, stay
-   */
+  /** sets only the fields the picker shows; e.g. the seconds of the entry stay */
   private onDateTimeChange(date: Date) {
     if (!date) {
       this.entryChange.emit(null);

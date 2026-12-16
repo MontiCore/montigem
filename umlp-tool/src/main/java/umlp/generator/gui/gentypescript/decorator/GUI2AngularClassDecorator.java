@@ -155,7 +155,7 @@ public class GUI2AngularClassDecorator extends GUI2ClassDecorator implements GUI
       if (innerSTE.isPresent()) {
         innerType = new TSUtilsPrinter().printType(createTypeAndAddImports(innerSTE.get()));
       }
-      // a generic type: the type argument may be in a namespace (Temporal.PlainDate), which a type string would split
+      // a type string would split a namespaced type argument (Temporal.PlainDate) at its dots
       ASTCDAttribute attr = getCDAttributeFacade().createAttribute(
           CDModifier.PUBLIC.build(), getMCTypeFacade().createBasicGenericTypeOf("EventEmitter", innerType),
           node.getName());

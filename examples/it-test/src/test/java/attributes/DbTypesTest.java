@@ -503,7 +503,7 @@ public interface DbTypesTest extends AttributesTestSetup {
     assertEquals(sut.getBar_opt_duration(), clone.getBar_opt_duration());
   }
 
-  /** empty Optionals stay empty (no PT0S), setters, emptied Optionals and list changes of Instant and Duration */
+  /** an empty optional duration stays empty and does not become a zero duration (PT0S) */
   @Test
   default void testUpdatesOfInstantAndDuration() {
     MinimalJavaTime sut = AttributesManager.minimalJavaTimeBuilder()

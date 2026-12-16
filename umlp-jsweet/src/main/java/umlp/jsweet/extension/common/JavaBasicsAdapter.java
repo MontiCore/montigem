@@ -195,7 +195,6 @@ public class JavaBasicsAdapter extends AbstractAdapter {
             .print(")");
         return true;
       case "equals":
-        // java.time values are Temporal values, compared by JavaUtilUtils like in Java
         getPrinter().useModule(new ModuleImportDescriptor("JavaUtilUtils", getLibraryLocation()));
         boolean inAsyncMethod = isInAsyncMethod();
         this.print("/* equals */");
@@ -321,7 +320,7 @@ public class JavaBasicsAdapter extends AbstractAdapter {
     if (!invocation.getMethodName().equals("append") || invocation.getArgumentCount() != 1) {
       return false;
     }
-    // a value with a string of its own (e.g. a java.time value) is appended by JavaTimeAdapter, also when awaited
+    // values with a Java string of their own are appended by JavaTimeAdapter
     if (!printsAwait(ExtendedElementFactory.toTree(invocation.getArgument(0)))
         || JavaTimeAdapter.hasJavaString(invocation.getArgument(0))) {
       return false;

@@ -82,17 +82,13 @@ export class JavaUtilUtils {
     return a === b;
   }
 
-  /** a java.time value (LocalDate, LocalDateTime, LocalTime, Instant, Duration, ZonedDateTime) */
   public static isTemporal(value: any): boolean {
     return value instanceof Temporal.PlainDate || value instanceof Temporal.PlainDateTime
       || value instanceof Temporal.PlainTime || value instanceof Temporal.Instant || value instanceof Temporal.Duration
       || value instanceof Temporal.ZonedDateTime;
   }
 
-  /**
-   * equal only to a value of the same type, like java.time: Temporal's equals converts its argument; a Duration has no
-   * equals, it is compared by its length
-   */
+  /** same type only, as Temporal's equals converts its argument; a Duration by its length */
   private static temporalEquals(a: any, b: any): boolean {
     if (Object.getPrototypeOf(a) !== Object.getPrototypeOf(b)) {
       return false;

@@ -14,10 +14,7 @@ import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.Objects;
 
-/**
- * ZonedDateTime, ZoneId and ZoneOffset in transpiled code (Temporal.ZonedDateTime, zone ids as strings, see
- * ZonedDateTimeHelper): conversions, DST gaps and overlaps, arithmetic and toString like java.time
- */
+/** ZonedDateTime, ZoneId and ZoneOffset in transpiled code (Temporal.ZonedDateTime, see ZonedDateTimeHelper) */
 public class ZonedDateTimeRuntimeCheck {
 
   static final ZoneId BERLIN = ZoneId.of("Europe/Berlin");
@@ -108,7 +105,7 @@ public class ZonedDateTimeRuntimeCheck {
         + LocalTime.of(9, 0).toEpochSecond(LocalDate.of(2026, 11, 17), ZoneOffset.ofHours(1));
   }
 
-  /** truncatedTo(unit) in local time, also on the day of a DST change; until(end, unit); withNano(n) */
+  /** truncatedTo in local time, also on the day of a DST change */
   @JSweetTest
   public static String checkTruncatedToUntilWithNano() {
     ZonedDateTime dateTime = ZonedDateTime.of(2026, 3, 29, 9, 47, 31, 123_456_789, BERLIN);
@@ -118,7 +115,6 @@ public class ZonedDateTimeRuntimeCheck {
         + ZonedDateTime.of(2026, 3, 29, 9, 0, 0, 0, ZoneId.of("America/Sao_Paulo")).truncatedTo(ChronoUnit.DAYS);
   }
 
-  /** the remaining ZoneOffset factories and constants, normalized(), invalid zones */
   @JSweetTest
   public static String checkZoneOffsetConstantsAndNormalized() {
     String result = ZoneOffset.ofHoursMinutesSeconds(5, 30, 15) + " " + ZoneOffset.MIN + " " + ZoneOffset.MAX + " "
@@ -142,7 +138,7 @@ public class ZonedDateTimeRuntimeCheck {
     return result;
   }
 
-  /** now(zone) and systemDefault(), checked by relations that hold at any time */
+  /** checked by relations that hold at any time */
   @JSweetTest
   public static boolean checkNowInZones() {
     LocalDate east = LocalDate.now(ZoneId.of("Pacific/Kiritimati"));
@@ -168,7 +164,7 @@ public class ZonedDateTimeRuntimeCheck {
         + ChronoUnit.DAYS.between(beforeGap, afterGap.withZoneSameInstant(ZoneId.of("Asia/Tokyo")));
   }
 
-  /** parse with an offset that does not fit the zone keeps the instant; LocalDateTime.toInstant(offset) */
+  /** an offset that does not fit the zone keeps the instant */
   @JSweetTest
   public static String checkParseOffsetAndToInstant() {
     LocalDateTime nine = LocalDateTime.of(2026, 11, 17, 9, 0);

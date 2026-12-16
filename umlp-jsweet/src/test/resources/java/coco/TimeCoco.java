@@ -5,7 +5,7 @@ import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 
-/** translated java.time methods declared in interfaces (java.time.chrono) or DayOfWeek: no 0xEE009 */
+/** java.time methods declared in interfaces or DayOfWeek */
 public class TimeCoco {
 
   public void translated() {

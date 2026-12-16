@@ -204,7 +204,7 @@ export class GemTimelineChart extends GemTimelineChartComponent implements OnIni
         const blocks = blockList ? await GemListUtil.toArraySync(blockList) : undefined;
         if (!blocks) continue;
         for (const dataBlock of blocks) {
-        // Plotly shows the UTC fields of milliseconds, so a wall time (LocalDateTime) is passed as UTC
+        // Plotly shows the UTC fields, so the wall time is passed as UTC
         const startMs = LocalDateTimeHelper.toEpochMilliseconds(dataBlock.getStart());
         const endMs = LocalDateTimeHelper.toEpochMilliseconds(dataBlock.getEnd());
         const start = LocalDateTimeHelper.toDate(dataBlock.getStart());
@@ -327,7 +327,7 @@ export class GemTimelineChart extends GemTimelineChartComponent implements OnIni
 
   public setShowAfter(event: any) {
     if (event && (event instanceof Date || event instanceof Temporal.PlainDateTime)) {
-      // the wall time as UTC, like the blocks (a Date by its local fields)
+      // the wall time as UTC, like the blocks
       const dateTime = event instanceof Date ? LocalDateTimeHelper.fromDate(event) : event;
       this._layout.xaxis.range = [LocalDateTimeHelper.toEpochMilliseconds(dateTime), undefined];
       this._layout.xaxis.autorange = false;

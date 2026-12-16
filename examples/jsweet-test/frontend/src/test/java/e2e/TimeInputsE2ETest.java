@@ -8,10 +8,7 @@ import org.junit.jupiter.api.Test;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
-/**
- * GemTextInput with the input types date, time and datetime-local bound to a LocalDate, LocalTime and LocalDateTime:
- * the input emits the format of the bound type, so the generated parse takes it, like in Java
- */
+/** date, time and datetime-local inputs bound to a LocalDate, LocalTime and LocalDateTime */
 public class TimeInputsE2ETest extends AbstractJsweettestE2ETest {
 
   @Test

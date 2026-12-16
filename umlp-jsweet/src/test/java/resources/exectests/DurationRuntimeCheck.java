@@ -11,10 +11,7 @@ import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
 import java.util.Objects;
 
-/**
- * Duration and ChronoUnit in transpiled code (Temporal.Duration, see DurationHelper): exact in nanoseconds, toString
- * and parse like java.time
- */
+/** Duration and ChronoUnit in transpiled code (Temporal.Duration, see DurationHelper) */
 public class DurationRuntimeCheck {
   @JSweetTest
   public static String checkFactoriesAndToString() {
@@ -105,7 +102,6 @@ public class DurationRuntimeCheck {
         + ChronoUnit.SECONDS.between(LocalTime.of(10, 0), LocalTime.of(9, 59, 30));
   }
 
-  /** toDaysPart() to toNanosPart(), isPositive(), truncatedTo(unit) */
   @JSweetTest
   public static String checkPartsAndTruncation() {
     Duration d = Duration.parse("P2DT3H4M5.006007008S");
@@ -118,7 +114,7 @@ public class DurationRuntimeCheck {
         + Duration.ofMinutes(-90).truncatedTo(ChronoUnit.HOURS);
   }
 
-  /** the ChronoUnit methods: getDuration, valueOf, name, toString (the display name), string concatenation */
+  /** toString and string concatenation give the display name */
   @JSweetTest
   public static String checkChronoUnitMethods() {
     ChronoUnit unit = ChronoUnit.valueOf("HALF_DAYS");
@@ -129,7 +125,6 @@ public class DurationRuntimeCheck {
         + String.valueOf(ChronoUnit.WEEKS);
   }
 
-  /** plusDays to minusNanos */
   @JSweetTest
   public static String checkShorthandArithmetic() {
     Duration d = Duration.ofHours(1);
@@ -138,7 +133,6 @@ public class DurationRuntimeCheck {
         + d.minusNanos(1);
   }
 
-  /** invalid text, unknown units and too large truncation units are rejected, like Java */
   @JSweetTest
   public static String checkInvalidRejected() {
     String result = "";
@@ -165,7 +159,7 @@ public class DurationRuntimeCheck {
     return result;
   }
 
-  /** months and years at the end of a month: a month counts once its day of month is reached, like Java */
+  /** a month counts once its day of month is reached, like Java */
   @JSweetTest
   public static String checkUnitsBetweenAtMonthEnds() {
     LocalDate jan31 = LocalDate.of(2024, 1, 31);
@@ -184,7 +178,7 @@ public class DurationRuntimeCheck {
         + jan31.atTime(10, 0).until(LocalDate.of(2024, 3, 31).atTime(9, 0), ChronoUnit.MONTHS);
   }
 
-  /** toMillis() of negative durations with a part below a millisecond, truncated towards zero like Java */
+  /** truncated towards zero, like Java */
   @JSweetTest
   public static String checkNegativeToMillis() {
     return Duration.ofNanos(-499_999_999).toMillis() + " " + Duration.ofNanos(-1).toMillis() + " "
@@ -192,7 +186,6 @@ public class DurationRuntimeCheck {
         + Duration.ofNanos(1_999_999).toMillis();
   }
 
-  /** switch over a ChronoUnit */
   @JSweetTest
   public static String checkSwitchOverChronoUnit() {
     String result = "";

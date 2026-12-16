@@ -66,7 +66,6 @@ public class JSweetCoCoCheckerTest {
         "Should have found two java.util.Date errors (0xEE013). Findings: " + findings);
   }
 
-  /** the translated methods that java.time declares in interfaces or DayOfWeek are no 0xEE009, the others are */
   @Test
   public void testTimeMethodsOfInterfaces() throws IOException {
     File input = Paths.get("src/test/resources/java/coco/TimeCoco.java").toFile();

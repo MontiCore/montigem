@@ -8,10 +8,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
 
-/**
- * LocalTime in transpiled code (Temporal.PlainTime): nanoseconds, toString like java.time, until, truncatedTo and
- * withNano of the local types, second and nano of day
- */
+/** LocalTime in transpiled code (Temporal.PlainTime); until, truncatedTo and withNano of all local types */
 public class LocalTimeRuntimeCheck {
   @JSweetTest
   public static String checkLocalTimeOfAndToString() {
@@ -40,7 +37,6 @@ public class LocalTimeRuntimeCheck {
         && earlier.equals(LocalTime.of(8, 0)) && !earlier.equals(later);
   }
 
-  /** until(end, unit), truncatedTo(unit), withNano(n) of the local types */
   @JSweetTest
   public static String checkUntilTruncatedToWithNano() {
     LocalDateTime dateTime = LocalDateTime.of(2026, 11, 17, 9, 47, 31, 123_456_789);
@@ -61,7 +57,6 @@ public class LocalTimeRuntimeCheck {
     return result;
   }
 
-  /** LocalTime.atDate, second and nano of day; LocalDate epoch day */
   @JSweetTest
   public static String checkDayCounters() {
     LocalTime time = LocalTime.of(13, 45, 30, 500);

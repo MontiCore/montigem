@@ -10,11 +10,7 @@ import org.junit.jupiter.api.Test;
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static umlp.test_rte.playwright.ComponentKind.GemText;
 
-/**
- * Instant, Duration, LocalTime, Optional<Duration> and List<Instant> attributes in the browser: the transpiled code
- * computes with the values like Java, and the values survive the way to the server and back (a reload shows what the
- * server stored)
- */
+/** java.time attributes computed in the browser and stored by the server */
 public class TimeValuesE2ETest extends AbstractJsweettestE2ETest {
 
   /** after "Set A", see TestTimeValues.setA */

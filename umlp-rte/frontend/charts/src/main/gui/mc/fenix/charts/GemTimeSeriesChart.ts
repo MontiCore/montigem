@@ -513,10 +513,7 @@ export class GemTimeSeriesChart extends GemTimeSeriesChartComponent implements O
       }
   }
 
-  /**
-   * the milliseconds of a time stamp (an Instant, a LocalDateTime, a Date or a string); a LocalDateTime in local time,
-   * as the chart shows it
-   */
+  /** a LocalDateTime in local time, as the chart shows it */
   private toTime(timestamp: any): number {
     if (timestamp instanceof Temporal.Instant) {
       return timestamp.epochMilliseconds;

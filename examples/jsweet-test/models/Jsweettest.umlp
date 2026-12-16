@@ -86,7 +86,7 @@ classdiagram Jsweettest {
     LocalDateTime timestamp;
   }
 
-  // java.time attributes in the browser: DeSer in both directions, computations in transpiled code
+  // java.time attributes, see TimeValuesE2ETest
   class TimeValues {
     Instant start;
     Duration length;

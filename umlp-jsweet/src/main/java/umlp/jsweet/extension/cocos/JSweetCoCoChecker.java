@@ -28,8 +28,7 @@ import java.util.TreeSet;
 import static umlp.jsweet.extension.common.FutureAdapter.isFutureAdaptedTypes;
 
 /**
- * This class does not adapt anything but reports Java concepts that we cannot transpile: warnings, and errors for
- * those that never work (java.util.Date, 0xEE013).
+ * This class does not adapt anything but reports warnings and errors for Java concepts that we cannot transpile.
  */
 public class JSweetCoCoChecker extends AbstractTreeScanner {
 

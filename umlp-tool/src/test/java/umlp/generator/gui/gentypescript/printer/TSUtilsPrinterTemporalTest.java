@@ -12,7 +12,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/** java.time types print as Temporal types in a namespace, also as type arguments and in imports */
+/** java.time types print as namespaced Temporal types */
 public class TSUtilsPrinterTemporalTest {
 
   @BeforeAll
@@ -20,7 +20,7 @@ public class TSUtilsPrinterTemporalTest {
     UMLPMill.init();
   }
 
-  /** an EventEmitter of a list of dates (a ref List<LocalDate> of a GUI component) */
+  /** a ref List<LocalDate> of a GUI component */
   @Test
   public void testNamespacedTypeArgument() {
     MCTypeFacade facade = MCTypeFacade.getInstance();
@@ -30,7 +30,6 @@ public class TSUtilsPrinterTemporalTest {
         new TSUtilsPrinter().printType(facade.createBasicGenericTypeOf("EventEmitter", "Temporal.PlainDate")));
   }
 
-  /** an import of a java.time type imports the namespace Temporal */
   @Test
   public void testImportOfTemporalType() {
     ASTMCImportStatement importStatement = MCBasicTypesMill.mCImportStatementBuilder()

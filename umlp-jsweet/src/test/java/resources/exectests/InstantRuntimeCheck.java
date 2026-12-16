@@ -7,9 +7,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Objects;
 
-/**
- * Instant in transpiled code (Temporal.Instant): epoch values, nanoseconds, toString like java.time
- */
+/** Instant in transpiled code (Temporal.Instant) */
 public class InstantRuntimeCheck {
   @JSweetTest
   public static String checkToString() {
@@ -54,7 +52,7 @@ public class InstantRuntimeCheck {
         && !Objects.equals(none, instant) && Objects.equals(none, none);
   }
 
-  /** truncatedTo(unit) (towards the past, also before 1970) and until(end, unit) */
+  /** truncatedTo rounds towards the past, also before 1970 */
   @JSweetTest
   public static String checkTruncatedToAndUntil() {
     Instant instant = Instant.parse("2026-11-17T09:47:31.123456789Z");
@@ -66,7 +64,6 @@ public class InstantRuntimeCheck {
         + instant.until(before1970, ChronoUnit.MILLIS);
   }
 
-  /** date-based units are rejected for an Instant, like Java */
   @JSweetTest
   public static String checkUnsupportedUnitsRejected() {
     Instant instant = Instant.parse("2026-11-17T09:30:00Z");

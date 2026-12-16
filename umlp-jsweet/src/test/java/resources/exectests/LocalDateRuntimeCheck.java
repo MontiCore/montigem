@@ -123,7 +123,6 @@ public class LocalDateRuntimeCheck {
     return dateTime.toLocalDate().equals(LocalDate.of(2024, 2, 29));
   }
 
-  /** switch over a DayOfWeek */
   @JSweetTest
   public static String checkSwitchOverDayOfWeek() {
     String result = "";
@@ -175,7 +174,7 @@ public class LocalDateRuntimeCheck {
         && !Objects.equals(none, date) && Objects.equals(none, none);
   }
 
-  /** invalid values for the with methods are rejected, withYear and withMonth adjust the day */
+  /** withYear and withMonth adjust the day */
   @JSweetTest
   public static String checkWithInvalid() {
     LocalDate date = LocalDate.of(2024, 1, 31);
@@ -198,7 +197,7 @@ public class LocalDateRuntimeCheck {
     return result;
   }
 
-  /** values of different java.time types are never equal, even if they denote the same day */
+  /** never equal, even if they denote the same day */
   @JSweetTest
   public static boolean checkObjectsEqualsOfDifferentTypes() {
     LocalDate date = LocalDate.of(2024, 2, 29);
@@ -207,7 +206,6 @@ public class LocalDateRuntimeCheck {
     return !Objects.equals(date, dateTime) && !Objects.equals(dateTime, date) && !Objects.equals(date, text);
   }
 
-  /** lengthOfYear, withSecond, LocalDate.getMonth, LocalDateTime.isEqual */
   @JSweetTest
   public static String checkLengthOfYearWithSecondIsEqual() {
     LocalDateTime dateTime = LocalDateTime.of(2024, 2, 29, 12, 34, 56);
@@ -216,7 +214,6 @@ public class LocalDateRuntimeCheck {
         + dateTime.isEqual(LocalDateTime.of(2024, 2, 29, 12, 34, 56)) + " " + dateTime.isEqual(dateTime.plusNanos(1));
   }
 
-  /** units a type does not support and invalid arguments are rejected, like Java */
   @JSweetTest
   public static String checkUnsupportedUnitsRejected() {
     LocalDate date = LocalDate.of(2026, 11, 17);

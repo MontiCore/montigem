@@ -3,7 +3,7 @@ import {Temporal} from "../types/Temporal";
 import {DurationHelper} from "../types/DurationHelper";
 import {IsoStringDeSer} from "./IsoStringDeSer";
 
-/** java.time.Duration as Temporal.Duration, in the ISO format of java.time (e.g. PT1H30M, PT-0.5S) */
+/** java.time.Duration as Temporal.Duration, in the format of java.time */
 export class DurationDeSer extends IsoStringDeSer<Temporal.Duration> {
 
   protected toIso(obj: Temporal.Duration): string {

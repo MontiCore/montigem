@@ -44,9 +44,9 @@ import java.util.HashSet;
 public final class RealTscCheck {
 
   private static final String TYPESCRIPT_VERSION = "typescript@7.0.2";
-  /** The Temporal polyfill that commonj2ts uses for the java.time types, see types/Temporal.ts. */
+  /** Used by commonj2ts for the java.time types, see types/Temporal.ts. */
   private static final String TEMPORAL_POLYFILL = "@js-temporal/polyfill@0.5.1";
-  /** Where the npm dependencies of all checks are installed once, linked into each check's node_modules. */
+  /** npm dependencies of all checks, linked into each check's node_modules. */
   private static final Path DEPS_DIR = Paths.get("build/tsc-check/_deps").toAbsolutePath();
 
   private static final Path COMMONJ2TS_SRC = Paths.get("..")
@@ -228,8 +228,7 @@ public final class RealTscCheck {
 
     Files.writeString(tscCheckDir.resolve("out/run.js"), runJs);
 
-    // The npm dependencies of the lib sources (the Temporal polyfill): tsc finds them via the tsconfig "paths"
-    // mapping, node via node_modules above out/.
+    // tsc finds the Temporal polyfill via the tsconfig "paths", node via node_modules above out/
     Files.createDirectories(tscCheckDir.resolve("node_modules"));
     createDirectoryLink(tscCheckDir.resolve("node_modules/@js-temporal"),
         installDependencies().resolve("node_modules/@js-temporal"));
@@ -281,7 +280,7 @@ public final class RealTscCheck {
     return new Result(nodeResult.exitCode(), nodeResult.output());
   }
 
-  /** Installs the npm dependencies of the lib sources once (npm caches the download), returns their directory. */
+  /** Installs the npm dependencies of the lib sources once. */
   private static synchronized Path installDependencies() throws IOException {
     if (Files.isDirectory(DEPS_DIR.resolve("node_modules/@js-temporal/polyfill"))) {
       return DEPS_DIR;

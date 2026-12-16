@@ -88,10 +88,7 @@ export class GemTextInput extends GemTextInputComponent {
     return this.entry;
   }
 
-  /**
-   * emits the value of the native input: for date, time and datetime-local the formats of LocalDate, LocalTime and
-   * LocalDateTime (e.g. 2024-05-07, 10:30, 2024-05-07T10:30), which their parse methods take
-   */
+  /** date, time and datetime-local values are in the formats of LocalDate, LocalTime and LocalDateTime */
   onEntryChange(event: string) {
     this.entryChange.emit(event);
   }

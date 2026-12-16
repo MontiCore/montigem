@@ -5,7 +5,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 
-/** text inputs of the types date, time and datetime-local bound to java.time values, see TimeInputsE2ETest */
+/** java.time text inputs, see TimeInputsE2ETest */
 public class TestTimeInputs extends TestTimeInputsTOP {
 
   @Override

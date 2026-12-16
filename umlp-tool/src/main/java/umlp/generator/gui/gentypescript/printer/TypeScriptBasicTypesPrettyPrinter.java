@@ -22,8 +22,7 @@ public class TypeScriptBasicTypesPrettyPrinter extends MCBasicTypesPrettyPrinter
     if (this.isPrintComments()) {
       de.monticore.prettyprint.CommentPrettyPrinter.printPreComments(node, getPrinter());
     }
-    // print only last, except for a TypeScript type in a namespace (Temporal.PlainDate) and a printed TypeScript type
-    // with type arguments that a type string split at its dots (Array<Temporal.PlainDate>)
+    // print only last, except for namespaced TS types (Temporal.PlainDate) and printed type arguments (Array<...>)
     if (!node.getPartsList().isEmpty()
         && (TypeScriptTypes.isNamespacedTSType(node.getQName()) || node.getQName().contains("<"))) {
       getPrinter().print(node.getQName());

@@ -2,7 +2,7 @@
 import {Temporal} from "../types/Temporal";
 import {IsoStringDeSer} from "./IsoStringDeSer";
 
-/** java.time.LocalDateTime as Temporal.PlainDateTime, in the ISO format of the backend (e.g. 2026-11-17T10:30:15) */
+/** java.time.LocalDateTime as Temporal.PlainDateTime */
 export class LocalDateTimeDeSer extends IsoStringDeSer<Temporal.PlainDateTime> {
 
   protected toIso(obj: Temporal.PlainDateTime): string {

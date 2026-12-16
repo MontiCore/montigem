@@ -125,9 +125,7 @@ public enum TypeScriptTypes {
     return res;
   }
 
-  /**
-   * @return whether the name is a TypeScript type in a namespace that a type maps to, e.g. Temporal.PlainDate
-   */
+  /** e.g. Temporal.PlainDate */
   public static boolean isNamespacedTSType(String name) {
     for (TypeScriptTypes type : TypeScriptTypes.values()) {
       if (type.tsType.contains(".") && type.tsType.equals(name)) {

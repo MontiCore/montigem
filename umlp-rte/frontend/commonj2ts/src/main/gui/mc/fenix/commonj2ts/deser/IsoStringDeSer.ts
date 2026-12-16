@@ -1,10 +1,7 @@
 /* (c) https://github.com/MontiCore/monticore */
 import {DeSer} from "../command/DeSer";
 
-/**
- * a value as JSON string in an ISO format, e.g. the java.time values (see LocalDateDeSer): the subclasses convert the
- * value to and from the string
- */
+/** a value as JSON string in an ISO format */
 export abstract class IsoStringDeSer<T> implements DeSer<T> {
 
   public isPojoDeSer(): boolean {
