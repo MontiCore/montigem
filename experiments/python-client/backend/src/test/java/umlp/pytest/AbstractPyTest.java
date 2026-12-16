@@ -61,7 +61,7 @@ public class AbstractPyTest extends AbstractE2ETest {
     }
 
     System.err.println("[Test-Init]: Installing pip dependencies");
-    i = processBuilder(processName("pip"), "install", "pydantic==2.10.1", "websockets")
+    i = processBuilder(processName("pip"), "install", "pydantic>=2.11.1", "websockets>=15.0.1")
         .start()
         .waitFor();
     Assertions.assertEquals(0, i, "Failed to install pip dependencies");
