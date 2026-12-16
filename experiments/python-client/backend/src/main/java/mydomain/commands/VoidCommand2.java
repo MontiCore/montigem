@@ -9,6 +9,6 @@ public class VoidCommand2 extends VoidCommand2TOP {
 
   @Override
   public StatusResult doAction() {
-    return null;
+    return replySuccess();
   }
 }

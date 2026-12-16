@@ -9,7 +9,7 @@ ${defineHookPoint("MethodContent:Annotations")}
 <#assign isAbstract = ast.getModifier().isAbstract()>
 <@compress single_line=true>
   <#if cdPrinter.isAsync(ast.getModifier())>async </#if>
-  def ${ast.getName()}  (self, ${cdPrinter.printCDParametersDecl(ast.getCDParameterList(), tc, glex)})
+  def ${ast.getName()}  (<#if !cdPrinter.hasStereotype(ast.getModifier(), "py__static")>self, </#if>${cdPrinter.printCDParametersDecl(ast.getCDParameterList(), tc, glex)})
     <#if !(cdPrinter.isVoidType(ast.getMCReturnType()))>
   -> ${cdPrinter.printType(ast.getMCReturnType())}
   </#if>

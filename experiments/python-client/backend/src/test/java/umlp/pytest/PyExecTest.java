@@ -207,6 +207,31 @@ public class PyExecTest extends AbstractPyTest {
   }
 
   @Test
+  public void testOwnCommands() throws IOException, ExecutionException, InterruptedException {
+    assertEquals("", handler.sendCommand(
+        "import MyDomain.SingletonManager\nSM = MyDomain.SingletonManager.SingletonManager").get());
+    assertEquals("None", handler.sendCommand("print(await SM.voidCommand())").get());
+    assertEquals("hello", handler.sendCommand("print(await SM.echo('hello'))").get());
+
+    // a domain object as the result
+    assertEquals(0, MyDomainManager.getBList().size());
+    assertEquals("<class 'MyDomain.B.B'> True", handler.sendCommand(
+        "new_b = await SM.createB()\n" +
+            "print(type(new_b), my_domain_manager.is_loaded_locally(MyDomain.B.B, new_b.gemId))").get());
+    assertEquals(1, MyDomainManager.getBList().size());
+
+    // a domain object and a primitive as parameters
+    long aGemId = Long.parseLong(handler.sendCommand(
+        "my_a = await my_domain_manager.create(MyDomain.A.A(\n" +
+            " gemId=await my_domain_manager.get_free_gem_id(),\n" +
+            " b=new_b.gemId, directB=new_b.gemId, strList=[]))\n" +
+            "print(my_a.gemId)").get());
+    assertWait(() -> assertEquals(1, MyDomainManager.getAList().size()));
+    assertEquals("None", handler.sendCommand("print(await SM.voidCommand3(my_a, 7))").get());
+    assertEquals(7, MyDomainManager.getASure(aGemId).getI());
+  }
+
+  @Test
   public void testDirAssoc() throws Exception {
     TestAssoc_1_BBuilder b1, b2;
     TestAssoc_1_A a1 = MyDomainManager.testAssoc_1_ABuilder()

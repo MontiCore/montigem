@@ -1,5 +1,6 @@
 package mydomain.commands;
 
+import mydomain.MyDomainManager;
 import umlp.backendrte.command.StatusResult;
 
 public class VoidCommand3 extends VoidCommand3TOP {
@@ -9,6 +10,7 @@ public class VoidCommand3 extends VoidCommand3TOP {
 
   @Override
   public StatusResult doAction() {
-    return null;
+    MyDomainManager.getASure(getAGemId()).setI(getI());
+    return replySuccess();
   }
 }

@@ -70,6 +70,7 @@ umlp MyDomain { //b
     void voidCommand3(A a, int i);
 
     B createB();
+    String echo(String text);
   }
 
   class Ext1 {}

@@ -5,6 +5,6 @@ import umlp.backendrte.command.StatusResult;
 public class VoidCommand extends VoidCommandTOP {
   @Override
   public StatusResult doAction() {
-    return null;
+    return replySuccess();
   }
 }

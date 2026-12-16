@@ -30,8 +30,8 @@ Feature Set:
       * [X] Mult
         * Does not differentiate between ordered/unordered (same as MontiGem)
   * [X] delete (`await my_domain_manager.delete(obj)`)
-  * [ ] method-commands
-    * currently requires manual calling
+  * [X] method-commands (static async methods of the singleton class)
+    * [ ] optional and list parameters/results still require manual calling
     ````python
     await CommandManager.instance.send(
       Command(commandType="wbgeo.commands.CachedValue_setTrace",

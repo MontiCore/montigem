@@ -45,6 +45,11 @@ class GemBase(BaseModel):
     return self.model_dump_json(exclude_none=True)
 
 
+def gem_id_of(value: Any) -> int:
+  """A domain object, a Gem or a plain gemId -> the gemId"""
+  return value.gemId if isinstance(value, (GemBase, Gem)) else value
+
+
 def create_gem_deserializer(type: Any):
   return lambda value: deserialize_gem(value, type)
 
@@ -281,9 +286,14 @@ class DomainManager:
     if not resp['successful']:
       raise GemProtocolException(f"Get of {domaintype}#{gem_id} not successful", command=command,
                                  resp=resp)
-    r = domaintype.model_validate(resp["value"])
-    glist.set(gem_id, r)
-    return r
+    return self.adopt(domaintype, resp["value"])
+
+  def adopt(self, domaintype: typing.Type[G], value: Any) -> G:
+    """A serialized object of the backend -> the local object (there is only one per gemId)"""
+    glist = self.get_global_list(domaintype)
+    if not glist.is_loaded(value["gemId"]):
+      glist.set(value["gemId"], domaintype.model_validate(value))
+    return glist.get(value["gemId"])
 
   async def get_free_gem_id(self):
     return (await self.command_manager.send(

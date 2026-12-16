@@ -21,6 +21,15 @@ public class Pyutils {
     markAsAsync(method.getModifier());
   }
 
+  /** A method without self, callable on the class */
+  public static void markAsStatic(Optional<GlobalExtensionManagement> glexOpt, ASTCDMethod method) {
+    ASTModifier modifier = method.getModifier();
+    if (!modifier.isPresentStereotype())
+      modifier.setStereotype(UMLStereotypeMill.stereotypeBuilder().uncheckedBuild());
+    modifier.getStereotype().addValues(UMLStereotypeMill.stereoValueBuilder().setName("py__static").build());
+    glexOpt.ifPresent(glex -> glex.addAfterTemplate("cd2java.Annotations", method, new StringHookPoint("@staticmethod")));
+  }
+
   public static void markAsOverride(Optional<GlobalExtensionManagement> glexOpt, ASTCDMethod method) {
     glexOpt.ifPresent(glex -> glex.addAfterTemplate("cd2java.Annotations", method, new StringHookPoint("@typing.override")));
 

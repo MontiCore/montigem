@@ -177,8 +177,25 @@ await person.parents_rem(index_in_list=1)
 await my_domain_manager.delete(person)
 ```
 
-**Sending custom commands:**
-They currently have to be constructed manually:
+**Calling methods of the model (custom commands):**
+Each method of a `<<singleton>>` class is generated as a static async method.
+Domain objects are passed as the object or as its gemId.
+
+```
+<<singleton>>
+class PersonService {
+  Person marry(Person a, Person b);
+}
+```
+
+```python
+from MyDomain.PersonService import PersonService
+
+couple = await PersonService.marry(person, person_2)
+```
+
+Methods with optional or list parameters or results are not generated.
+Their commands have to be constructed manually:
 
 ````python
 await CommandManager.instance.send(
