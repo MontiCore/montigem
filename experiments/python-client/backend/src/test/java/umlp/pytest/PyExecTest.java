@@ -168,6 +168,23 @@ public class PyExecTest extends AbstractPyTest {
   }
 
   @Test
+  public void testBoxedTypes() throws IOException, ExecutionException, InterruptedException {
+    assertEquals("", handler.sendCommand("import MyDomain.BoxedTest").get());
+    long gemId = Long.parseLong(handler.sendCommand(
+        "my_x = await my_domain_manager.create(MyDomain.BoxedTest.BoxedTest(\n" +
+            " gemId=await my_domain_manager.get_free_gem_id(), boxedInt=5))\n" +
+            "print(my_x.gemId)").get());
+    assertWait(() -> assertEquals(1, MyDomainManager.getBoxedTestList().size()));
+    var my_x = MyDomainManager.getBoxedTestSure(gemId);
+    assertEquals(5, my_x.getBoxedInt());
+    assertEquals(Optional.empty(), my_x.getOptLong());
+    assertEquals("", handler.sendCommand("await my_x.setOptLong(7)").get());
+    assertWait(() -> assertEquals(Optional.of(7L), my_x.getOptLong()));
+    my_x.setBoxedInt(6);
+    assertWait(() -> assertEquals("6 7", handler.sendCommand("print(my_x.boxedInt, my_x.optLong)").get()));
+  }
+
+  @Test
   public void testDirAssoc() throws Exception {
     TestAssoc_1_BBuilder b1, b2;
     TestAssoc_1_A a1 = MyDomainManager.testAssoc_1_ABuilder()

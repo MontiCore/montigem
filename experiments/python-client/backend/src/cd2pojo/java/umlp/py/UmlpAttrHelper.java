@@ -7,6 +7,8 @@ import de.monticore.types.check.SymTypeExpressionFactory;
 import de.monticore.types.mccollectiontypes.types3.MCCollectionSymTypeRelations;
 import de.monticore.types3.SymTypeRelations;
 
+import java.util.Map;
+
 public class UmlpAttrHelper {
 
   public static enum RealType {
@@ -54,10 +56,33 @@ public class UmlpAttrHelper {
     }
   }
 
-  /**
-   * java.time types the backend sends as ISO strings.
-   * The CdPyUtilsPrinter prints them as datetime.datetime/datetime.date.
-   */
+  /** Java types the backend sends as plain json values, and the python types they are printed as */
+  protected static final Map<String, String> PY_TYPES = Map.of(
+      "java.time.LocalDateTime", "datetime.datetime",
+      "java.time.LocalDate", "datetime.date",
+      "java.lang.Long", "int",
+      "java.lang.Integer", "int",
+      "java.lang.Short", "int",
+      "java.lang.Byte", "int",
+      "java.lang.Double", "float",
+      "java.lang.Float", "float",
+      "java.lang.Boolean", "bool");
+
+  public static boolean isPlainValue(SymTypeExpression symTypeExpression) {
+    return PY_TYPES.containsKey(symTypeExpression.printFullName());
+  }
+
+  /** @return the python type of a (simple or qualified) java type name, or null */
+  public static String pyType(String javaName) {
+    for (var e : PY_TYPES.entrySet()) {
+      if (e.getKey().equals(javaName) || e.getKey().endsWith("." + javaName)) {
+        return e.getValue();
+      }
+    }
+    return null;
+  }
+
+  /** java.time types are sent as ISO strings */
   public static boolean isDate(SymTypeExpression symTypeExpression) {
     String name = symTypeExpression.printFullName();
     return name.equals("java.time.LocalDateTime") || name.equals("java.time.LocalDate");
@@ -77,7 +102,7 @@ public class UmlpAttrHelper {
     } else if (MCCollectionSymTypeRelations.isList(symTypeExpression)) {
       return createFromGeneric(Multiplicity.SET, symTypeExpression, true);
     } else if (symTypeExpression.isPrimitive() || SymTypeRelations.isCompatible(symTypeExpression,
-        getString()) || isDate(symTypeExpression)) {
+        getString()) || isPlainValue(symTypeExpression)) {
       return new AttrData(RealType.BUILD_IN, Multiplicity.MANDATORY, false, symTypeExpression);
     } else if (symTypeExpression.getTypeInfo() instanceof CDTypeSymbol
         && ((CDTypeSymbol) symTypeExpression.getTypeInfo()).isIsEnum()) {
@@ -94,7 +119,7 @@ public class UmlpAttrHelper {
     var inner = MCCollectionSymTypeRelations.getCollectionElementType(
         symTypeExpression);
 
-    if (inner.isPrimitive() || SymTypeRelations.isCompatible(inner, getString()) || isDate(inner)) {
+    if (inner.isPrimitive() || SymTypeRelations.isCompatible(inner, getString()) || isPlainValue(inner)) {
       return new AttrData(RealType.BUILD_IN, multiplicity, ordered, inner);
     } else if (isGem(inner)) {
       return new AttrData(RealType.GEM, multiplicity, ordered, inner);

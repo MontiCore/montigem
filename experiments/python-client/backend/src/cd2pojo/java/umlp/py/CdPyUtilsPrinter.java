@@ -56,10 +56,8 @@ public class CdPyUtilsPrinter extends CdUtilsPrinter {
         String p = node.toString();
         if (p.equals("String") || p.equals("java.lang.String"))
           p = "str";
-        else if (p.equals("LocalDateTime") || p.equals("java.time.LocalDateTime"))
-          p = "datetime.datetime";
-        else if (p.equals("LocalDate") || p.equals("java.time.LocalDate"))
-          p = "datetime.date";
+        else if (UmlpAttrHelper.pyType(p) != null)
+          p = UmlpAttrHelper.pyType(p);
         getPrinter().print(p);
         getPrinter().print(" ");
         if (this.isPrintComments()) {
@@ -134,7 +132,8 @@ public class CdPyUtilsPrinter extends CdUtilsPrinter {
   }
 
   protected List<String> builtIns = Arrays.asList("import str;\n", "import java.util.List;\n", "import java.util.Optional;\n",
-      "import datetime.datetime;\n", "import datetime.date;\n"); // the printed form of the java.time imports
+      // the printed form of the imports of java.time and java.lang types
+      "import datetime.datetime;\n", "import datetime.date;\n", "import int;\n", "import float;\n", "import bool;\n");
 
   /**
    * Prints an ASTType

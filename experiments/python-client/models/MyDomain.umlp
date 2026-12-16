@@ -25,6 +25,11 @@ umlp MyDomain { //b
     java.util.Optional<LocalDateTime> dateTimeOpt;
   }
 
+  class BoxedTest {
+    Integer boxedInt;
+    java.util.Optional<Long> optLong;
+  }
+
   class B {
     String bAttr = "BAttr";
   }
