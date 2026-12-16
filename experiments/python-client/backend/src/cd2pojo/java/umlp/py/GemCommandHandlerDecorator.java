@@ -75,6 +75,8 @@ public class GemCommandHandlerDecorator extends AbstractDecorator<AbstractDecora
   public void visit(ASTCDClass node) {
     classNameStack.add(node.getName());
     CD4C.getInstance().addImport(commandObserverClass, this.domainName + "." + node.getName());
+    addCommand(domainName.toLowerCase() + ".commands." + node.getName() + "_delete",
+        "cd2python.commandconsumer.handleDelete", "");
   }
 
   @Override

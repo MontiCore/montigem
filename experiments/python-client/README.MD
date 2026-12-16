@@ -29,7 +29,7 @@ Feature Set:
         * [ ] setAbsent currently requires set calls with `-1`
       * [X] Mult
         * Does not differentiate between ordered/unordered (same as MontiGem)
-  * [ ] delete client
+  * [X] delete (`await my_domain_manager.delete(obj)`)
   * [ ] method-commands
     * currently requires manual calling
     ````python

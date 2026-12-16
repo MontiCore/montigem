@@ -185,6 +185,28 @@ public class PyExecTest extends AbstractPyTest {
   }
 
   @Test
+  public void testDelete() throws IOException, ExecutionException, InterruptedException {
+    // python deletes
+    assertEquals("True", handler.sendCommand(
+        "new_b = await my_domain_manager.create(MyDomain.B.B(gemId=await my_domain_manager.get_free_gem_id()))\n" +
+            "print(my_domain_manager.is_loaded_locally(MyDomain.B.B, new_b.gemId))").get());
+    assertWait(() -> assertEquals(1, MyDomainManager.getBList().size()));
+    assertEquals("False", handler.sendCommand(
+        "await my_domain_manager.delete(new_b)\n" +
+            "print(my_domain_manager.is_loaded_locally(MyDomain.B.B, new_b.gemId))").get());
+    assertWait(() -> assertEquals(0, MyDomainManager.getBList().size()));
+
+    // java deletes
+    var other = MyDomainManager.bBuilder().build().orElseThrow();
+    assertEquals("True", handler.sendCommand(
+        "other_b = await my_domain_manager.get(MyDomain.B.B, " + other.getGemId() + ")\n" +
+            "print(my_domain_manager.is_loaded_locally(MyDomain.B.B, other_b.gemId))").get());
+    MyDomainManager.deleteB(other.getGemId());
+    assertWait(() -> assertEquals("False", handler.sendCommand(
+        "print(my_domain_manager.is_loaded_locally(MyDomain.B.B, other_b.gemId))").get()));
+  }
+
+  @Test
   public void testDirAssoc() throws Exception {
     TestAssoc_1_BBuilder b1, b2;
     TestAssoc_1_A a1 = MyDomainManager.testAssoc_1_ABuilder()

@@ -171,6 +171,12 @@ await person.parents_add(len(person.parents), other_person.gemId)
 await person.parents_rem(index_in_list=1)
 ```
 
+**Deleting an object:**
+
+```python
+await my_domain_manager.delete(person)
+```
+
 **Sending custom commands:**
 They currently have to be constructed manually:
 

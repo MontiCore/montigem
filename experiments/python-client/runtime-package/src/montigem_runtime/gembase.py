@@ -218,6 +218,11 @@ class GlobalGemList(GemList):
   def get(self, gem_id: int) -> DataT:
     return self._cache[gem_id]
 
+  def remove(self, gem_id: int):
+    self._cache.pop(gem_id, None)
+    if gem_id in self.indexes:
+      self.indexes.remove(gem_id)
+
 
 class GemProtocolException(Exception):
   def __init__(self, message, command: typing.Optional[Command], resp: Any):
@@ -298,6 +303,13 @@ class DomainManager:
     if not r["successful"]:
       raise GemProtocolException(f"Create not successful", command=cmd, resp=r)
     return await self.get(type(obj), obj.gemId)
+
+  async def delete(self, obj: GemBase):
+    cmd = Command(commandType=f"{obj.PACKAGE}.commands.{obj.TYPE}_delete", gemId=obj.gemId)
+    r = await self.command_manager.send(cmd)
+    if not r["successful"]:
+      raise GemProtocolException(f"Delete not successful", command=cmd, resp=r)
+    self.get_global_list(type(obj)).remove(obj.gemId)
 
   async def get_list(self, domaintype: typing.Type[G], gem_id_iterator: Iterator[GEM_ID]) -> \
   AsyncIterator[G]:
