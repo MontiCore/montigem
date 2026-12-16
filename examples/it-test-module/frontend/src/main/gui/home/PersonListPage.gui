@@ -1,0 +1,11 @@
+package home;
+
+import TestModule.Person;
+import ItTestModule.Visitor;
+import mc.fenix.basic.GemText;
+
+// Lists of a module class (Person) and of an app class (Visitor):
+// the page must be notified when persons or visitors are added or deleted (cf. PersonListPageTest)
+page PersonListPage(List<Person> persons, List<Visitor> visitors) {
+  heading@GemText(value = "Persons and visitors");
+}

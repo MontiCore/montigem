@@ -23,7 +23,7 @@ dependencies {
   api project(':umlp-rte')
 
   implementation group: 'org.springframework.boot', name: 'spring-boot-starter-websocket', version: spring_version
-  implementation group: 'org.springframework.shell', name: 'spring-shell-starter', version: spring_shell_version
+  implementation group: 'org.springframework.shell', name: 'spring-shell-starter-jni', version: spring_shell_version
   implementation group: 'org.springframework.boot', name: 'spring-boot-starter-webflux', version: spring_version
 
   // Used for umlp.test_rte.TestSetup
@@ -31,7 +31,7 @@ dependencies {
   // Used for umlp.test_rte.playwright.AbstractPlaywrightE2ETest
   api "com.microsoft.playwright:playwright:$playwright_version"
   api group: 'org.springframework.boot', name: 'spring-boot-starter-test', version: spring_version, withoutSpringLogging
-  api group: 'org.springframework.boot', name: 'spring-boot-starter-web', version: spring_version, withoutSpringLogging
+  api group: 'org.springframework.boot', name: 'spring-boot-starter-webmvc', version: spring_version, withoutSpringLogging
   api("io.undertow:undertow-core:2.3.17.Final")
 }
 

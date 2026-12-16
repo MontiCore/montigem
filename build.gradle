@@ -40,7 +40,7 @@ allprojects {
     }
   }
 
-  // Force compatible Neo4j Java driver version to prevent NoSuchMethodErrors with Spring Boot 3.5.x
+  // Force compatible Neo4j Java driver version to prevent NoSuchMethodErrors with Spring Boot 4.x
   configurations.all {
     resolutionStrategy.eachDependency { details ->
       if (details.requested.group == 'org.neo4j.driver' && details.requested.name == 'neo4j-java-driver') {
@@ -160,7 +160,7 @@ subprojects {
       resolutionStrategy.eachDependency { details ->
         if (details.requested.group == 'org.neo4j.driver' && details.requested.name == 'neo4j-java-driver') {
           details.useVersion(neo4j_java_driver_version)
-          details.because('Ensure compatibility with Spring Boot 3.5.x')
+          details.because('Ensure compatibility with Spring Boot 4.x')
         }
       }
     }

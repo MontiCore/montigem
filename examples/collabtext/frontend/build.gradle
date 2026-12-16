@@ -13,6 +13,8 @@ dependencies {
   montigemModuleUMLPSymbols project(':modules:collabtext')
   montigemModuleGUISymbols project(':modules:collabtext:frontend')
   montigemModuleImportMap project(':modules:collabtext:frontend')
+  // The Java sources of the module, JSweet compiles them but does not transpile them
+  montigemModuleSources project(':modules:collabtext')
 }
 
 tasks.named("gui2java", GUI2JavaTask) {
@@ -27,7 +29,7 @@ tasks.named("runApp", NpxTask) {
 // Compile the example with the current library sources without publishing it first.
 def collabtextLib = project(':modules:collabtext:frontend:collabtext')
 tasks.named("createSymlink", CreateSymlinkTask) {
-  dependsOn collabtextLib.tasks.named("guiJava2ts")
+  dependsOn collabtextLib.tasks.named("prepareLib")
   links.put(layout.buildDirectory.dir("app/libs/@montigem/collabtext").get().asFile,
       collabtextLib.layout.projectDirectory.asFile)
 }

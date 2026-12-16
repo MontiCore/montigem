@@ -27,6 +27,7 @@ public class BackendTestPlugin implements Plugin<Project> {
       task.getSymbolPath().from(firstTask.map(CommonMCTask::getSymbolPath));
       task.getUseSpring().set(firstTask.flatMap(UMLP2JavaTask::getUseSpring));
       task.getUseShell().set(firstTask.flatMap(UMLP2JavaTask::getUseShell));
+      task.getTSModuleInternal().set(firstTask.flatMap(UMLP2JavaTask::getTSModuleInternal));
       task.getModelDir().from(firstTask.map(UMLP2JavaTask::getModelDir));
 
       // Outputs of the task to generate into a different directory & compare after

@@ -16,7 +16,7 @@ dependencies {
 
   // Spring Boot Dependencies
   compileOnly group: 'org.springframework.boot', name: 'spring-boot-devtools', version: spring_version
-  implementation group: 'org.springframework.boot', name: 'spring-boot-starter-web', version: spring_version
+  implementation group: 'org.springframework.boot', name: 'spring-boot-starter-webmvc', version: spring_version
   implementation group: 'org.springframework.boot', name: 'spring-boot-starter-websocket', version: spring_version
   implementation group: 'org.springframework.boot', name: 'spring-boot-starter-webflux', version: spring_version
 

@@ -32,6 +32,7 @@ import umlp.generator.AbstractDecorator;
 import umlp.generator.domain.UMLSetDefaultsTrafo;
 import umlp.generator.domain.decorator.GenService;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -57,17 +58,11 @@ abstract public class DecoratorTest extends AbstractUMLPTest {
     UMLPMill.init();
     BuiltInTypes.addBuiltInTypes(UMLPMill.globalScope());
 
-    ASTCDCompilationUnit cdAST = parse(getModel());
-
-    // execute some basic CD-AST trafos (e.g., put everything in packages)
-    (new CD4CodeAfterParseTrafo()).transform(cdAST);
-
-    // Give default name to anonymous associations
-    new UMLSetDefaultsTrafo(CD4CodeMill.inheritanceTraverser()).transform(cdAST);
-
-    // Create scopes and symbols
-    UMLPMill.scopesGenitorDelegator().createFromAST(cdAST);
-    cdAST.accept(new CD4CodeSymbolTableCompleter(cdAST).getTraverser()); // run symbol table completer
+    // the models extended by the model have to be loaded first (cf. UMLPSymbolTables#getExtendedCDs)
+    for (String importedModel : getImportedModels()) {
+      parseAndCreateSymTab(importedModel);
+    }
+    ASTCDCompilationUnit cdAST = parseAndCreateSymTab(getModel());
 
     // Create new output CompilationUnit
     decoratedAST = createCompilationUnit(cdAST);
@@ -83,8 +78,30 @@ abstract public class DecoratorTest extends AbstractUMLPTest {
     decorator.transform(cdAST, decoratedAST);
   }
 
+  protected ASTCDCompilationUnit parseAndCreateSymTab(String model) {
+    ASTCDCompilationUnit cdAST = parse(model);
+
+    // execute some basic CD-AST trafos (e.g., put everything in packages)
+    (new CD4CodeAfterParseTrafo()).transform(cdAST);
+
+    // Give default name to anonymous associations
+    new UMLSetDefaultsTrafo(CD4CodeMill.inheritanceTraverser()).transform(cdAST);
+
+    // Create scopes and symbols
+    UMLPMill.scopesGenitorDelegator().createFromAST(cdAST);
+    cdAST.accept(new CD4CodeSymbolTableCompleter(cdAST).getTraverser()); // run symbol table completer
+    return cdAST;
+  }
+
   protected String getModel() {
     return "de/monticore/A.umlp";
+  }
+
+  /**
+   * @return the models that the model imports (e.g., the class diagrams of modules it extends)
+   */
+  protected List<String> getImportedModels() {
+    return List.of();
   }
 
   protected abstract AbstractDecorator getDecorator(GlobalExtensionManagement glex);

@@ -1,16 +1,6 @@
 import { Color, ColorFormat, ColorUtil, HEX, HSL, RGB } from "./color.util";
 
 describe("ColorUtils", () => {
-  // Mock getComputedStyle
-  beforeAll(() => {
-    // Define a custom property "--my-color" with value "rgb(255, 0, 0)"
-    Object.defineProperty(window, "getComputedStyle", {
-      value: vi.fn(() => ({
-        getPropertyValue: (prop: string) => (prop === "--my-color" ? "rgb(255, 0, 0)" : ""),
-      })),
-    });
-  });
-
   // Test RGBA_PATTERN
   it("should match RGBA color pattern", () => {
     expect(ColorUtil.RGBA_PATTERN.test("rgba(255,255,255,1)")).toBe(true);
@@ -56,6 +46,16 @@ describe("ColorUtils", () => {
 
   // Testing resolveColor method
   describe("resolveColor", () => {
+    const rootStyle = document.documentElement.style;
+
+    beforeEach(() => {
+      rootStyle.setProperty("--color-util-test", "rgb(255, 0, 0)");
+    });
+
+    afterEach(() => {
+      rootStyle.removeProperty("--color-util-test");
+    });
+
     it("should resolve RGB color", () => {
       const result = ColorUtil.resolveColor("rgb(255, 0, 0, 1)");
       expect(result).toEqual({
@@ -65,7 +65,7 @@ describe("ColorUtils", () => {
     });
 
     it("should resolve Custom Property", () => {
-      const result = ColorUtil.resolveColor("var(--my-color)");
+      const result = ColorUtil.resolveColor("var(--color-util-test)");
       expect(result).toEqual({
         originalFormat: ColorFormat.RGB,
         newColor: { r: 255, g: 0, b: 0, a: 1 },

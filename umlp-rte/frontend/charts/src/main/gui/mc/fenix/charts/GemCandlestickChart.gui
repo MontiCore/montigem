@@ -19,5 +19,7 @@ component GemCandlestickChart(
   /** The data entries to be displayed in the candlestick chart. Each entry is expected to provide values in the order: open, high, low, close. */
   GemCandlestickChartData data,
   /** Whether the chart's configuration panel is shown. */
-  boolean showConfig = false
+  boolean showConfig = false,
+  /** Whether the chart's toolbar (screenshot, zoom, pan, ...) is shown at the top right. */
+  boolean showAdvancedConfig = false
 )

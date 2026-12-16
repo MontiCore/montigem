@@ -24,6 +24,9 @@ function findFreePort(): Promise<number> {
 export default defineConfig(async () => ({
   test: {
     browser: {
+      // Gradle runs other build tasks alongside this suite in CI. Reuse one
+      // browser session there to avoid starting several sessions under load.
+      fileParallelism: !process.env.CI,
       api: {
         port: await findFreePort(),
       },

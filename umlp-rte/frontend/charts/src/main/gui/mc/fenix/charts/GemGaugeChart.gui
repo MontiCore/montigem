@@ -38,5 +38,7 @@ component GemGaugeChart (
   */
   String textPosition = "center",
   /** Whether the chart's configuration panel is shown. */
-  boolean showConfig = false
+  boolean showConfig = false,
+  /** Whether the chart's toolbar (screenshot, zoom, pan, ...) is shown at the top right. */
+  boolean showAdvancedConfig = false
 )

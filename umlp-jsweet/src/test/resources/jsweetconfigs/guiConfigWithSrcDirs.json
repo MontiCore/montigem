@@ -1,0 +1,9 @@
+{
+  "adapters": [
+    "umlp.jsweet.extension.gui.GUIComponentObserverPatternAdapter",
+    "umlp.jsweet.extension.UMLPAdapter"
+  ],
+  "srcDirs": [
+    "src/test/resources/java"
+  ]
+}
