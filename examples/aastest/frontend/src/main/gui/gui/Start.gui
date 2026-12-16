@@ -1,18 +1,15 @@
 package gui;
 
 import mc.fenix.basic.GemText;
-import mc.fenix.basic.GemButton;
-import mc.fenix.input.GemTextInput;
+import mc.fenix.input.GemFileInput;
 
 import TechnicalDataAAS.Environment;
 
 import gui.navigation.NavContainer;
 
-page Start(List<Environment> envs, String path) {
+page Start(List<Environment> envs) {
   @NavContainer(content = [
     @GemText(value = getEnvironmentAmountTitle(envs)),
-    @GemTextInput(inputType = "text", entry = path),
-    @GemButton(label = "Import Env", leftClick = action(path)),
-    @GemButton(label = "Check path", leftClick = action2(path))
+    @GemFileInput(id = "aasFile", label = "Import AAS file (.aasx, .json, .xml)", targetURL = "/umlp/api/upload")
   ]);
 }
