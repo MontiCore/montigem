@@ -91,4 +91,80 @@
   .minusBtnOut > button:disabled {
     cursor: auto;
   }
+
+  .tallyColumn {
+    position: relative;
+  }
+
+  .plusOneA, .plusOneB, .minusOneA, .minusOneB {
+    position: absolute;
+    top: 3.60rem;
+    right: 0.75rem;
+    z-index: 2;
+    pointer-events: none;
+    padding: 0.15rem 0.65rem;
+    border-radius: 999px;
+    color: white;
+    font-size: 1.25rem;
+    line-height: 1.2;
+    white-space: nowrap;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    opacity: 0;
+    animation: tally-badge-rise 1000ms ease-out forwards;
+  }
+
+  .plusOneA, .plusOneB {
+    background: darkgreen;
+  }
+
+  .minusOneA, .minusOneB {
+    background: darkred;
+  }
+
+  .plusOneA *, .plusOneB *, .minusOneA *, .minusOneB * {
+    margin: 0;
+  }
+}
+
+@keyframes tally-badge-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(0.5rem) scale(0.6);
+  }
+  15% {
+    opacity: 1;
+    transform: translateY(0) scale(1.15);
+  }
+  30% {
+    transform: translateY(-0.5rem) scale(1);
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-2.5rem) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host ::ng-deep .plusOneA,
+  :host ::ng-deep .plusOneB,
+  :host ::ng-deep .minusOneA,
+  :host ::ng-deep .minusOneB {
+    animation-duration: 700ms;
+    animation-name: tally-badge-fade;
+  }
+}
+
+@keyframes tally-badge-fade {
+  0% {
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
 }

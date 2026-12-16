@@ -10,7 +10,7 @@ import mc.fenix.navigation.GemNavItem;
 import mc.fenix.arrange.GemGrid;
 import mc.fenix.basic.GemLoadingSpinner;
 
-component Header(String headline, float progress, boolean backBtnNeeded, boolean timerNeeded){
+component Header(String headline, float progress, boolean backBtnNeeded, boolean timerNeeded, boolean confirmMode = false){
   @GemColumn(components =[
     row@GemRow(hAlign = "center", components = [
       grid@GemGrid(
@@ -27,9 +27,12 @@ component Header(String headline, float progress, boolean backBtnNeeded, boolean
               @guard(backBtnNeeded){
                 backBtn@GemButton(
                   content = [
-                    @GemIcon(
-                      name = "arrow_circle_left"
-                    )
+                    @guard(confirmMode) {
+                      confirmIcon@GemIcon(name = "check_circle");
+                      confirmText@GemText(value = "Done?", width = "auto", height = "auto", weight = "700");
+                    } else {
+                      @GemIcon(name = "arrow_circle_left");
+                    }
                   ],
                   leftClick = navigateBack()
                 );
