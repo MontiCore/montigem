@@ -119,7 +119,7 @@ public class User extends UserTOP {
   }
 
   public boolean canRemoveTally(boolean adminRights, Offer offer) {
-    Tally tally = tallyExists(offer);
+    Tally tally = findTally(offer);
     if (tally == null) {
       return false;
     }
@@ -130,7 +130,7 @@ public class User extends UserTOP {
   }
 
   public void removeTally(boolean adminRights, Offer offer) {
-    Tally tally = tallyExists(offer);
+    Tally tally = findTally(offer);
     if (canRemoveTally(adminRights, offer)) {
       tally.setCount(tally.getCount() - 1);
     }
@@ -221,7 +221,7 @@ public class User extends UserTOP {
   }
 
   public void addTally(Offer offer) {
-    Tally tally = tallyExists(offer);
+    Tally tally = findTally(offer);
     tally.setCount(tally.getCount() + 1);
   }
 
@@ -286,7 +286,7 @@ public class User extends UserTOP {
    * @param offer
    * @return
    */
-  private Tally tallyExists(Offer offer) {
+  private Tally findTally(Offer offer) {
     Tally found = null;
     for (Tally t : getTalliesList()) {
       if (t.getOffer().getGemId() == offer.getGemId()) {
