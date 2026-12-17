@@ -13,10 +13,13 @@ import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -43,37 +46,29 @@ public class AbstractPyTest extends AbstractE2ETest {
 
     System.err.println("[Test-Init]: Initialize python venv");
     System.err.println("[Test-Init]: at " + LocalDateTime.now());
-    int i;
     try {
-      i = new ProcessBuilder("python", "-m", "venv", "venv").directory(workingDir).inheritIO()
-          .start().waitFor();
-      Assertions.assertEquals(0, i, "Failed to initialize python venv");
+      runCommand("Initialize python venv", "python", "-m", "venv", "venv");
     } catch (IOException e) {
       System.err.println("[Test-Init]: Falling back to python3");
       try {
         // linux/windows
-        i = new ProcessBuilder("python3", "-m", "venv", "venv").directory(workingDir).inheritIO()
-            .start().waitFor();
-        Assertions.assertEquals(0, i, "Failed to initialize python3 venv");
+        runCommand("Initialize python3 venv", "python3", "-m", "venv", "venv");
       } catch (IOException e2) {
-        Assertions.fail("Failed to run python command: Is python or python3 installed?\n" + e.getMessage() + "\n" + e2.getMessage());
+        Assertions.fail("Failed to initialize python command: Is python or python3 installed?\n" + e.getMessage() + "\n" + e2.getMessage());
       }
     }
 
     System.err.println("[Test-Init]: Installing pip dependencies");
-    i = processBuilder(processName("pip"), "install", "pydantic==2.10.1", "websockets")
-        .start()
-        .waitFor();
-    Assertions.assertEquals(0, i, "Failed to install pip dependencies");
+    // Install the runtime-package and its dependencies into our venv
+    runCommand("Failed to install pip dependencies", processName("pip"), "install", "../../../runtime-package");
 
     System.err.println("[Test-Init]: Launching main entry");
     var pb = processBuilder(processName("python"), "-u", "../../testmain.py",
                             "" + AbstractPlaywrightE2ETest.backendServerPort());
     pb.directory(workingDir.getAbsoluteFile().getParentFile());
 
-    // Add build output & runtime package to the path
-    pb.environment().put("PYTHONPATH", new File("build/py_out").getAbsolutePath()
-        + File.pathSeparator + new File("../runtime-package/src").getAbsolutePath());
+    // Add build output to the path (runtime-package is already installed into venv)
+    pb.environment().put("PYTHONPATH", new File("build/py_out").getAbsolutePath());
 
     pb.redirectInput(ProcessBuilder.Redirect.PIPE);
     pb.redirectOutput(ProcessBuilder.Redirect.PIPE);
@@ -187,6 +182,26 @@ public class AbstractPyTest extends AbstractE2ETest {
     };
 
   }
+
+  protected void runCommand(String descr, String... args) throws IOException, InterruptedException {
+    Process process = new ProcessBuilder(args)
+        .directory(workingDir)
+        .redirectErrorStream(true)
+        .start();
+
+    String output;
+    try (InputStream is = process.getInputStream()) {
+      output = new String(is.readAllBytes(), StandardCharsets.UTF_8);
+    }
+
+    int exitCode = process.waitFor();
+    if (exitCode != 0) {
+      throw new IOException("Failed to `" + descr + "`, Process did not exit correctly, exitCode=" + exitCode + ",\noutput:\n" + output
+          + "\n,cmd=" + Arrays.toString(args)
+          + "workingDir=" + workingDir.getAbsolutePath());
+    }
+  }
+
 
   @AfterEach
   public void destroy() throws IOException {
