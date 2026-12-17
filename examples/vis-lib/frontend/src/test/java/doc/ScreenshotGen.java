@@ -45,7 +45,6 @@ public class ScreenshotGen extends AbstractDomainE2ETest {
         new Screenshot("/example_charts/GemTimeSeriesChartExample", "gem-time-series-chart-example", "../../../docs/gendoc_img/GemTimeSeriesChartExample.png"),
         new Screenshot("/example_charts/GemVennDiagramExample", "gem-venn-diagram-example", "../../../docs/gendoc_img/GemVennDiagramExample.png"),
         new Screenshot("/example_input/GemAutocompleteInputExample", "gem-autocomplete-input-example", "../../../docs/gendoc_img/GemAutocompleteInputExample.png"),
-        new Screenshot("/example_input/GemChatExample", "gem-chat-example", "../../../docs/gendoc_img/GemChatExample.png"),
         new Screenshot("/example_input/GemCheckBoxInputExample", "gem-check-box-input-example", "../../../docs/gendoc_img/GemCheckBoxInputExample.png"),
         new Screenshot("/example_input/GemDropdownInputExample", "gem-dropdown-input-example", "../../../docs/gendoc_img/GemDropdownInputExample.png"),
         new Screenshot("/example_input/GemRadioInputExample", "gem-radio-input-example", "../../../docs/gendoc_img/GemRadioInputExample.png"),

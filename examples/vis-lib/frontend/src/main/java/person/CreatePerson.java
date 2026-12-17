@@ -9,7 +9,6 @@ import umlp.jsweet.extension.annotation.Component;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import java.util.function.Consumer;
 
 @Component
@@ -24,18 +23,21 @@ public class CreatePerson extends CreatePersonTOP {
     return null;
   }
 
-  // Instead of the generated create(person), build the person here: the parent gets the
-  // created person through the event newPerson (e.g. FriendsOf adds it as a friend).
+  /**
+   * Creates the person from the inputs and hands it to the parent through the event
+   * newPerson, e.g. FriendsOf adds it as a friend.
+   */
   @Override
-  public void createButtonLeftClick(Void event) {
-    Person person = this.getPerson();
-    person.setAboutMe("");
-    person.setAddress(this.getAddress());
-    Optional<? extends Person> created = person.build();
-    if (created.isPresent() && this.getNewPerson() != null) {
-      this.getNewPerson().accept(created.get());
-    }
-    resetForm();
+  public Consumer<Void> createPerson() {
+    return $ -> {
+      Person person = this.getPerson();
+      person.setAboutMe("");
+      person.setAddress(this.getAddress());
+      if (person.build().isPresent() && this.getNewPerson() != null) {
+        this.getNewPerson().accept(person);
+      }
+      resetForm();
+    };
   }
 
   // Discards the input and tells the parent through the event cancel.

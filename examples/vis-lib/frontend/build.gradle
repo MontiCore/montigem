@@ -90,12 +90,6 @@ tasks.register("copySourceCodeToAssets", Copy) {
 
   into layout.buildDirectory.dir("app/src/assets/source-code")
 
-  // MontiGem.md is wrapped by hand, but GemMarkdown would show every line break
-  doLast {
-    def montiGem = layout.buildDirectory.file("app/src/assets/source-code/MontiGem.md").get().asFile
-    montiGem.setText(GuiModelDoc.unwrap(montiGem.getText("UTF-8").split(/\r?\n/, -1) as List), "UTF-8")
-  }
-
   // Ensure the app directory structure exists
   dependsOn "setupFrontend"
 }
@@ -309,28 +303,7 @@ class GuiModelDoc {
     }
     def indent = lines.drop(1).findAll { it.trim() }.collect { (it =~ /^\s*/)[0].length() }.min() ?: 0
     lines = [lines[0].trim()] + lines.drop(1).collect { it.trim() ? it.substring(indent).replaceAll(/\s+$/, "") : "" }
-    return unwrap(lines).trim()
-  }
-
-  /**
-   * Joins the lines of a paragraph, which are only wrapped in the comment: GemMarkdown would show
-   * every line break. Lists, headings, tables, quotes and code blocks keep their lines.
-   */
-  static String unwrap(List<String> lines) {
-    def out = []
-    boolean code = false
-    lines.each { String line ->
-      if (line.trim().startsWith("```")) { code = !code; out << line; return }
-      String prev = out ? out[-1] : ""
-      boolean block = line.trim() ==~ /^([-*+]\s|\d+[.)]\s|#|\||>).*/
-      boolean prevBlock = prev.trim() ==~ /^(#|\||```).*/
-      if (!code && line.trim() && prev.trim() && !block && !prevBlock) {
-        out[-1] = prev + " " + line.trim()
-      } else {
-        out << line
-      }
-    }
-    return out.join("\n")
+    return lines.join("\n").trim()
   }
 
   /** A text in one cell of a Markdown table. */

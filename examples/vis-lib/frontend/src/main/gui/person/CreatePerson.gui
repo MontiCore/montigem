@@ -41,6 +41,6 @@ page CreatePerson(Person person, Address address, boolean showEmployed = true, E
       entry = person.role
     )
   );
-  createButton@GemButton(label = "Create person", leftClick = create(person));
+  createButton@GemButton(label = "Create person", leftClick = createPerson());
   @GemButton(label = "Cancel", leftClick = doCancel());
 }

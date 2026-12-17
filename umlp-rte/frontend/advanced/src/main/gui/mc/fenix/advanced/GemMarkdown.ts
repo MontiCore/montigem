@@ -52,7 +52,8 @@ export class GemMarkdown extends GemMarkdownComponent implements OnChanges {
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['value']) {
+    if (changes['value'] || changes['lineBreaks']) {
+      this.md.set({ breaks: this.isLineBreaks() !== false });
       const rawHtml = this.md.render(this.value || '');
 
       this.renderedHtml = this.sanitizer.bypassSecurityTrustHtml(rawHtml);

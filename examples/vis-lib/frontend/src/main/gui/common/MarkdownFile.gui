@@ -58,7 +58,8 @@ component MarkdownFile(
             )
           ]);
         };
-        markdownText@GemMarkdown(value = content, width = "100%", height = "auto");
+        // The texts are wrapped by hand, so only blank lines separate paragraphs
+        markdownText@GemMarkdown(value = content, lineBreaks = false, width = "100%", height = "auto");
       };
     }
   ]);
