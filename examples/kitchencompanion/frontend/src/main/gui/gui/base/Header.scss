@@ -221,3 +221,23 @@
     }
   }
 }
+
+:host ::ng-deep {
+  .logoSlot {
+    position: relative;
+  }
+
+  .santaHat {
+    position: absolute;
+    top: -22%;
+    left: -12%;
+    width: 62%;
+    pointer-events: none;
+    transform: rotate(-18deg);
+
+    img {
+      width: 100% !important;
+      height: auto !important;
+    }
+  }
+}
