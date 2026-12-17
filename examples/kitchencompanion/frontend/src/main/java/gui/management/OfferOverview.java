@@ -24,6 +24,20 @@ public class OfferOverview extends OfferOverviewTOP {
   }
 
   @Override
+  public Consumer<Void> tallyChanged() {
+    return $ -> setConfirmMode(hasCurrentPurchase());
+  }
+
+  private boolean hasCurrentPurchase() {
+    for (Tally t : getUser().getTalliesList()) {
+      if (t.getCount() > 0) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  @Override
   public Consumer<String> selectLetter() {
     return letter -> setSearchLetter(letter);
   }

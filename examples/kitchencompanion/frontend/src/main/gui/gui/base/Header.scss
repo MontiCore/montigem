@@ -29,7 +29,7 @@
     min-height: auto;
     max-height: 10%;
 
-    grid-template-columns: 70px 1fr 70px !important;
+    grid-template-columns: minmax(70px, 1fr) minmax(0, auto) minmax(70px, 1fr) !important;
     column-gap: 20px !important;
     width: 100% !important;
     margin: 0 !important;
@@ -144,7 +144,7 @@
     gem-grid.grid,
     .grid,
     [class*="grid"] {
-      grid-template-columns: 52px 1fr 52px !important;
+      grid-template-columns: minmax(52px, 1fr) minmax(0, auto) minmax(52px, 1fr) !important;
       padding-top: 8px;
     }
 
@@ -187,7 +187,7 @@
     gem-grid.grid,
     .grid,
     [class*="grid"] {
-      grid-template-columns: 44px 1fr 44px !important;
+      grid-template-columns: minmax(44px, 1fr) minmax(0, auto) minmax(44px, 1fr) !important;
       column-gap: 8px !important;
       padding-top: 8px;
     }
@@ -219,6 +219,110 @@
       height: 36px !important;
       margin: 0 !important;
     }
+  }
+}
+
+:host ::ng-deep {
+  .backBtn button.gem-button {
+    max-width: 70px;
+    overflow: hidden;
+    white-space: nowrap;
+    transition: max-width 350ms ease-out, background-color 250ms ease-out;
+  }
+
+  .backBtn button.gem-button:has(.confirmIcon) {
+    width: auto !important;
+    max-width: 240px;
+    padding: 0 1.1rem 0 0.4rem;
+    column-gap: 0.4rem;
+    border-radius: 999px;
+    background-color: darkgreen;
+    color: white;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+
+    &:hover, &:active {
+      background-color: darkgreen;
+    }
+
+    .confirmIcon, .confirmIcon mat-icon {
+      width: 2.5rem !important;
+      height: 2.5rem !important;
+      font-size: 2.5rem !important;
+      line-height: 2.5rem !important;
+    }
+
+    .confirmIcon {
+      animation: confirm-icon-in 450ms ease-out;
+    }
+
+    .confirmText, .confirmText * {
+      width: auto !important;
+      height: auto !important;
+      margin: 0 !important;
+      font-size: 1.4rem !important;
+      line-height: 1 !important;
+    }
+
+    .confirmText {
+      animation: confirm-text-in 350ms ease-out 120ms both;
+    }
+  }
+}
+
+@keyframes confirm-icon-in {
+  0% {
+    transform: rotate(-120deg) scale(0.4);
+    opacity: 0;
+  }
+  70% {
+    transform: rotate(10deg) scale(1.15);
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(0) scale(1);
+  }
+}
+
+@keyframes confirm-text-in {
+  0% {
+    opacity: 0;
+    transform: translateX(-0.5rem);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@include tablet-portrait {
+  :host ::ng-deep .backBtn button.gem-button {
+    max-width: 52px;
+  }
+
+  :host ::ng-deep .backBtn button.gem-button:has(.confirmIcon) {
+    max-width: 220px;
+  }
+}
+
+@include phone {
+  :host ::ng-deep .backBtn button.gem-button {
+    max-width: 44px;
+  }
+
+  :host ::ng-deep .backBtn button.gem-button:has(.confirmIcon) {
+    max-width: 180px;
+    padding: 0 0.8rem 0 0.3rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host ::ng-deep .backBtn button.gem-button {
+    transition: none;
+  }
+
+  :host ::ng-deep .backBtn .confirmIcon,
+  :host ::ng-deep .backBtn .confirmText {
+    animation: none;
   }
 }
 

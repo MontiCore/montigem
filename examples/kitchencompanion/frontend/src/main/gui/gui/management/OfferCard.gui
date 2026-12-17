@@ -19,7 +19,7 @@ import gui.base.Footer;
 import gui.base.PageLayout;
 
 
-component OfferCard(Offer offer, User user, String count, boolean adminRights = false, boolean canRemoveTally = false){
+component OfferCard(Offer offer, User user, String count, boolean adminRights = false, boolean canRemoveTally = false, boolean showPlusOneA = false, boolean showPlusOneB = false, boolean showMinusOneA = false, boolean showMinusOneB = false, Event<Void> onTallyChange){
   @guard(offer.inStock) {
     tallyColumn@GemColumn(width = "auto", hAlign = "center", rowGap = "0.5rem", components = [
       offerBtn@GemButton(
@@ -69,7 +69,19 @@ component OfferCard(Offer offer, User user, String count, boolean adminRights = 
             ]
           )
         ]
-      )
+      ),
+      @guard(showPlusOneA) {
+        plusOneA@GemText(width = "auto", height = "auto", weight = "700", value = "+1");
+      },
+      @guard(showPlusOneB) {
+        plusOneB@GemText(width = "auto", height = "auto", weight = "700", value = "+1");
+      },
+      @guard(showMinusOneA) {
+        minusOneA@GemText(width = "auto", height = "auto", weight = "700", value = "-1");
+      },
+      @guard(showMinusOneB) {
+        minusOneB@GemText(width = "auto", height = "auto", weight = "700", value = "-1");
+      }
     ]);
   } else {
     tallyColumnOut@GemColumn(width = "auto", hAlign = "center", rowGap = "0.5rem", components = [
