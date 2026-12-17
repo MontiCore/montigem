@@ -1,5 +1,4 @@
 /* (c) https://github.com/MontiCore/monticore */
-import java.time.LocalDateTime;
 import mc.fenix.charts.GemBarChartTypes.GemBarChartData;
 import mc.fenix.charts.GemPieChartTypes.GemPieChartData;
 
@@ -7,17 +6,6 @@ classdiagram Domain {
 
   class Data {
     /Optional<GemBarChartData> bcData;
-  }
-
-  class Conversation {
-    String conversationid;
-  }
-
-  class Message {
-    String content;
-    Role sender;
-    Role receiver;
-    LocalDateTime timestamp;
   }
 
   enum Role {
@@ -129,11 +117,6 @@ classdiagram Domain {
     int horizontalPercentage = 0;
   }
 
-  <<singleton>>
-  class AiService {
-    Message answer(Message m);
-  }
-
   association home [1] Person -> (address) Address [0..1];
 
   association friends [*] Person -> (friends) Person [*];
@@ -141,7 +124,5 @@ classdiagram Domain {
   association stocks [*] Person -> (stocks) Stock [*];
 
   association [*] Club -> (members) Person [*];
-
-  association [1] Conversation -> (messages) Message[*];
 
 }

@@ -2,13 +2,30 @@
 package mc.fenix.advanced;
 
 /**
-  Displays formatted markdown text on a webpage.
+  Displays formatted markdown text on a webpage. Use it for help texts,
+  descriptions or any text that needs headings, lists, links, tables or code.
+  Supported are headings, lists, links, emphasis, blockquotes, tables, code
+  blocks with syntax highlighting, horizontal rules and LaTeX formulas (`$...$`
+  inline, `$$...$$` as a block).
+
+  By default, each line break in `value` becomes a visible line break, which suits
+  texts typed by users. For Markdown that is wrapped by hand, such as a Markdown
+  file, set `lineBreaks = false`: then, as in standard Markdown, the lines of a
+  paragraph are joined and only a blank line starts a new paragraph. In a model,
+  line breaks are written as `\n` and long texts are concatenated with `+`. For longer texts, do not write the Markdown into the
+  model: load it from a file or the backend and pass it in from Java or a domain
+  attribute, e.g. `value = p.aboutMe`.
 */
 component GemMarkdown(
   /** Markdown text content. */
   String value,
-  /** Width of the component. */
+  /**
+    Whether each line break in `value` is shown as a line break. If false, the
+    lines of a paragraph are joined, as in standard Markdown.
+  */
+  boolean lineBreaks = true,
+  /** Width of the component in `px`, `%`, `vh`. */
   String width = "100%",
-  /** Height of the component. */
+  /** Height of the component in `px`, `%`, `vh`. */
   String height = "100%"
 )

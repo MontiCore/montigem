@@ -17,7 +17,7 @@ import example_network.GemGraphExample;
 import example_charts.GemHeatmapChartExample;
 import example_charts.GemSunburstChartExample;
 import example_charts.GemTimelineChartExample;
-import example_charts.GemTimeSeriesChartExmaple;
+import example_charts.GemTimeSeriesChartExample;
 import example_charts.GemBoxPlotExample;
 import example_charts.GemBulletChartExample;
 import example_charts.GemCandlestickChartExample;
@@ -47,7 +47,7 @@ page ChartsOverview() {
             @ComponentCard(title = "Heatmap", icon = "grid_on", description = "Visualize data density.", click = navigate(@GemHeatmapChartExample())),
             @ComponentCard(title = "Sunburst", icon = "donut_large", description = "Hierarchical data visualization.", click = navigate(@GemSunburstChartExample())),
             @ComponentCard(title = "Timeline", icon = "view_timeline", description = "Events over time.", click = navigate(@GemTimelineChartExample())),
-            @ComponentCard(title = "Time Series", icon = "timeline", description = "Interactive time series data.", click = navigate(@GemTimeSeriesChartExmaple())),
+            @ComponentCard(title = "Time Series", icon = "timeline", description = "Interactive time series data.", click = navigate(@GemTimeSeriesChartExample())),
             @ComponentCard(title = "Box Plot", icon = "candlestick_chart", description = "Statistical distribution.", click = navigate(@GemBoxPlotExample())),
             @ComponentCard(title = "Bullet Chart", icon = "linear_scale", description = "Performance against target.", click = navigate(@GemBulletChartExample())),
             @ComponentCard(title = "Candlestick", icon = "waterfall_chart", description = "Financial data visualization.", click = navigate(@GemCandlestickChartExample()))

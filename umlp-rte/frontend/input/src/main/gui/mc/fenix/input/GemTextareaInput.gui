@@ -7,6 +7,10 @@ import mc.fenix.input.GemTextareaInputTypes.GemTextareaInputValidity;
   The component is a text area with an optional label. It is used whenever a
   multi-line user text input is required, e.g. for comment fields, feedback,
   etc.
+
+  Like `GemTextInput`, the text area binds `entry` in both directions: bound to an
+  attribute of a domain object, e.g. `entry = p.aboutMe`, edits are saved to the
+  backend automatically, without any handwritten Java.
 */
 component GemTextareaInput(
   /** **Deprecated** */
@@ -33,6 +37,9 @@ component GemTextareaInput(
   /** Callback that is executed when a key is pressed. */
   Event<Object> keyPress,
 
-  /** Option how to let the user resize the InputArea. Possible options: none,both,horizontal,vertical,initial,inherit */
+  /**
+    How the user may resize the text area: `"none"`, `"both"`, `"horizontal"`,
+    `"vertical"`, `"initial"` or `"inherit"`.
+  */
   String resize ="auto"
 )

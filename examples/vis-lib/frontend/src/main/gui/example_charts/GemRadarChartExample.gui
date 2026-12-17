@@ -12,6 +12,21 @@ import mc.fenix.input.GemRangeInput;
 import common.ExamplePage;
 import mc.fenix.charts.GemChartTypes.LegendPosition;
 
+/**
+  **What you see:** a current and a target state across five categories. The
+  buttons, checkboxes and the slider around the chart change its size, legend,
+  labels and fill opacity.
+
+  **How it is built:** the data comes from `getData()` in the handwritten
+  `GemRadarChartExample.java`. The controls show how a page keeps state: `width`,
+  `height`, `showLegend`, `showLabels` and `opacityPercent` are page parameters
+  with default values. The buttons call Java handlers (e.g. `changeWidth(50)`)
+  that update the state with `setWidth(...)`; the checkboxes and the slider are
+  bound to the state directly. The chart reads the same values, e.g.
+  `opacity = opacityPercent / 100.0`, and re-renders.
+
+  **Try it:** use the buttons, checkboxes and the opacity slider.
+*/
 page GemRadarChartExample(
   List<Person> persons,
   String width = "600px",

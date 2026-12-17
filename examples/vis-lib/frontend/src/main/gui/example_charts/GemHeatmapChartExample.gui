@@ -6,6 +6,17 @@ import mc.fenix.charts.GemHeatmapChart;
 import mc.fenix.charts.GemHeatmapChartTypes.GemHeatmapChartData;
 import common.ExamplePage;
 
+/**
+  **What you see:** 500 random measurements of a machine (temperature against
+  rotation speed), generated around three clusters. The data is random, so the
+  picture changes with every reload.
+
+  **How it is built:** the model passes `data = getData()`, and the handwritten
+  `GemHeatmapChartExample.java` creates the points. `xBins = 10` and `yBins = 10`
+  divide the area into a grid of 10 by 10 cells.
+
+  **Try it:** reload the page to get new random data.
+*/
 page GemHeatmapChartExample(List<Person> persons) {
   @ExamplePage(
     component = @GemHeatmapChart(

@@ -10,6 +10,40 @@ import mc.fenix.arrange.GemCard;
 import common.ExamplePage;
 import mc.fenix.arrange.GemColumn;
 
+/**
+  # Fischertechnik
+
+  The package `mc.fenix.fischertechnik` contains visualizations of the stations
+  of the [fischertechnik](https://www.fischertechnik.de) training factory:
+  `Conveyor`, `MultiProcessingStation`, `SortingLine`, `VacuumGripper` and
+  `Warehouse`. They show the live state of a machine: which motors run, which
+  light barriers are interrupted, where an axis is.
+
+  **What you see:** one card per station. Each card has checkboxes and sliders
+  that stand in for the machine's sensors and actuators, and the visualization of
+  the station, which reacts immediately.
+
+  **How it is built:**
+
+  - The state of each station is a class in the domain model, e.g.
+  `FischertechnikConveyorState` with `moveToFeed`, `moveToSwap`, `feedDetectorOn`
+  and `swapDetectorOn`. The classes are marked `<<singleton>>`: there is exactly
+  one object of each.
+  - Each station has its own small page, e.g. `fischertechnik/Conveyor_Demo.gui`,
+  with the page parameter `FischertechnikConveyorState state`. MontiGem loads the
+  singleton object automatically.
+  - The checkboxes are bound to the attributes (`checked = state.moveToFeed`), and
+  the visualization receives the same attributes
+  (`@Conveyor(moveToFeed = state.moveToFeed, ...)`). Changing a checkbox saves
+  the attribute and the visualization follows; no Java code is needed.
+  - This overview page embeds the five station pages in `GemCard`s:
+  `@GemCard(title = "Conveyor", component = @Conveyor_Demo())`. **A page can be
+  used like a component** inside another model.
+
+  In a real digital twin, the state objects would be updated by the machine (e.g.
+  via the backend) instead of by checkboxes, and the visualizations would update
+  the same way.
+*/
 page FischertechnikExample(){
   @ExamplePage(
     component = @GemColumn(width = "50%", components = [

@@ -4,6 +4,11 @@ package mc.fenix.input;
 /**
   This component represents a radio button with a label. It is intended for use in
   forms or other scenarios where users must choose one of several options.
+
+  Each radio button is one option of a group: radio buttons with the same `group`
+  belong together, and within a group only one can be selected. `selectedValue`
+  is bound in both directions; bound to an attribute of a domain object, e.g.
+  `selectedValue = p.role`, selecting a button saves the new value.
 */
 component GemRadioInput(
   /** The component's id; used to configure the styles. */
@@ -16,8 +21,14 @@ component GemRadioInput(
   String labelPosition,
   /** If true, the radio button cannot be selected. */
   boolean disabled = false,
-  /** Currently selected value within the group; used to determine if this radio button is checked. */
+  /**
+    Currently selected value within the group, bound in both directions; used to
+    determine if this radio button is checked.
+  */
   ?String selectedValue,
-  /** Name of the group; if multiple `GemRadioButton` components share the same `group` name, only one radio button per group can be selected at a time. */
+  /**
+    Name of the group; if multiple `GemRadioInput` components share the same
+    `group` name, only one radio button per group can be selected at a time.
+  */
   String group
 )

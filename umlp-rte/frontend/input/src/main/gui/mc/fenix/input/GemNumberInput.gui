@@ -4,7 +4,15 @@ package mc.fenix.input;
 import mc.fenix.input.GemTextInputTypes.GemTextInputValidity;
 
 /**
-  The component is an input field for numeric values with an optional label.
+  The component is an input field for numeric values with an optional label, with
+  arrows to step the value up and down.
+
+  `entry` is a reference parameter (`?double`): it is bound in both directions
+  to a variable, which may also be an `int`. The variable does not have to be an
+  attribute of a domain object: bound to a page parameter, the field simply holds
+  the entered value as page state, which the handwritten Java class can read with
+  the generated getter. Use `validity` to show a validation result, typically
+  computed in Java from the entered value.
 */
 component GemNumberInput(
   /** The component's id; used to configure the styles. */
@@ -16,7 +24,7 @@ component GemNumberInput(
     variable will change when the user enters a new value.
   */
   ?double entry,
-  /** Step increment for the number input. Default is 1.0. */
+  /** Step increment of the arrows of the number input. Default is 1.0. */
   double step = 1.0,
   /** Minimum value allowed for the number input. */
   double min,
@@ -28,7 +36,10 @@ component GemNumberInput(
   String width = "100%",
   /** Height of the input field. */
   String height = "100%",
-  /** An object representing the validation status of the field. */
+  /**
+    The validation status of the field, a `GemTextInputValidity(status, message)`
+    with status `"Error"`, `"Warning"`, `"Success"` or `"Unchecked"`.
+  */
   GemTextInputValidity validity,
   /** Callback that is executed when a key is released. */
   Event<Object> keyRelease,

@@ -3,7 +3,23 @@ import mc.fenix.cad.GemCADTypes.Marker;
 
 /**
   This component renders a 3D CAD model and facilitates user interaction through
-  node selection and marker overlays.
+  node selection and marker overlays. The model is loaded from a glTF file, and
+  selected parts of it are made interactive: they are highlighted on hover, can
+  show a tooltip and report clicks. The user can rotate the model by dragging and
+  zoom by scrolling.
+
+  The interactive parts are listed in `markers`. `Marker(label, nodeName)`
+  references a root node of the glTF scene by its name; `label` is the tooltip
+  text. An empty label shows no tooltip, but the part is still highlighted and
+  clickable. Parts without a marker are only rendered. Clicks on marked parts are
+  handled by `onNodeClick`, a method of the handwritten class that returns a
+  `Consumer<String>` and receives the clicked node's name.
+
+  To prepare your own model, make each interactive part a top-level object of the
+  scene (in Blender: an object without parent) with a unique name made of
+  letters, digits, `_` and `-`. The documentation of `Marker` in `GemCADTypes.cd`
+  explains how other names are changed while loading. Put the file into the
+  frontend's `assets` folder.
 */
 component GemCAD(
    /**
@@ -12,7 +28,7 @@ component GemCAD(
    String height,
 
    /**
-     The horizontal dimension of the component.
+     The horizontal dimension of the component (e.g., "100%", "500px").
    */
    String width,
 

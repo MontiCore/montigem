@@ -5,6 +5,10 @@ package mc.fenix.input;
   The component is a checkbox with a label. It is used whenever an input for a
   binary choice is required, e.g., agreeing to terms and conditions or opting in
   to a newsletter.
+
+  `checked` is a reference parameter (`?boolean`) bound in both directions:
+  bound to an attribute of a domain object, e.g. `checked = p.employed`, ticking
+  the box saves the new value to the backend, without any handwritten Java.
 */
 component GemCheckBoxInput(
   /**

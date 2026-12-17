@@ -3,14 +3,21 @@ package mc.fenix.navigation;
 
 /**
   GemNavItem renders a single, clickable entry of a `GemNavList`, e.g. a link to
-  another page of the application.
+  another page of the application. Each entry has a `title`, an optional icon and
+  a `target` route, written as `/<package>/<PageName>` as for any MontiGem page.
+  The entry whose target is the current route is highlighted.
 */
 component GemNavItem(
   /** Text displayed for the navigation entry. */
   String title,
   /** Route the navigation entry links to. */
   String target,
+  /**
+    Name of a Material icon (https://fonts.google.com/icons) displayed before the
+    title, e.g. `"home"`. In a collapsed `GemNavList`, only the icon is shown.
+  */
   String iconName = null,
+  /** Additional component displayed after the title inside the entry. */
   GUIViewElement component,
   /** Callback that is executed when the navigation entry is clicked. */
   Event<Void> leftClick

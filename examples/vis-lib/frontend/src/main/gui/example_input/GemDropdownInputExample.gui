@@ -7,6 +7,15 @@ import mc.fenix.arrange.GemColumn;
 import mc.fenix.arrange.GemRow;
 import common.ExamplePage;
 
+/**
+  **What you see:** a dropdown for an academic degree, a long hobby list with a
+  search field, and a frequency dropdown.
+
+  **How it is built:** the options are written in the model as `Option(...)`;
+  the degree dropdown shows abbreviations but stores the full names. Each
+  selection is bound to a page parameter, e.g. `entry = degreeEntry`, which holds
+  the selected value as page state. The hobby list sets `searchEnabled = true`.
+*/
 page GemDropdownInputExample(String degreeEntry, String hobbyEntry, String hobbyFrequencyEntry) {
   @ExamplePage(
     component = @GemColumn(components = [
