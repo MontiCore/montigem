@@ -23,8 +23,8 @@ jobs:
         # umlp_ref is the pushed branch, as the GitLab pipeline clones it with `git clone --branch`
         run: .github/workflows/scripts/trigger-gitlab-pipeline.sh
         env:
-          GITLAB_HOST: 'git.rwth-aachen.de'
-          GITLAB_PROJECT_ID: '129999'  # MontiGem CI project id
+          GITLAB_HOST: 'gitlab.git.nrw'
+          GITLAB_PROJECT_ID: 'monticore%2Fumlp-anwendungen%2Fmontigem-pipeline'  # MontiGem CI project (URL-encoded path)
           GITLAB_REF: 'main'
           GITLAB_TRIGGER_TOKEN: ${{ secrets.PIPELINE_TRIGGER_TOKEN }}
           GITLAB_ACCESS_TOKEN: ${{ secrets.PIPELINE_ACCESS_TOKEN }}  # Access is required to show the status
