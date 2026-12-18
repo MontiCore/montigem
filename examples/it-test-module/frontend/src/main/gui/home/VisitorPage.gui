@@ -1,0 +1,10 @@
+package home;
+
+import ItTestModule.Visitor;
+import mc.fenix.basic.GemText;
+
+// Visitor extends the module class Person: the page implements
+// VisitorObserver, which extends the module's PersonObserver with default methods
+page VisitorPage(Visitor visitor) {
+  visitorName@GemText(value = visitor.name);
+}

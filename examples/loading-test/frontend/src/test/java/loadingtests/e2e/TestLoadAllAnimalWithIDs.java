@@ -21,11 +21,13 @@ import org.junit.jupiter.params.provider.ValueSource;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
-import java.util.stream.Collectors;
 
 import loadingtests.util.PerformanceTestUtil;
 import loadingtests.util.PerformanceTestUtil.TestResult;
 import standalone.com.sun.tools.sjavac.Log;
+
+import static loadingtests.e2e.E2EUtil.isLoadedAnimalFunction;
+import static loadingtests.e2e.E2EUtil.waitUntilLoaded;
 
 @Tag("SlowTest")
 @Execution(ExecutionMode.SAME_THREAD)
@@ -137,8 +139,7 @@ public class TestLoadAllAnimalWithIDs extends AbstractLoadingTestsE2ETest {
     for (int i = 0; i < numberOfObjects; i++) {
       createdAnimals.add(inventAnimal());
     }
-    List<Integer> createdAnimalIds = createdAnimals.stream().map(a -> (int)a.getGemId())
-        .collect(Collectors.toList());
+    List<Long> createdAnimalIds = createdAnimals.stream().map(Animal::getGemId).toList();
 
     // Navigate to a page first to establish a valid origin for localStorage
     navAndWait(page, "/test_load_all/DisplayAnimals");
@@ -159,16 +160,7 @@ public class TestLoadAllAnimalWithIDs extends AbstractLoadingTestsE2ETest {
     // which in turn executes the batch loading logic implemented in LoadAnimalsBatchTest.java
     navAndWait(page, "/test_load_all/LoadAnimalsBatchTest");
     
-    // Wait until all requested animals are loaded on the frontend
-    // Evaluating the loop entirely in the browser to avoid Playwright protocol overhead.
-    page.waitForFunction(
-        "() => {" +
-        "  const ids = " + createdAnimalIds.toString() + ";" +
-        "  for(let i=0; i<ids.length; i++) {" +
-        "    if(window.LoadingTestsManager.isLoadedAnimal(ids[i]) !== true) return false;" +
-        "  }" +
-        "  return true;" +
-        "}");
+    waitUntilLoaded(page, isLoadedAnimalFunction, createdAnimalIds);
 
     long endTime = System.nanoTime();
     long durationInNanos = endTime - startTime;

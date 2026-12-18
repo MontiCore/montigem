@@ -132,3 +132,50 @@
     }
   }
 }
+
+:host {
+  display: block;
+  position: relative;
+}
+
+:host ::ng-deep .garland {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -14px;
+  z-index: 2;
+  height: 12px !important;
+  pointer-events: none;
+  background: linear-gradient(#6d4c41, #6d4c41) 0 4px / 100% 1px no-repeat;
+
+  &::before, &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    animation: garland-blink 1.2s steps(1, end) infinite;
+  }
+
+  &::before {
+    background:
+      radial-gradient(circle at 10px 8px, #ff3b30 3.5px, transparent 4.5px) 0 0 / 80px 12px repeat-x,
+      radial-gradient(circle at 50px 8px, #ffd60a 3.5px, transparent 4.5px) 0 0 / 80px 12px repeat-x;
+    filter: drop-shadow(0 0 3px rgba(255, 214, 10, 0.9));
+  }
+
+  &::after {
+    background:
+      radial-gradient(circle at 30px 8px, #34c759 3.5px, transparent 4.5px) 0 0 / 80px 12px repeat-x,
+      radial-gradient(circle at 70px 8px, #0a84ff 3.5px, transparent 4.5px) 0 0 / 80px 12px repeat-x;
+    filter: drop-shadow(0 0 3px rgba(52, 199, 89, 0.9));
+    animation-delay: -0.6s;
+  }
+}
+
+@keyframes garland-blink {
+  0% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.2;
+  }
+}

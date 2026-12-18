@@ -13,7 +13,6 @@ import org.junit.jupiter.api.Test;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static umlp.test_rte.playwright.ComponentKind.GemButton;
 import static umlp.test_rte.playwright.ComponentKind.GemText;
@@ -61,7 +60,7 @@ public class TestGemMapE2E extends AbstractLoadingTestsE2ETest {
   public void testPutByOwner(Page page) {
     open(page, anna);
     click(page, "Put By Owner");
-    assertTrue(course.containsKeyParticipantByMatNr(1001));
+    page.waitForCondition(() -> course.containsKeyParticipantByMatNr(1001));
     assertEquals(anna.getGemId(), course.getParticipantByMatNr(1001).getGemId());
   }
 
@@ -69,7 +68,7 @@ public class TestGemMapE2E extends AbstractLoadingTestsE2ETest {
   public void testPutByMap(Page page) {
     open(page, anna);
     click(page, "Put By Map");
-    assertTrue(course.containsKeyParticipantByMatNr(1001));
+    page.waitForCondition(() -> course.containsKeyParticipantByMatNr(1001));
     assertEquals(anna.getGemId(), course.getParticipantByMatNr(1001).getGemId());
   }
 
@@ -78,7 +77,7 @@ public class TestGemMapE2E extends AbstractLoadingTestsE2ETest {
     course.putParticipantByMatNr(anna);
     open(page, anna);
     click(page, "Remove By Owner");
-    assertFalse(course.containsKeyParticipantByMatNr(1001));
+    page.waitForCondition(() -> !course.containsKeyParticipantByMatNr(1001));
   }
 
   @Test
@@ -86,7 +85,7 @@ public class TestGemMapE2E extends AbstractLoadingTestsE2ETest {
     course.putParticipantByMatNr(anna);
     open(page, anna);
     click(page, "Remove By Map");
-    assertFalse(course.containsKeyParticipantByMatNr(1001));
+    page.waitForCondition(() -> !course.containsKeyParticipantByMatNr(1001));
   }
 
   @Test
@@ -94,7 +93,7 @@ public class TestGemMapE2E extends AbstractLoadingTestsE2ETest {
     course.putParticipantByMatNr(anna);
     open(page, anna);
     click(page, "Remove By KeySet");
-    assertFalse(course.containsKeyParticipantByMatNr(1001));
+    page.waitForCondition(() -> !course.containsKeyParticipantByMatNr(1001));
   }
 
   /** the browser loads the map from the backend with value ids only and keys them on first access */
@@ -114,8 +113,8 @@ public class TestGemMapE2E extends AbstractLoadingTestsE2ETest {
     open(page, anna);
     click(page, "Rekey");
     assertThat(result(page)).hasText("before=true;old=false;new=true");
-    assertFalse(course.containsKeyParticipantByMatNr(1001));
-    assertTrue(course.containsKeyParticipantByMatNr(2001));
+    page.waitForCondition(() -> !course.containsKeyParticipantByMatNr(1001)
+        && course.containsKeyParticipantByMatNr(2001));
   }
 
   /** the key attribute staffId is declared in Staff, the superclass of the value Tutor */
@@ -124,12 +123,12 @@ public class TestGemMapE2E extends AbstractLoadingTestsE2ETest {
     open(page, anna);
     click(page, "Put Tutor");
     assertThat(result(page)).hasText("tutor=true");
-    assertTrue(course.containsKeyTutorByStaffId("T1"));
+    page.waitForCondition(() -> course.containsKeyTutorByStaffId("T1"));
 
     click(page, "Rekey Tutor");
     assertThat(result(page)).hasText("before=true;old=false;new=true");
-    assertFalse(course.containsKeyTutorByStaffId("T1"));
-    assertTrue(course.containsKeyTutorByStaffId("T1-new"));
+    page.waitForCondition(() -> !course.containsKeyTutorByStaffId("T1")
+        && course.containsKeyTutorByStaffId("T1-new"));
   }
 
   /** GemEntryMap: the key is the Student the Enrollment references */
@@ -138,7 +137,7 @@ public class TestGemMapE2E extends AbstractLoadingTestsE2ETest {
     open(page, anna);
     click(page, "Put Enrollment");
     assertThat(result(page)).hasText("enrollment=true;grade=2");
-    assertTrue(course.containsKeyEnrollmentByStudent(anna));
+    page.waitForCondition(() -> course.containsKeyEnrollmentByStudent(anna));
     assertEquals(enrollment.getGemId(), course.getEnrollmentByStudent(anna).getGemId());
   }
 
@@ -174,6 +173,6 @@ public class TestGemMapE2E extends AbstractLoadingTestsE2ETest {
     course.putParticipantByMatNr(ben);
     open(page, anna);
     click(page, "Clear");
-    assertEquals(0, course.sizeParticipantByMatNrs());
+    page.waitForCondition(() -> course.sizeParticipantByMatNrs() == 0);
   }
 }

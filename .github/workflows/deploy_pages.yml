@@ -26,7 +26,7 @@ jobs:
   gendoc:
     runs-on: self-hosted
     container:
-      image: registry.git.rwth-aachen.de/monticore/container-registry/gradle8.14.4-chrome-installed
+      image: registry.git.nrw/monticore/container-registry/gradle8.14.4-chrome-installed
       credentials:
         username: ${{ secrets.REGISTRY_USER }}
         password: ${{ secrets.REGISTRY_PASSWORD }}
@@ -101,7 +101,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     container:
-      image: registry.git.rwth-aachen.de/monticore/container-registry/gradle8.14.4-chrome-installed
+      image: registry.git.nrw/monticore/container-registry/gradle8.14.4-chrome-installed
       credentials:
         username: ${{ secrets.REGISTRY_USER }}
         password: ${{ secrets.REGISTRY_PASSWORD }}

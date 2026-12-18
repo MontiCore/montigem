@@ -2,7 +2,11 @@ package mc.fenix.basic;
 /**
   Visualizes a loading process or a wait state within the user interface.
   This component indicates that the system is currently processing a request
-  and may operate in either a determinate or indeterminate mode.
+  and may operate in either a determinate mode, showing a known progress, or an
+  indeterminate mode, showing an endless animation.
+
+  In an app, the spinner is typically shown with `@guard` while data is loading,
+  and `progress` is computed in the handwritten Java class.
 */
 component GemLoadingSpinner(
   /**
@@ -11,26 +15,27 @@ component GemLoadingSpinner(
   String size = "100%",
 
   /**
-    Specifies the color schema applied to the spinner.
+    Color of the spinner as any CSS color, e.g. `"blue"` or `"#3f51b5"`.
   */
   String color = "#3f51b5",
 
   /**
     Determines the operational mode of the spinner animation.
     If set to true, the spinner functions in an indeterminate state, signifying
-    an unknown duration.
+    an unknown duration. If false, it shows the value of `progress`.
   */
   boolean intermediate = false,
 
   /**
     Represents the quantifiable progression of the loading task.
     This value denotes the completion ratio and must be normalized strictly
-    between 0 and 1.
+    between 0 and 1, e.g. `0.5f`. Only used if `intermediate` is false.
   */
   float progress,
 
   /**
-      Text shown below the spinner to provide additional context about the loading state.
-    */
+    Text shown below the spinner to provide additional context about the
+    loading state.
+  */
   String label = ""
 )

@@ -8,24 +8,24 @@ import umlp.backendrte.command.CommandManager;
 import umlp.backendrte.command.ServerError;
 import umlp.backendrte.command.SyncError;
 
-import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 // Wandelt generelle Fehler(z.B. Verbindungsfehler) in Fehlernachrichten um und verteilt sie an alle observer.
 // Static delegate, daher ersetzbar, z.B. für unterschiedliche Texte fürs Log und Endnutzer
 public class GeneralErrorCollector {
   protected static GeneralErrorCollector instance;
-  protected List<GeneralErrorObserver> observers = new ArrayList<>();
+  protected List<GeneralErrorObserver> observers = new CopyOnWriteArrayList<>();
 
   @Async
   public static void init(){
-    instance = new GeneralErrorCollector();
+    initMe(new GeneralErrorCollector());
   }
 
   @Async
-  public static GeneralErrorCollector getInstance(){
+  public static synchronized GeneralErrorCollector getInstance(){
     if(instance == null){
-      init();
+      instance = new GeneralErrorCollector();
     }
     return instance;
   }
@@ -35,7 +35,7 @@ public class GeneralErrorCollector {
     getInstance()._addErrorObserver(observer);
   }
 
-  public static void initMe(GeneralErrorCollector generalErrorCollector) {
+  public static synchronized void initMe(GeneralErrorCollector generalErrorCollector) {
     instance = generalErrorCollector;
   }
 
@@ -78,12 +78,17 @@ public class GeneralErrorCollector {
 
   @Async
   public static void reportServerError(Throwable t){
+    if (CommandManager.getParticipantId() == 0) {
+      CommandManager.sendCommandToSubscribers(new ServerError(t));
+    }
+    notifyServerError(t);
+  }
+
+  public static void notifyServerError(Throwable t) {
     getInstance()._reportServerError(t);
   }
 
-  // TODO: Scoping, aktuell wird der ServerError an alle clients gesendet!
   protected void _reportServerError(Throwable t) {
-    CommandManager.sendCommandToSubscribers(new ServerError(t));
     String msg = _buildServerErrorMsg(t);
     observers.forEach(obs -> obs.notifyServerError(msg));
   }
@@ -92,14 +97,19 @@ public class GeneralErrorCollector {
     return "Server error: " + t.getMessage();
   }
 
-  // TODO: Scoping, aktuell wird der SyncError an alle clients gesendet, ob wohl nur manche dieses Objekt interessiert
   @Async
   public static void reportSyncError(){
+    if (CommandManager.getParticipantId() == 0) {
+      CommandManager.sendCommandToSubscribers(new SyncError());
+    }
+    notifySyncError();
+  }
+
+  public static void notifySyncError() {
     getInstance()._reportSyncError();
   }
 
   protected void _reportSyncError() {
-    CommandManager.sendCommandToSubscribers(new SyncError());
     String msg = _buildSyncErrorMsg();
     observers.forEach(obs -> obs.notifySyncError(msg));
   }

@@ -24,37 +24,17 @@ public interface PlaywrightUtils {
   }
 
   /**
-   * Waits until the web socket of the application has connected.
-   * <p>
-   * <strong>ATTENTION: </strong>
-   * <p>Calling this method requires the {@code app.component.ts} to
-   * have the following line of code at the end of the constructor:
-   * <pre>{@code
-   * (<any>window).websocket_connected = true;
-   * }</pre>
-   * Otherwise, this method can potentially never return!
+   * Waits until the frontend receives its participant ID over the WebSocket.
+   * For custom app roots, publish the connection state from the client command manager
+   * as {@code window.websocket_connected}.
    *
    * @param page The current {@link Page}
    */
   default void waitForWebsocket(Page page) {
     long start = System.currentTimeMillis();
 
-    Locator.EvaluateOptions options = new Locator.EvaluateOptions();
-    options.setTimeout(30_000);
-    page.locator("body").evaluate(
-        //@formatter:off
-        "new Promise(resolve => {\n" +
-        "  const checkReady = () => {\n" +
-        "    if (window.websocket_connected != undefined) {\n" +
-        "      resolve(window.websocket_connected);\n" +
-        "    } else {\n" +
-        "      setTimeout(checkReady, 100);\n" +
-        "    }\n" +
-        "  };\n" +
-        "  checkReady();\n" +
-        "});"
-        //@formatter:on
-        , null, options);
+    page.waitForFunction("() => window.websocket_connected === true", null,
+        new Page.WaitForFunctionOptions().setTimeout(30_000)).dispose();
 
     Log.info("Waiting for websocket took " + (System.currentTimeMillis() - start) + "ms", PlaywrightUtils.class.getName());
   }

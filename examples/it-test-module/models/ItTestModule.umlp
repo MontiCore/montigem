@@ -1,0 +1,14 @@
+/* (c) https://github.com/MontiCore/monticore */
+
+// The singleton Greeter and the class Person are provided by the test module
+import TestModule.*;
+
+umlp ItTestModule {
+
+  // Extends a class of the module (issue B in MODULE_CONSUMER_ISSUES.md):
+  // VisitorObserver extends the module's PersonObserver, whose default methods JSweet only knows from its Java source
+  class Visitor extends Person {
+    int visits;
+  }
+
+}

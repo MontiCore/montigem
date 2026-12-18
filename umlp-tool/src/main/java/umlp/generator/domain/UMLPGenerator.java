@@ -38,6 +38,8 @@ public class UMLPGenerator {
 
     genSetup.getGlex().setGlobalValue("cdPrinter", new CdUtilsPrinter());
     genSetup.getGlex().setGlobalValue("genService", new GenService());
+    // declares the TypeScript module of the domain (see UMLP2Java.ftl)
+    genSetup.getGlex().setGlobalValue("tsModuleGenerator", new TSModuleGenerator(genSetup, config));
     cdGenerator = new CDGenerator(genSetup);
     schemaGenerator = new SQLSchemaGenerator(genSetup);
   }

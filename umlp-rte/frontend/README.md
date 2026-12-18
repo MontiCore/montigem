@@ -91,8 +91,11 @@ To create a library:
     ```ts
     export * from './lib/MyComp';
     ```
-7.  Add following entry to `"projects"` object in `angular.json` file in root
-    folder:
+7.  Add `experimental/tsconfig.spec.json` with
+    `{ "extends": "../tsconfig.spec.json" }`. Angular finds this file in the
+    library directory. The shared config resolves `${configDir}` to that
+    directory when selecting specs.
+    Add the following entry to `"projects"` in the workspace's `angular.json`:
     ```json
     "@umlp/experimental": {
       "projectType": "library",
@@ -116,10 +119,7 @@ To create a library:
           "defaultConfiguration": "production"
         },
         "test": {
-          "builder": "@angular/build:unit-test",
-          "options": {
-            "tsConfig": "tsconfig.spec.json"
-          }
+          "builder": "@angular/build:unit-test"
         }
       }
     }
@@ -165,7 +165,7 @@ example should be replaced with your own library):
 ## Versions and dist-tags
 
 Every build marks its libraries with the npm dist-tag `g-<montigem version>`,
-e.g. `g-7.10.0` or `g-7.10.0-SNAPSHOT` (`ModuleFrontendPlugin`). The prefix is
+e.g. `g-7.10.0` or `g-7.10.1-SNAPSHOT` (`ModuleFrontendPlugin`). The prefix is
 required, as npm rejects tags that are valid semver ranges.
 `SetupFrontendTask` sets the `@umlp/*` and `@montigem/*` dependencies of the
 default `package.json` of applications to this tag (version from
@@ -174,7 +174,7 @@ Versions defined in `package.override.json` take precedence over automatically s
 Applications add further libraries there with the tag of their MontiGem version,
 `"g-${mg_version}"`, which `SetupFrontendTask` resolves from the Gradle properties.
 
-Releases (e.g. `7.10.0`) and snapshots (e.g. `7.10.0-SNAPSHOT`) are published
+Releases (e.g. `7.10.0`) and snapshots (e.g. `7.10.1-SNAPSHOT`) are published
 alike: `publishLib` publishes a prepatch version with the build timestamp,
 e.g. `9.0.3` becomes `9.0.4-20261028143012`, with the tag instead of `latest`.
 Raising the patch is required as the prerelease `9.0.3-…` would be older than
@@ -257,10 +257,7 @@ To remove a library:
           "defaultConfiguration": "production"
         },
         "test": {
-          "builder": "@angular/build:unit-test",
-          "options": {
-            "tsConfig": "tsconfig.spec.json"
-          }
+          "builder": "@angular/build:unit-test"
         }
       }
     }

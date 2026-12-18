@@ -11,8 +11,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static loadingtests.e2e.E2EUtil.createDummyData;
+import static loadingtests.e2e.E2EUtil.waitUntilLoaded;
 import static loadingtests.e2e.E2EUtil.isLoadedPersonFunction;
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 import static umlp.test_rte.playwright.ComponentKind.GemButton;
@@ -62,12 +62,7 @@ public class TestForNoErrorMessages extends AbstractLoadingTestsE2ETest {
     waitRdy(page);
 
     // Assert all persons were loaded
-    personGemIds.forEach(id -> {
-      System.out.println("Waiting for " + id);
-      var x = page.waitForFunction(isLoadedPersonFunction,id.intValue());
-      // The following is equivalent
-      assertEquals(Boolean.TRUE,page.evaluate(isLoadedPersonFunction,id.intValue()));
-    });
+    waitUntilLoaded(page, isLoadedPersonFunction, personGemIds);
     waitRdy(page);
   }
 

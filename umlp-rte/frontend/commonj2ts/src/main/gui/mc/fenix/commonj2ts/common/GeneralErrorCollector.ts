@@ -1,5 +1,4 @@
 /* (c) https://github.com/MontiCore/monticore */
-// import { ServerError } from '../command/ServerError';
 import {AsyncList} from '../javautil/AsyncList';
 import {IUMLPList} from '../common/IUMLPList';
 import {GeneralErrorObserver} from './GeneralErrorObserver';
@@ -8,27 +7,27 @@ export class GeneralErrorCollector {
   static instance: GeneralErrorCollector = null;
 
   observers: IUMLPList<GeneralErrorObserver>;
+  private initialization?: Promise<GeneralErrorCollector>;
 
   constructor() {
   }
 
-  public async __GeneralErrorCollectorConstructor(): Promise<GeneralErrorCollector> {
-    this.observers = <any>(await new AsyncList().__AsyncListConstructor());
-    return this;
+  public __GeneralErrorCollectorConstructor(): Promise<GeneralErrorCollector> {
+    return this.initialization ??= new AsyncList<GeneralErrorObserver>().__AsyncListConstructor().then(observers => {
+      this.observers ??= observers;
+      return this;
+    });
   }
 
   public static async init() {
-    GeneralErrorCollector.instance = new GeneralErrorCollector();
-    // Since this class is not transpiled but HW (why?) with a parallel java class,
-    // the async constructors of JSweet have to be called as well :( (see monticore/monticore#5271)
-    await GeneralErrorCollector.instance.__GeneralErrorCollectorConstructor();
+    const collector = new GeneralErrorCollector();
+    GeneralErrorCollector.initMe(collector);
+    await collector.__GeneralErrorCollectorConstructor();
   }
 
   public static async getInstance(): Promise<GeneralErrorCollector> {
-    if (GeneralErrorCollector.instance == null) {
-      await GeneralErrorCollector.init();
-    }
-    return GeneralErrorCollector.instance;
+    GeneralErrorCollector.instance ??= new GeneralErrorCollector();
+    return GeneralErrorCollector.instance.__GeneralErrorCollectorConstructor();
   }
 
   public static async addErrorObserver(observer: GeneralErrorObserver) {
@@ -48,15 +47,15 @@ export class GeneralErrorCollector {
   }
 
   public static async reportConnectionError() {
-    (await GeneralErrorCollector.getInstance())._reportConnectionError();
+    await (await GeneralErrorCollector.getInstance())._reportConnectionError();
   }
 
   public static async reportServerError(t: Error) {
-    (await GeneralErrorCollector.getInstance())._reportServerError(t);
+    await (await GeneralErrorCollector.getInstance())._reportServerError(t);
   }
 
   public static async reportSyncError() {
-    (await GeneralErrorCollector.getInstance())._reportSyncError();
+    await (await GeneralErrorCollector.getInstance())._reportSyncError();
   }
 
   async _addErrorObserver(observer: GeneralErrorObserver) {
@@ -71,35 +70,27 @@ export class GeneralErrorCollector {
     return await this.observers.removeElement(observer);
   }
 
-  _reportConnectionError() {
+  _reportConnectionError(): void | Promise<void> {
     const msg: string = this._buildConnectionErrorMsg();
-    this.observers.forEach(((msg) => {
-      return (obs) => obs.notifyConnectionError(msg)
-    })(msg));
+    return this.observers.forEach(observer => observer.notifyConnectionError(msg));
   }
 
   _buildConnectionErrorMsg(): string {
     return "Connection error!";
   }
 
-  _reportServerError(t: Error) {
-    // CommandManager.sendCommandToSubscribers<any>(new ServerError(t));
+  _reportServerError(t: Error): void | Promise<void> {
     const msg: string = this._buildServerErrorMsg(t);
-    this.observers.forEach(((msg) => {
-      return (obs) => obs.notifyServerError(msg)
-    })(msg));
+    return this.observers.forEach(observer => observer.notifyServerError(msg));
   }
 
   _buildServerErrorMsg(t: Error): string {
     return "Server error: " + t.message;
   }
 
-  _reportSyncError() {
-    // CommandManager.sendCommandToSubscribers<any>(new SyncError());
+  _reportSyncError(): void | Promise<void> {
     const msg: string = this._buildSyncErrorMsg();
-    this.observers.forEach(((msg) => {
-      return (obs) => obs.notifySyncError(msg)
-    })(msg));
+    return this.observers.forEach(observer => observer.notifySyncError(msg));
   }
 
   _buildSyncErrorMsg(): string {

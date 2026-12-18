@@ -19,15 +19,17 @@ import gui.base.Header;
 page KitchenPage(List<User> users, String searchLetter = "") {
   @PageLayout(topContent = [
       header@Header(headline = "Kitchen Companion", timerNeeded = false, backBtnNeeded = false),
+      @guard(showChristmasLine()) {
+        christmasLine@GemText(value = christmasText(), width = "auto", height = "auto", weight = "700");
+      },
       @AlphabetSearch(selectedLetter = searchLetter, userOrOffer = true, onSelect = selectLetter())
     ],
     scrollableContent = [
       leadPanel@UserPanel(allUsers = users, searchLetter = searchLetter, adminPage = false, role = KitchenCompanionRole.VIP),
       ordinaryPanel@UserPanel(allUsers = users, searchLetter = searchLetter, adminPage = false, role = KitchenCompanionRole.USER),
-      extraPanel@UserPanel(allUsers = users, searchLetter = searchLetter, adminPage = false, role = KitchenCompanionRole.EXTRA),
       hiwiPanel@UserPanel(allUsers = users, searchLetter = searchLetter, adminPage = false, role = KitchenCompanionRole.HIWI)
     ],
-    footer = @Footer(
+    footer = adminFooter@Footer(
       title = "ADMIN PAGE",
       target = "/gui/admin/Admin"
     )

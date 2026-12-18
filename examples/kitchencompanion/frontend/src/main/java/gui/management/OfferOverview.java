@@ -22,7 +22,21 @@ public class OfferOverview extends OfferOverviewTOP {
   public Boolean search(Offer offer) {
     return UserFilter.matchesOffer(getSearchLetter(), offer) && getUser().isOfferVisible(offer);
   }
-  
+
+  @Override
+  public Consumer<Void> tallyChanged() {
+    return $ -> setConfirmMode(hasCurrentPurchase());
+  }
+
+  private boolean hasCurrentPurchase() {
+    for (Tally t : getUser().getTalliesList()) {
+      if (t.getCount() > 0) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   @Override
   public Consumer<String> selectLetter() {
     return letter -> setSearchLetter(letter);
@@ -30,10 +44,7 @@ public class OfferOverview extends OfferOverviewTOP {
 
   @Override
   public List<Offer> getOfferList(User user) {
-    if (user.hasOrderedTallies() || user.getReceiptsList().isEmpty()) {
-      return Tally.offersInStockFirst(user.getPrevTalliesList());
-    }
-    return Tally.offersInStockFirst(user.getReceiptsList().get(0).getPastTalliesList());
+    return Tally.offersInStockFirst(user.getPrevTalliesList());
   }
 
   @Override
@@ -47,6 +58,9 @@ public class OfferOverview extends OfferOverviewTOP {
 
   @Override
   public void destroy() {
+    if (getUser() != null) {
+      getUser().endPurchase();
+    }
     super.destroy();
   }
 

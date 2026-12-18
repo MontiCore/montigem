@@ -1,5 +1,6 @@
 package gui.management;
 
+import kitchencompanion.Money;
 import kitchencompanion.Offer;
 import kitchencompanion.Tally;
 import kitchencompanion.Receipt;
@@ -26,13 +27,28 @@ public class ReceiptPage extends ReceiptPageTOP {
   }
 
   @Override
+  public String formatPrice(Offer offer) {
+    return Money.format(offer.getPrice());
+  }
+
+  @Override
+  public String formatDebt(Receipt receipt) {
+    return Money.format(receipt.getDebt());
+  }
+
+  @Override
+  public String formatPastBalance(Receipt receipt) {
+    return Money.format(receipt.getPastBalance());
+  }
+
+  @Override
   public String priceOrdered(Receipt receipt) {
-    return receipt.getSum() + " €";
+    return Money.format(receipt.getSum());
   }
 
   @Override
   public String priceSum(Receipt receipt) {
-    return receipt.getSum() + receipt.getDebt() - receipt.getPastBalance() + " €";
+    return Money.format(receipt.getSum() + receipt.getDebt() - receipt.getPastBalance());
   }
 
   @Override
@@ -46,6 +62,6 @@ public class ReceiptPage extends ReceiptPageTOP {
 
   @Override
   public String pricePaid(Receipt receipt) {
-    return receipt.getAmountPaid() + " €";
+    return Money.format(receipt.getAmountPaid());
   }
 }

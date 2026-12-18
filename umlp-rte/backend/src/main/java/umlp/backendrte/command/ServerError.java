@@ -16,7 +16,7 @@ public class ServerError extends Command<Void> {
 
   @Override
   public StatusResult doAction() {
-    GeneralErrorCollector.reportServerError(t);
+    GeneralErrorCollector.notifyServerError(t);
     return StatusResult.ok(getId());
   }
 

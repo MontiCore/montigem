@@ -1,6 +1,7 @@
 package gui.kitchen;
 
 import gui.admin.LoginServiceFront;
+import gui.base.Season;
 import umlp.jsweet.extension.annotation.Component;
 
 import java.util.function.Consumer;
@@ -12,6 +13,16 @@ public class KitchenPage extends KitchenPageTOP {
   public void init() {
     super.init();
     LoginServiceFront.setLoggedIn(false);
+  }
+
+  @Override
+  public Boolean showChristmasLine() {
+    return Season.hasChristmasLineToday();
+  }
+
+  @Override
+  public String christmasText() {
+    return Season.christmasLineToday();
   }
 
   /**

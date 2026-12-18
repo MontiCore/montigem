@@ -2,7 +2,12 @@
 package mc.fenix.basic;
 
 /**
-  A switch component to toggle between light and dark modes.
+  A switch component to toggle the whole app between a light and a dark theme.
+
+  It needs no parameters. The switch toggles the CSS class `dark-theme` on the
+  page body, and the library components adapt their colors to it. The choice is
+  stored in the browser; on the first visit the operating system's preference is
+  used.
 */
 component GemDarkModeSwitch(
   /** Height of the component in `px`, `%`, `vh`. */

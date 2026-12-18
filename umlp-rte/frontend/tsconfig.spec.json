@@ -7,8 +7,8 @@
     ]
   },
   "include": [
-    "**/*.spec.ts",
-    "**/*.d.ts"
+    "${configDir}/src/**/*.spec.ts",
+    "${configDir}/src/**/*.d.ts"
   ],
   "exclude": []
 }

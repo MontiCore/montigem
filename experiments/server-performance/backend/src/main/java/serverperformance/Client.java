@@ -2,7 +2,6 @@ package serverperformance;
 
 import com.google.common.base.Stopwatch;
 import de.se_rwth.commons.logging.Log;
-import org.springframework.shell.Availability;
 import org.springframework.web.socket.WebSocketHttpHeaders;
 import umlp.backendrte.command.ClientCommandManager;
 import umlp.backendrte.command.CommandManager;

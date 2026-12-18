@@ -13,7 +13,6 @@ import de.monticore.tagging.SimpleSymbolTagger;
 import de.monticore.tagging.TagRepository;
 import de.monticore.tagging.tags._ast.ASTSimpleTag;
 import de.monticore.tagging.tags._ast.ASTTag;
-import de.se_rwth.commons.logging.Log;
 import org.jetbrains.annotations.NotNull;
 
 public class TagLookUp {
@@ -24,6 +23,8 @@ public class TagLookUp {
   private final static String COMMAND = "command";
   private final static String DERIVED = "derived";
   private final static String POJO = "pojo";
+  // class of a domain model, which has a manager, see TagRelated.ManagedTagVisitor
+  public final static String MANAGED = "managed";
   // target role of an attribute qualified association (a GemMap), see TagRelated.AttributeQualifiedRoleTagVisitor
   public final static String ATTRIBUTE_QUALIFIED = "attributeQualified";
   private final static String DOMAIN_VALIDATION_ENTRY = "domainValidationEntry";
@@ -79,19 +80,24 @@ public class TagLookUp {
         }
       });
 
+  protected static LoadingCache<TypeSymbol, Boolean> isManagedCacheSymbol = CacheBuilder.newBuilder()
+      .build(new CacheLoader<>() {
+        @Override
+        public @NotNull Boolean load(@NotNull TypeSymbol key) {
+          return hasSimpleTag(key, MANAGED);
+        }
+      });
+
   public static boolean isSingleton(TypeSymbol typeSymbol) {
     return isSingletonCacheSymbol.getUnchecked(typeSymbol);
   }
 
+  /**
+   * Checks the stereotype as well, since tags are not always stored (e.g., in the language server).
+   */
   public static boolean isSingleton(ASTCDClass astcdClass) {
     boolean stereo = astcdClass.getModifier().isPresentStereotype() && astcdClass.getModifier().getStereotype().contains(SINGLETON);
-    boolean tag = isSingleton(astcdClass.getSymbol());
-    if (stereo != tag) {
-      // Ensure tagging does work like it should
-      // Only here for testing purposes
-      Log.warn("Missing tag for " + astcdClass.getName(), astcdClass.get_SourcePositionStart());
-    }
-    return tag || stereo;
+    return stereo || astcdClass.isPresentSymbol() && isSingleton(astcdClass.getSymbol());
   }
 
   public static boolean isCommand(CDMethodSignatureSymbol methodSignatureSymbol) {
@@ -115,6 +121,13 @@ public class TagLookUp {
    */
   public static boolean isAttributeQualified(ISymbol roleSymbol) {
     return hasSimpleTag(roleSymbol, ATTRIBUTE_QUALIFIED);
+  }
+
+  /**
+   * @return whether the type is a class of a domain model, which has a manager
+   */
+  public static boolean isManaged(TypeSymbol typeSymbol) {
+    return isManagedCacheSymbol.getUnchecked(typeSymbol);
   }
 
   public static boolean isDomainValidationEntry(ISymbol symbol) {
@@ -191,6 +204,8 @@ public class TagLookUp {
     isDerivedAttrCacheSymbol.cleanUp();
     isPojoCacheSymbol.invalidateAll();
     isPojoCacheSymbol.cleanUp();
+    isManagedCacheSymbol.invalidateAll();
+    isManagedCacheSymbol.cleanUp();
     TagRepository.clearTags();
   }
 }

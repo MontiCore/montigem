@@ -27,10 +27,10 @@ dependencies {
 
   // Spring Boot Dependencies
   compileOnly group: 'org.springframework.boot', name: 'spring-boot-devtools', version: spring_version, withoutSpringLogging
-  implementation group: 'org.springframework.boot', name: 'spring-boot-starter-web', version: spring_version, withoutSpringLogging
+  implementation group: 'org.springframework.boot', name: 'spring-boot-starter-webmvc', version: spring_version, withoutSpringLogging
   implementation group: 'org.springframework.boot', name: 'spring-boot-starter-websocket', version: spring_version, withoutSpringLogging
   implementation group: 'org.springframework.boot', name: 'spring-boot-starter-webflux', version: spring_version
-  implementation group: 'org.springframework.shell', name: 'spring-shell-starter', version: spring_shell_version
+  implementation group: 'org.springframework.shell', name: 'spring-shell-starter-jni', version: spring_shell_version
 
   implementation group: 'org.slf4j', name: 'slf4j-simple', version: "1.7.10"
 

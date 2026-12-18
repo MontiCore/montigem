@@ -317,7 +317,7 @@ For example, the following JSON overrides the name of the app,
 ````
 `@umlp/*` and `@montigem/*` libraries that are not part of the default `package.json`
 should be added with the npm dist-tag `g-${mg_version}`:
-every MontiGem build tags its libraries with `g-<version>`, e.g. `g-7.10.0-SNAPSHOT`,
+every MontiGem build tags its libraries with `g-<version>`, e.g. `g-7.10.1-SNAPSHOT`,
 so the libraries always match the MontiGem version of the project.
 
 
@@ -352,16 +352,15 @@ test {
 }
 ```
 
-Also make sure, that `app.component.ts` sets the variable `window.websocket_connected = true`, once the CommandManager is initialized:
-```typescript
-// frontend/config/src/app/app.component.ts
+The generated app root publishes `window.websocket_connected` after the server
+assigns a participant ID. In a custom app root, pass the readiness callback when
+creating the command manager.
 
-constructor() {
-  ...
-  CommandManager.initMe(cmdManager);
-  // Add:
-  (<any>window).websocket_connected = true;
-}
+```typescript
+const cmdManager = new ClientCommandManager(communication, connected => {
+  (<any>window).websocket_connected = connected;
+});
+CommandManager.initMe(cmdManager);
 ```
 
 ## 5. How to start the application

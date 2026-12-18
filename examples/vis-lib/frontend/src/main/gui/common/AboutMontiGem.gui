@@ -1,0 +1,20 @@
+/* (c) https://github.com/MontiCore/monticore */
+package common;
+
+import mc.fenix.arrange.GemColumn;
+import common.MarkdownFile;
+
+/**
+  About page: first what this application is (AboutThisApp.md next to this model), then
+  the official description of MontiGem from umlp-tool/src/main/resources/MontiGem.md,
+  which the Gradle task copySourceCodeToAssets copies into the app. Both are rendered by
+  common.MarkdownFile.
+*/
+page AboutMontiGem() {
+  docPage@GemColumn(width = "100%", height = "auto", hAlign = "center", components = [
+    docText@GemColumn(width = "100%", height = "auto", components = [
+      @MarkdownFile(path = "common/AboutThisApp.md"),
+      @MarkdownFile(path = "MontiGem.md")
+    ])
+  ]);
+}

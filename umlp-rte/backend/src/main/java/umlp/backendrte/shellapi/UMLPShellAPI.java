@@ -2,7 +2,7 @@
 package umlp.backendrte.shellapi;
 
 import de.se_rwth.commons.logging.Log;
-import org.springframework.shell.Availability;
+import org.springframework.shell.core.command.availability.Availability;
 import org.springframework.web.socket.WebSocketHttpHeaders;
 import umlp.backendrte.command.ClientCommandManager;
 import umlp.backendrte.command.Command;
@@ -51,7 +51,7 @@ public class UMLPShellAPI {
     return uri;
   }
 
-  public Availability isConnected() {
+  public static Availability isConnected() {
     return clientCommandWebsocketCommunication != null && clientCommandWebsocketCommunication.isOpen() ? Availability.available() :
         Availability.unavailable("The Websocket connection must be initialized before. Use 'help init'");
   }

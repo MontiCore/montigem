@@ -7,6 +7,16 @@ import mc.fenix.input.GemTextInput;
 import common.ExamplePage;
 import mc.fenix.arrange.GemColumn;
 
+/**
+  **What you see:** a field limited to three characters, then a name field and a
+  date field for each person in the database.
+
+  **How it is built:** `@iterate(Person p : persons)` creates the fields for each
+  person. `entry = p.name` and `entry = p.birthday` bind them to the person's
+  attributes, so changes are saved to the backend without any handwritten Java.
+  The second field uses `inputType = "date"`, the first limits the input with
+  `maxLength = 3`.
+*/
 page GemTextInputExample(List<Person> persons) {
   @ExamplePage(
     component = @GemColumn(components = [

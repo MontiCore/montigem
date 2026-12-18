@@ -60,7 +60,8 @@ public class CD2GUIPipeline extends Pipeline<UMLPPipelineData> {
       
       List<URL> models = MCPathUtil.getAllModels(data.modelPath, ".*[.]umlp");
       for (URL modelUrl : models) {
-        try (Reader reader = new InputStreamReader(modelUrl.openStream())) {
+        // uncached: the models jar of a module is rewritten between builds of the same Gradle daemon
+        try (Reader reader = new InputStreamReader(MCPathUtil.openUncached(modelUrl))) {
           ASTCDCompilationUnit ast = UMLPMill.parser().parse(reader).orElseThrow();
           Reporting.reportParseInputFile(data.inputFile.toPath().toAbsolutePath(), report_on);
           Data dataWithAst = new Data(data);

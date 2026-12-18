@@ -2,7 +2,13 @@
 package mc.fenix.table;
 
 /**
-  A table organizes and displays data in rows and columns.
+  A table organizes and displays data in rows and columns. Cells can contain any
+  component, including inputs.
+
+  Simple rows (`GemTableHeader`, `GemTableRow`) list their cells in `cols`. For
+  merged cells, use `cells` with `GemTableHeaderCell` / `GemTableRowCell` and
+  their `colSpan` and `rowSpan`. To create one row per object, use `@iterate`
+  inside `body`.
 */
 component GemTable(
   /**
@@ -17,16 +23,18 @@ component GemTable(
   String height = "auto",
   /**
     Table layout. Commonly used layouts:
-    `"auto"`: The width of the columns is adjusted to fit its content (default).
-    `"fixed"`: The width of the columns is evenly spread.
+    - `"auto"`: The width of the columns is adjusted to fit its content (default).
+    - `"fixed"`: The width of the columns is evenly spread.
   */
   String layout = "auto",
   /**
-    Header(s) of a table. Normally set to a list of `GemTableHeader`.
+    Header(s) of a table. Normally set to a list of `GemTableHeader`, each with
+    `cols` (texts) or `cells`.
   */
   List<GUIViewElement> headers,
   /**
-    Body of a table. Normally set to a list of `GemTableRow`.
+    Body of a table. Normally set to a list of `GemTableRow`, each with `cols`
+    (components) or `cells`.
   */
   List<GUIViewElement> body
 )

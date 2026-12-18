@@ -16,6 +16,36 @@ public class KitchenCompanionServerApplication extends KitchenCompanionServerApp
   public void init() throws IOException {
     super.init();
     loadDummyDataIfNotDeployed();
+    restoreLastMonthOrders();
+    roundStoredAmounts();
+  }
+
+  private void restoreLastMonthOrders() {
+    for (User u : KitchenCompanionManager.getUserList()) {
+      u.restoreLastMonthOrder();
+    }
+  }
+
+  private void roundStoredAmounts() {
+    for (User u : KitchenCompanionManager.getUserList()) {
+      if (u.getBalance() != Money.round(u.getBalance())) {
+        u.setBalance(Money.round(u.getBalance()));
+      }
+    }
+    for (Receipt r : KitchenCompanionManager.getReceiptList()) {
+      if (r.getSum() != Money.round(r.getSum())) {
+        r.setSum(Money.round(r.getSum()));
+      }
+      if (r.getDebt() != Money.round(r.getDebt())) {
+        r.setDebt(Money.round(r.getDebt()));
+      }
+      if (r.getPastBalance() != Money.round(r.getPastBalance())) {
+        r.setPastBalance(Money.round(r.getPastBalance()));
+      }
+      if (r.getAmountPaid() != Money.round(r.getAmountPaid())) {
+        r.setAmountPaid(Money.round(r.getAmountPaid()));
+      }
+    }
   }
 
   private void loadDummyDataIfNotDeployed() {
@@ -67,6 +97,11 @@ public class KitchenCompanionServerApplication extends KitchenCompanionServerApp
       createUser("Gal", "Gadot", "gadot@example.com", "GGa", 0.0, KitchenCompanionRole.USER);
       createUser("Zoë", "Kravitz", "kravitz@example.com", "ZKr", 0.0, KitchenCompanionRole.USER);
       createUser("Jenna", "Ortega", "ortega@example.com", "JOr", 0.0, KitchenCompanionRole.USER);
+      createUser("Anya", "Taylor-Joy", "taylorjoy@example.com", "ATa", 0.0, KitchenCompanionRole.HIWI);
+      createUser("Austin", "Butler", "butler@example.com", "ABu", 0.0, KitchenCompanionRole.HIWI);
+      createUser("Jacob", "Elordi", "elordi@example.com", "JEl", 0.0, KitchenCompanionRole.HIWI);
+      createUser("Sydney", "Sweeney", "sweeney@example.com", "SSw", 0.0, KitchenCompanionRole.HIWI);
+      createUser("Paul", "Mescal", "mescal@example.com", "PMe", 0.0, KitchenCompanionRole.HIWI);
     }
   }
 
@@ -79,6 +114,9 @@ public class KitchenCompanionServerApplication extends KitchenCompanionServerApp
       createOffer("Erdnüsse", 1.0, "assets/images/Erdnuesse.png", true, ProductType.SNACK);
       createOffer("Müsli-/ Fruchtriegel", 0.25, "assets/images/Muesli_Fruchtriegel.png", true, ProductType.SNACK);
       createOffer("Instant Nudeln", 0.40,"assets/images/InstantNudeln.png",true, ProductType.SNACK);
+      createOffer("Knusperriegel", 0.40, "assets/images/Knusperriegel.png", true, ProductType.SNACK);
+      createOffer("Reiswaffeln", 1.0, "assets/images/Reiswaffeln.png", true, ProductType.SNACK);
+      createOffer("Studentenfutter", 2.30, "assets/images/Studentenfutter.png", true, ProductType.SNACK);
 
       for (User u : KitchenCompanionManager.getUserList()) {
         for (Offer o : KitchenCompanionManager.getOfferList()) {

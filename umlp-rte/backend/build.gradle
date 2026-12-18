@@ -12,7 +12,7 @@ dependencies {
   api group: 'de.monticore', name: 'monticore-runtime', version: mc_version
 
   implementation group: 'org.springframework.boot', name: 'spring-boot-starter-websocket', version: spring_version
-  implementation group: 'org.springframework.shell', name: 'spring-shell-starter', version: spring_shell_version
+  implementation group: 'org.springframework.shell', name: 'spring-shell-starter-jni', version: spring_shell_version
   implementation group: 'org.springframework.boot', name: 'spring-boot-starter-webflux', version: spring_version
   // MUST be an API dependency, as the exposed OCL2SQL implements SetExpressionsVisitor2
   api group: 'de.monticore.lang', name: 'ocl', version: mc_version

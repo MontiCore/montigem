@@ -357,5 +357,6 @@ This example demonstrates multi-page testing:
 To debug Playwright tests, set the environment variable `PWDEBUG=1` in the run configuration.
 This will open the Playwright Inspector, allowing you to step through the test execution and inspect the browser state.
 
-**Important Note:**  In the frontend application's `app.component.ts` constructor, ensure the following line is present: `(<any>window).websocket_connected = true;`.
-This is used to signal to the test framework that the frontend has successfully connected to the backend via websockets.
+Playwright waits for `window.websocket_connected` to become `true` after
+participant registration. Generated app roots publish this flag. Custom app
+roots should publish it using the `ClientCommandManager` readiness callback.

@@ -172,6 +172,10 @@ public class BEDecorator extends AbstractDecorator {
     clientDelegationManagerDecorator.transform(cdAST, decoratedAST);
     Log.debug("After decorator: ClientDelegationManagerDecorator", BEDecorator.class.getName());
 
+    MockDelegationManagerDecorator mockDelegationManagerDecorator = new MockDelegationManagerDecorator(glex);
+    mockDelegationManagerDecorator.transform(cdAST, decoratedAST);
+    Log.debug("After decorator: MockDelegationManagerDecorator", BEDecorator.class.getName());
+
     ManagerImplDecorator managerImplDecorator = new ManagerImplDecorator(glex);
     managerImplDecorator.transform(cdAST, decoratedAST);
     Log.debug("After decorator: ManagerImplDecorator", BEDecorator.class.getName());
@@ -230,16 +234,16 @@ public class BEDecorator extends AbstractDecorator {
       ShellAPIClassDecorator shellApiClassDecorator = new ShellAPIClassDecorator(glex, hwPath, supportedDesers);
       shellApiClassDecorator.transform(cdAST, decoratedAST);
       Log.debug("After decorator: ShellAPIClassDecorator", ShellAPIClassDecorator.class.getName());
+
+      ShellApplicationDecorator shellApplicationDecorator = new ShellApplicationDecorator(glex);
+      shellApplicationDecorator.transform(cdAST, decoratedAST);
+      Log.debug("After decorator: ShellApplicationDecorator", BEDecorator.class.getName());
     }
 
     if (spring) {
       ServerApplicationDecorator serverApplicationDecorator = new ServerApplicationDecorator(glex, neo4j_as_default_database);
       serverApplicationDecorator.transform(cdAST, decoratedAST);
       Log.debug("After decorator: ServerApplicationDecorator", BEDecorator.class.getName());
-
-      ShellApplicationDecorator shellApplicationDecorator = new ShellApplicationDecorator(glex);
-      shellApplicationDecorator.transform(cdAST, decoratedAST);
-      Log.debug("After decorator: ShellApplicationDecorator", BEDecorator.class.getName());
     }
 
     glex.replaceTemplate("cd2java.Imports", new TemplateHookPoint("umlp.Imports"));

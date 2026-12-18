@@ -1,0 +1,16 @@
+package home;
+
+import TestModule.Person;
+import TestModule.Greeter;
+import mc.fenix.arrange.GemColumn;
+import mc.fenix.basic.GemText;
+
+// Uses a class of the module's domain:
+// - the page must get a routing id for person and load it, like for a class of the app's domain;
+// - greetPerson(person) must pass person.getGemId() to the command, not the object
+page PersonPage(Person person, Greeter greeter) {
+  content@GemColumn(components = [
+    personName@GemText(value = person.name),
+    greeting@GemText(value = greeter.greetPerson(person))
+  ]);
+}

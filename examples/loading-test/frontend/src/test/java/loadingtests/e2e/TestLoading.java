@@ -21,6 +21,7 @@ import java.util.stream.Collectors;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static loadingtests.e2e.E2EUtil.createDummyData;
+import static loadingtests.e2e.E2EUtil.waitUntilLoaded;
 import static loadingtests.e2e.E2EUtil.isLoadedAnimalFunction;
 import static loadingtests.e2e.E2EUtil.isLoadedFoodFunction;
 import static loadingtests.e2e.E2EUtil.isLoadedPersonFunction;
@@ -78,9 +79,10 @@ public class TestLoading extends AbstractLoadingTestsE2ETest {
     // We need this to ensure that all Client Request were answered from the Backend
     page.waitForLoadState(LoadState.NETWORKIDLE);
 
-    // Assert person was loaded
-    assertEquals(Boolean.TRUE,page.evaluate(isLoadedPersonFunction,
-        gemIdOfPersonWithAnimals.intValue()));
+    waitUntilLoaded(page, isLoadedPersonFunction, List.of(gemIdOfPersonWithAnimals));
+    List<Long> attachedGemIds = LoadingTestsManager.getPersonSure(gemIdOfPersonWithAnimals).getPetList()
+        .stream().map(Animal::getGemId).toList();
+    waitUntilLoaded(page, isLoadedAnimalFunction, attachedGemIds);
 
     // Assert no other person was loaded
     // Fails because pet <-> owner is bidirectional
@@ -90,7 +92,6 @@ public class TestLoading extends AbstractLoadingTestsE2ETest {
       }
     });
 
-    List<Long> attachedGemIds = LoadingTestsManager.getPersonSure(gemIdOfPersonWithAnimals).getPetList().stream().map(Animal::getGemId).toList();
     animalGemIds.forEach(id -> {
       if (attachedGemIds.contains(id)) {
         assertEquals(Boolean.TRUE, page.evaluate(isLoadedAnimalFunction, id.intValue()), "Animal gemId=" + id + " was not loaded, " + attachedGemIds);
@@ -109,10 +110,7 @@ public class TestLoading extends AbstractLoadingTestsE2ETest {
     navAndWait(page, "/test_load_all/DisplayAnimals");
     page.waitForLoadState(LoadState.NETWORKIDLE);
 
-    // Assert animals were loaded
-    animalGemIds.forEach(id -> {
-      assertEquals(Boolean.TRUE,page.evaluate(isLoadedAnimalFunction,id.intValue()));
-    });
+    waitUntilLoaded(page, isLoadedAnimalFunction, animalGemIds);
 
     // Assert that animals are displayed
     assertThat(page.locator(GemText.selector())).hasCount(animalGemIds.size());
@@ -123,11 +121,7 @@ public class TestLoading extends AbstractLoadingTestsE2ETest {
     Log.info("Building new animal now.", this.getClass().getName());
     Long gemId = LoadingTestsManager.animalBuilder().name("animalName").legs(0).food(Set.of()).build().get().getGemId();
 
-    // Give client and server time to synchronize
-    page.waitForLoadState(LoadState.NETWORKIDLE);
-
-    // Assert that new animal was synchronized
-    assertEquals(Boolean.TRUE,page.evaluate(isLoadedAnimalFunction,gemId.intValue()));
+    waitUntilLoaded(page, isLoadedAnimalFunction, List.of(gemId));
 
     // and is also displayed
     assertThat(page.locator(GemText.selector())).hasCount(animalGemIds.size() + 1);
@@ -159,7 +153,8 @@ public class TestLoading extends AbstractLoadingTestsE2ETest {
     Assertions.assertEquals("aB", person.getPet(1).getName());
     // Remove the first/favourite pet, which should be aA
     page.locator(GemButton.selector()).click();
-    // And assert, that we have removed the correct element
+    // Wait for removal of the first pet to reach the backend.
+    page.waitForCondition(() -> person.sizePets() == 2);
     Assertions.assertEquals("aB", person.getPet(0).getName());
     // TODO: No guarantee for the tests after this point
     assertThat(page.locator(GemText.selector()).nth(0)).hasText("aB");

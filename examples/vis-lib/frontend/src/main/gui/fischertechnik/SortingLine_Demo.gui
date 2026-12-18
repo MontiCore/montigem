@@ -13,59 +13,59 @@ page SortingLine_Demo(FischertechnikSortingLineState state){
     components = [
       @GemCheckBoxInput(
         id="pump-running",
-        labelText="Pumpe läuft",
+        labelText="Pump running",
         checked=state.pumpRunning
       ),
       @GemCheckBoxInput(
         id="pusher1",
-        labelText="Schieber 1 aktiv",
+        labelText="Pusher 1 extended",
         checked=state.pusher1Extended
       ),
       @GemCheckBoxInput(
         id="pusher2",
-        labelText="Schieber 2 aktiv",
+        labelText="Pusher 2 extended",
         checked=state.pusher2Extended
       ),
       @GemCheckBoxInput(
         id="pusher3",
-        labelText="Schieber 3 aktiv",
+        labelText="Pusher 3 extended",
         checked=state.pusher3Extended
       ),
       @GemCheckBoxInput(
         id="belt-running",
-        labelText="Laufband läuft",
+        labelText="Belt running",
         checked=state.beltRunning
       ),
 
       @GemCheckBoxInput(
         id="barrier1",
-        labelText="Lichtschranke 1 aktiv",
+        labelText="Light barrier 1 interrupted",
         checked=state.barrierIndicator1On
       ),
       @GemCheckBoxInput(
         id="barrier2",
-        labelText="Lichtschranke 2 aktiv",
+        labelText="Light barrier 2 interrupted",
         checked=state.barrierIndicator2On
       ),
       @GemCheckBoxInput(
         id="barrier3",
-        labelText="Lichtschranke 3 aktiv",
+        labelText="Light barrier 3 interrupted",
         checked=state.barrierIndicator3On
       ),
       @GemCheckBoxInput(
         id="barrierFeed1",
-        labelText="Lichtschranke 1 (Feed) aktiv",
+        labelText="Feed light barrier 1 interrupted",
         checked=state.barrierIndicatorFeed1On
       ),
       @GemCheckBoxInput(
         id="barrierFeed2",
-        labelText="Lichtschranke 2 (Feed) aktiv",
+        labelText="Feed light barrier 2 interrupted",
         checked=state.barrierIndicatorFeed2On
       ),
 
       @GemTextInput(
         id="color-sensor",
-        labelText="Farb-Sensor",
+        labelText="Color sensor",
         inputType="text",
         entry=state.colorSensor
       )

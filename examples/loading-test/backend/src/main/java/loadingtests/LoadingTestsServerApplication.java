@@ -4,8 +4,6 @@ import de.se_rwth.commons.logging.Log;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
-import org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration;
-import org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration;
 
 import jakarta.annotation.PostConstruct;
 import java.io.IOException;
@@ -16,9 +14,9 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
-@SpringBootApplication(exclude = {DataSourceAutoConfiguration.class,
-    HibernateJpaAutoConfiguration.class}, scanBasePackages = {"umlp.backendrte.service.websocket",
-    "umlp.backendrte.service.rest"})
+@SpringBootApplication(
+    scanBasePackages = {"umlp.backendrte.service.websocket", "umlp.backendrte.service.rest"}
+)
 public class LoadingTestsServerApplication extends LoadingTestsServerApplicationTOP {
 
   public static void main(String[] args) {

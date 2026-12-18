@@ -14,7 +14,7 @@ Shows a [Digital Twin](https://www.se-rwth.de/essay/Digital-Twin-Definition/) fo
 The IMM produces plastic figures based on orders coming in from a webshop.
 The digital twin allows the operator to monitor the production, run simulations to optimize production parameters, and analyze collected data from the digital shadows.
 
-### [Information System Demo/ePHA](https://umlp.demos.se.rwth-aachen.de/gui/login/LoginPage) { .project-link }
+### [Information System Demo/ePHA](https://umlp.demos.se.rwth-aachen.de) { .project-link }
 
 Shows an internal enterprise information system built with MontiGem for doctoral and habilitation proceedings at RWTH Aachen University.
 Faculty 1 offices use ePHA to make dissertations and habilitation documents available online for a set period.

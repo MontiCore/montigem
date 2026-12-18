@@ -6,7 +6,7 @@ import mc.fenix.basic.GemButton;
 import mc.fenix.basic.GemText;
 
 component SyncDetails(?boolean dialogOpen = false) {
-  moreInfoButton@GemButton(label = "More info", leftClick = openDetails());
+  moreInfoButton@GemButton(label = "More Info", width = "100%", margin = "0", leftClick = openDetails());
   detailsDialog@GemDialog(isOpen = dialogOpen, component =
     collabSyncPanel@GemColumn(width = "540px", rowGap = "12px", components = [
       syncTitle@GemText(value = "How synchronization works", weight = "bold", size = "1.25rem"),
