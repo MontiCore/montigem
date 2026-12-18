@@ -20,7 +20,7 @@ services:
       - ./db_data:/var/lib/postgresql/data/   # keeps the data across restarts and updates
 
   backend:
-    image: registry.git.rwth-aachen.de/monticore/umlp/kitchencompanion_backend:latest
+    image: registry.git.nrw/monticore/umlp-anwendungen/montigem-pipeline/kitchencompanion_backend:latest
     environment:
       - UMLP_DEPLOYED_DOMAIN=${SERVER_URL:?missing in .env - run setup.sh first}   # allowed websocket origin
       - deploy=true                                                                 # no demo users/data
@@ -35,7 +35,7 @@ services:
         condition: service_healthy
 
   frontend:
-    image: registry.git.rwth-aachen.de/monticore/umlp/kitchencompanion_frontend:latest
+    image: registry.git.nrw/monticore/umlp-anwendungen/montigem-pipeline/kitchencompanion_frontend:latest
     environment:
       - UMLP_DEPLOYED_DOMAIN=${SERVER_URL:?missing in .env - run setup.sh first}   # "http://..." = plain HTTP, no certificate
     ports:

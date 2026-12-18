@@ -10,10 +10,10 @@ Three containers run on the VM with Docker Compose:
 | `frontend` | Caddy: serves the Angular app on port 80 and forwards `/umlp/api` to the backend |
 
 You don't build anything yourself. On every push to `dev`, the CI pipeline builds both app images and
-pushes them to the RWTH GitLab container registry:
+pushes them to the git.nrw GitLab container registry:
 
-- `registry.git.rwth-aachen.de/monticore/umlp/kitchencompanion_backend:latest`
-- `registry.git.rwth-aachen.de/monticore/umlp/kitchencompanion_frontend:latest`
+- `registry.git.nrw/monticore/umlp-anwendungen/montigem-pipeline/kitchencompanion_backend:latest`
+- `registry.git.nrw/monticore/umlp-anwendungen/montigem-pipeline/kitchencompanion_frontend:latest`
 
 The VM pulls them from there. **These images contain the latest `dev`**, not your local changes or
 unmerged branches. To deploy those, see [Deploying a local build](#appendix-deploying-a-local-build).
@@ -82,7 +82,7 @@ If you're unsure, ask whoever gave you the VM.
 ## 3. Log in to the GitLab registry (once)
 
 ```bash
-docker login -u gitlab+deploy-token-1592 registry.git.rwth-aachen.de
+docker login -u <GITLAB_DEPLOY_TOKENNAME> registry.git.nrw
 ```
 
 Paste `<GITLAB_TOKEN>` when it asks for the password. Docker saves the login in `~/.docker/config.json`
@@ -133,8 +133,8 @@ bash ~/kitchencompanion/start.sh
 It runs these commands in `~/kitchencompanion`, using `docker-compose` if `docker compose` isn't installed:
 
 ```bash
-docker pull registry.git.rwth-aachen.de/monticore/umlp/kitchencompanion_backend:latest
-docker pull registry.git.rwth-aachen.de/monticore/umlp/kitchencompanion_frontend:latest
+docker pull registry.git.nrw/monticore/umlp-anwendungen/montigem-pipeline/kitchencompanion_backend:latest
+docker pull registry.git.nrw/monticore/umlp-anwendungen/montigem-pipeline/kitchencompanion_frontend:latest
 
 docker compose down
 docker compose create --force-recreate --no-build
@@ -318,7 +318,7 @@ On your machine, from the repository root:
 
 ```powershell
 # -Djib.from.image switches to the public Docker Hub base image: the default base image in build.gradle
-# is in the private RWTH registry and needs a login (otherwise jib hangs with "The base image requires auth").
+# is in the private git.nrw registry and needs a login (otherwise jib hangs with "The base image requires auth").
 gradle :examples:kitchencompanion:backend:jibDockerBuild -Djib.to.image=kitchencompanion/backend -Djib.from.image=eclipse-temurin:21-jre
 gradle :examples:kitchencompanion:frontend:buildImageLocal      # produces image "kitchencompanion/frontend"
 

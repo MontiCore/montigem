@@ -3,7 +3,7 @@
 # Use it for the first start and for every update. See DEPLOY.md.
 #
 # Put this file next to docker-compose.yml on the VM and run:   bash start.sh
-# Requires, once before:  docker login -u <GITLAB_DEPLOY_TOKENNAME> registry.git.rwth-aachen.de
+# Requires, once before:  docker login -u <GITLAB_DEPLOY_TOKENNAME> registry.git.nrw
 #                         bash setup.sh
 
 set -euo pipefail
@@ -31,8 +31,8 @@ else
 fi
 
 echo "==> Pulling images"
-docker pull registry.git.rwth-aachen.de/monticore/umlp/kitchencompanion_backend:latest
-docker pull registry.git.rwth-aachen.de/monticore/umlp/kitchencompanion_frontend:latest
+docker pull registry.git.nrw/monticore/umlp-anwendungen/montigem-pipeline/kitchencompanion_backend:latest
+docker pull registry.git.nrw/monticore/umlp-anwendungen/montigem-pipeline/kitchencompanion_frontend:latest
 
 echo "==> Restarting containers"
 $COMPOSE down
