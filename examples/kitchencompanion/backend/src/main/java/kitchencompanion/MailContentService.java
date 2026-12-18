@@ -3,6 +3,7 @@ package kitchencompanion;
 import jsweet.lang.Erased;
 
 import java.text.NumberFormat;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.time.format.TextStyle;
@@ -43,6 +44,7 @@ public abstract class MailContentService {
   private static String invoice(User user, Receipt receipt, String lang) {
     boolean deu = !ENG.equals(lang);
     String text = (deu ? "Hallo " : "Hello ") + user.getName() + " " + user.getLastName() + ",<br>" +
+        newYearGreeting(lang, LocalDate.now()) +
         (deu ? "Ihre KitchenCompanion-Rechnung vom " + getDate(DEU) + " ist verfügbar.<br><br>"
             : "Your KitchenCompanion invoice from " + getDate(ENG) + " is now available.<br><br>");
     if (receipt.getDebt() > 0) {
@@ -77,6 +79,13 @@ public abstract class MailContentService {
           "Your KitchenCompanion System<br><br>" +
           "---<br>" +
           "This email was generated automatically. Please do not reply to this address.<br>");
+  }
+
+  static String newYearGreeting(String lang, LocalDate today) {
+    if (today.getMonthValue() != 1) {
+      return "";
+    }
+    return ENG.equals(lang) ? "<strong>Happy New Year!</strong><br>" : "<strong>Frohes neues Jahr!</strong><br>";
   }
 
   private static String line(String label, double value, String lang) {

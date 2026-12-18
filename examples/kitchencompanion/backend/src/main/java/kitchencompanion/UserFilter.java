@@ -1,5 +1,8 @@
 package kitchencompanion;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Filter predicates for the alphabet search.
  */
@@ -62,10 +65,28 @@ public class UserFilter {
     return initials.contains(initial) ? initials : initials + initial;
   }
 
+  public static List<User> inPanelOrder(List<User> users, KitchenCompanionRole role) {
+    List<User> ordered = new ArrayList<>();
+    if (users == null) {
+      return ordered;
+    }
+    List<User> extras = new ArrayList<>();
+    for (User user : users) {
+      if (role == KitchenCompanionRole.USER && user.getRole() == KitchenCompanionRole.EXTRA) {
+        extras.add(user);
+      } else {
+        ordered.add(user);
+      }
+    }
+    ordered.addAll(extras);
+    return ordered;
+  }
+
   private static boolean hasRole(User user, KitchenCompanionRole role) {
     if (role == KitchenCompanionRole.USER) {
       return user.getRole() == KitchenCompanionRole.USER
-          || user.getRole() == KitchenCompanionRole.ADMIN;
+          || user.getRole() == KitchenCompanionRole.ADMIN
+          || user.getRole() == KitchenCompanionRole.EXTRA;
     }
     return user.getRole() == role;
   }
