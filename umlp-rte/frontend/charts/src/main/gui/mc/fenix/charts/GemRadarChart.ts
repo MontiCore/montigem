@@ -98,6 +98,7 @@ export class GemRadarChart extends GemRadarChartComponent implements OnInit, Aft
         tickfont: { size: 12 }
       },
       angularaxis: {
+        type: 'category',
         visible: true,
         showticklabels: true,
         tickfont: { size: 12 },
