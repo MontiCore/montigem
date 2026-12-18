@@ -20,8 +20,8 @@
 BEGIN;
 
 CREATE TEMP TABLE new_users (name, last_name, nickname, balance, email, role) AS VALUES
--- name, last_name, nickname, balance, email, role   (generated from 'Namensliste Getränke.xlsx')
-  ('Max'  , 'Mustermann'        , 'MMu'       , 0.0, 'mustermann@se-rwth.de'       , 'VIP')
+-- name, last_name, nickname, balance, email, role
+  ('Max'  , 'Mustermann'        , 'MMu'       , 0.0, 'mustermann@example.com'      , 'VIP')
 -- add more
 ;
 
