@@ -1,0 +1,17 @@
+/* (c) https://github.com/MontiCore/monticore */
+package common;
+
+import mc.fenix.arrange.GemColumn;
+import common.MarkdownFile;
+
+/**
+  Text page of the demonstrator. The text itself lives in HowItWorks.md next to this
+  model (rendered by common.MarkdownFile), so it can be edited as plain Markdown.
+*/
+page HowItWorks() {
+  docPage@GemColumn(width = "100%", height = "auto", hAlign = "center", components = [
+    docText@GemColumn(width = "100%", height = "auto", components = [
+      @MarkdownFile(path = "common/HowItWorks.md")
+    ])
+  ]);
+}

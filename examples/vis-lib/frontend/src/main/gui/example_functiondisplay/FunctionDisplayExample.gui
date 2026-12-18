@@ -10,6 +10,31 @@ import mc.fenix.arrange.GemColumn;
 import mc.fenix.basic.GemText;
 import common.ExamplePage;
 
+/**
+  **What you see:** four displays. Click a function, port or channel to select it
+  (and click again to deselect); the status line above shows what was clicked.
+  Click the background to clear the selection. Drag to pan, hold Ctrl and scroll
+  to zoom; the home button resets the view.
+
+  1. A small model: function `a` sends via one channel to `b`, `c` and `d`; each
+     function has a burger menu with the actions *Navigation* and *Details*.
+  2. Colored functions, ports and channels, without minimap and reset button.
+  3. A long chain of functions.
+  4. Functions shown as images (`imageUrl`).
+
+  **How it is built:**
+
+  - The handwritten `FunctionDisplayExample.java` builds the four models in
+    `getData()`, `getColoredData()`, `getWideData()` and `getImageData()`.
+  - The page parameters `selectedChannels`, `selectedFunctions` and
+    `selectedPorts` are passed to all four displays, so a selection is shared
+    between them. The click handlers in the Java class update them with the
+    setters.
+  - The context menu entries are created in the overridden
+    `initContextMenuActions()`. Overriding `init<Parameter>()` is how you give a
+    page parameter its initial value in Java; `initClickedInfo()` does the same
+    for the status text.
+*/
 page FunctionDisplayExample(List<Channel4Display> selectedChannels, List<Function4Display> selectedFunctions, List<Port4Display> selectedPorts, List<FunctionAction> contextMenuActions, String clickedInfo) {
   @ExamplePage(
     component = @GemColumn(components = [

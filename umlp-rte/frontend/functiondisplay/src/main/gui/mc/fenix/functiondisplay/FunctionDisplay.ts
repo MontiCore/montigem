@@ -1,6 +1,6 @@
 /* (c) https://github.com/MontiCore/monticore */
 
-import {Component, ElementRef, Input, ViewChild} from "@angular/core";
+import {ChangeDetectorRef, Component, ElementRef, inject, Input, ViewChild} from "@angular/core";
 import { CommonModule } from '@angular/common';
 import { config, FunctionDisplayComponent } from '../../../../../../build/gui2java2ts/mc/fenix/functiondisplay/FunctionDisplayComponent';
 import ELK from 'elkjs/lib/elk.bundled';
@@ -67,6 +67,9 @@ export class FunctionDisplay extends FunctionDisplayComponent {
 
   /** Internal ID for the root wrapper node. */
   private static wrapperId = '----------------'
+
+  // the context menu is opened from DOM event listeners on the SVG, so the view has to be marked for checking
+  private cdRef = inject(ChangeDetectorRef);
 
   constructor() {
     super();
@@ -1055,19 +1058,23 @@ export class FunctionDisplay extends FunctionDisplayComponent {
     this.contextMenuX = event.clientX - rect.left;
     this.contextMenuY = event.clientY - rect.top;
     this.contextMenuVisible = true;
+    this.cdRef.markForCheck();
   }
 
   public closeContextMenu() {
     this.contextMenuVisible = false;
+    this.cdRef.markForCheck();
   }
 
   /**
    * Executes the specific callback of a context menu action.
    */
-  public handleContextMenuClick(action: FunctionAction) {
+  public async handleContextMenuClick(action: FunctionAction) {
     this.closeContextMenu();
     if (action.getFunctionClick() && this.contextMenuTargetFunction) {
-        action.getFunctionClick()(this.contextMenuTargetFunction);
+        // the action may be asynchronous (transpiled Java); re-render once it has changed the state
+        await action.getFunctionClick()(this.contextMenuTargetFunction);
+        this.cdRef.markForCheck();
     }
   }
 

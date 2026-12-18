@@ -16,6 +16,37 @@ import person.CreatePerson;
 import person.PieChart;
 import common.ExamplePage;
 
+/**
+  # Person Overview
+
+  This page is not about a single component: it is a small **data-centric page**
+  as you would build it in a real MontiGem app. It creates persons, connects them
+  as friends and lists everything that is stored in the backend.
+
+  **What you see:** a form to create a new person (name, birthday, role, address,
+  about me), two dropdowns and a button to add a friend to a person, and below the
+  list of all persons with their address and friends.
+
+  **How it is built:**
+
+  - `page SimpleOverview(List<Person> persons, ?int personId, ?int friendId)`:
+  because `Person` is a class of the domain model, MontiGem loads all persons from
+  the backend and keeps the list up to date. `personId` and `friendId` hold the
+  selection of the two dropdowns.
+  - `@CreatePerson()` is a **create form** generated from the domain model (see
+  `person/CreatePerson.gui`, listed under `guiCreateModels` in `build.gradle`).
+  Its handwritten Java fills in the address before the person is saved.
+  - The dropdown options come from the handwritten `SimpleOverview.java`:
+  `getPersonOptions()` turns every person into an `Option(gemId, name)`,
+  `getPotentialFriends()` leaves out the selected person and their friends.
+  - `addFriend(personId, friendId)` looks both persons up with
+  `DomainManager.personOpt(...)` and calls `person.addFriends(friend)`. The change
+  is sent to the backend, and the list below updates by itself; there is no
+  refresh code.
+  - `@iterate(Person p : persons)` and the nested `@iterate(Person f : p.friends)`
+  render the list; attributes of associated objects are accessed with dots, e.g.
+  `p.address.street`.
+*/
 page SimpleOverview(List<Person> persons, ?int personId, ?int friendId) {
   @ExamplePage(
     component = @GemColumn(rowGap = "10px", width = "50%", components = [

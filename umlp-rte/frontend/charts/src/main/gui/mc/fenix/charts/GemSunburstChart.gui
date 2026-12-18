@@ -16,20 +16,28 @@ import mc.fenix.charts.GemChartTypes.LegendPosition;
   chart is useful when the data has a hierarchical structure with multiple nested
   levels that should be shown at once.
 
-  For example, it can be used to visualize the folder structure of a file system,
-  or the breakdown of a company's revenue by region and then by product line.
+  For example, it can split persons by year of birth into groups and each group
+  into narrower year ranges, as the example below does. Other uses are the folder
+  structure of a file system, or a company's revenue by region and then by product
+  line.
+
+  The data is a tree: each `GemSunburstData` node has an `entry` (`label` and
+  `value`) and a list of `subEntries`, which are `GemSunburstData` nodes
+  themselves.
 */
 component GemSunburstChart (
-  /** The hierarchical data to be displayed in the chart. */
+  /** The hierarchical data to be displayed in the chart: the root `GemSunburstData` node of the tree. */
   GemSunburstData data,
   /** **Deprecated.** Legacy, short data format kept for backwards compatibility. */
   GemSDNshort dataShort,
   /** Colors used for the layers/segments of the chart. */
   List<String> colors,
-  /** Whether errors in the input data are ignored instead of raised. */
+  /** Whether inconsistent input data is ignored instead of raising an error. */
   Boolean ignoreError,
   /** Whether the chart's configuration panel is shown. */
   boolean showConfig = false,
+  /** Whether the chart's toolbar (screenshot, zoom, pan, ...) is shown at the top right. */
+  boolean showAdvancedConfig = false,
   /** Position of the legend relative to the plot (default: BOTTOM). NONE hides the legend. */
   LegendPosition legendPosition
 )

@@ -12,7 +12,7 @@
 # job list.
 #
 # Required environment variables:
-#   GITLAB_HOST            GitLab hostname, e.g. "gitlab.example.com" (default: gitlab.com)
+#   GITLAB_HOST            GitLab hostname, e.g. "gitlab.example.com" (default: gitlab.git.nrw)
 #   GITLAB_PROJECT_ID      Project ID or URL-encoded path
 #   GITLAB_REF             Branch or tag to run the pipeline on
 #   GITLAB_TRIGGER_TOKEN   Pipeline trigger token
@@ -35,13 +35,13 @@
 
 set -euo pipefail
 
-host="${GITLAB_HOST:-git.rwth-aachen.de}" # Default is RWTH GitLab
+host="${GITLAB_HOST:-gitlab.git.nrw}" # Default is the GitLab of git.nrw
 case "$host" in
     http://*|https://*) ;;
     *) host="https://${host}" ;;
 esac
 
-project_id="${GITLAB_PROJECT_ID:-129999}" # Default is montigem-pipeline project
+project_id="${GITLAB_PROJECT_ID:-monticore%2Fumlp-anwendungen%2Fmontigem-pipeline}" # Default is montigem-pipeline project
 ref="${GITLAB_REF:?GITLAB_REF is required}"
 trigger_token="${GITLAB_TRIGGER_TOKEN:?GITLAB_TRIGGER_TOKEN is required}"
 access_token="${GITLAB_ACCESS_TOKEN:?GITLAB_ACCESS_TOKEN is required}"

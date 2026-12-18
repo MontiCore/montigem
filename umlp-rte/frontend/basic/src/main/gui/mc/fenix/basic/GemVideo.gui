@@ -2,7 +2,8 @@
 package mc.fenix.basic;
 
 /**
-  The component shows a video on a web page.
+  The component embeds a video player on a web page. The file is given by
+  `source`, either a URL or a path relative to the app root.
 */
 component GemVideo(
   /**
