@@ -5,6 +5,22 @@ import mc.fenix.cad.GemCAD;
 import mc.fenix.cad.GemCADTypes.Marker;
 import common.ExamplePage;
 
+/**
+  **What you see:** a model with three parts. Drag to rotate, scroll to zoom.
+  Hovering over the blue or green part shows its label; clicking the red or blue
+  part shows a message.
+
+  **How it is built:**
+
+  - `filePath = "assets/cad/test.gltf"` points to the model in the frontend's
+    `assets` folder.
+  - `markers` makes the three root nodes `red`, `blue` and `green` interactive.
+    `Marker("", "red")` has an empty label, so the red part shows no tooltip but
+    is still highlighted and clickable.
+  - `onNodeClick = handleNodeClick()`: the handwritten `GemCADExample.java`
+    returns a `Consumer<String>` that receives the clicked node's name and reacts
+    to `"red"` and `"blue"`.
+*/
 page GemCADExample() {
   @ExamplePage(
     component = cad@GemCAD(

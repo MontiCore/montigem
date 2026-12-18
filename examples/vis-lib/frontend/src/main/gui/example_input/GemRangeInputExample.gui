@@ -7,6 +7,16 @@ import mc.fenix.input.GemDualRangeInput;
 import common.ExamplePage;
 import mc.fenix.arrange.GemColumn;
 
+/**
+  **What you see:** horizontal and vertical sliders, some with labeled tick marks
+  or snapping, and two `GemDualRangeInput` sliders for a price and a temperature
+  range.
+
+  **How it is built:** only the model. The sliders here are not bound to
+  anything, so the selected values are not used. In your app, bind them to
+  variables: `value = myValue` for `GemRangeInput`, and `startValue` / `endValue`
+  for `GemDualRangeInput`.
+*/
 page GemRangeInputExample() {
   @ExamplePage(
     component = @GemColumn(components = [

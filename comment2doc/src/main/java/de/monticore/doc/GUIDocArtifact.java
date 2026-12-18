@@ -95,8 +95,27 @@ public class GUIDocArtifact {
     return this.modelExamples.containsKey(example);
   }
 
+  /** The doc comment of an example model's page or component, which explains the example. */
+  protected static final Pattern EXAMPLE_DOC_COMMENT =
+      Pattern.compile("/\\*\\*(?:(?!\\*/).)*\\*/\\s*(?=(?:page|component)\\s)", Pattern.DOTALL);
+
+  /** The example model; its doc comment is shown as text instead, see {@link #getExampleDescription}. */
   public String getExampleModel(String example) {
-    return this.modelExamples.get(example);
+    return EXAMPLE_DOC_COMMENT.matcher(this.modelExamples.get(example)).replaceFirst("");
+  }
+
+  public boolean hasExampleDescription(String example) {
+    return this.modelExamples.containsKey(example)
+        && EXAMPLE_DOC_COMMENT.matcher(this.modelExamples.get(example)).find();
+  }
+
+  /** The doc comment of the example model as Markdown. */
+  public String getExampleDescription(String example) {
+    Matcher matcher = EXAMPLE_DOC_COMMENT.matcher(this.modelExamples.get(example));
+    if (!matcher.find()) {
+      return "";
+    }
+    return PrintUtil.docCommentToMarkdown(matcher.group().strip());
   }
 
   public boolean hasExampleImage(String example) {

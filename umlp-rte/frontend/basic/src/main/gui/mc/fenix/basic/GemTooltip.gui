@@ -4,6 +4,10 @@ package mc.fenix.basic;
 /**
   Tooltip shows a short text when the user hovers over or focuses the wrapped
   component.
+
+  The wrapped component is passed as a parameter, e.g.
+  `component = @GemButton(...)`. Components that take other components as
+  parameters are common in MontiGem, e.g. `GemCard` and `GemDialog`.
 */
 component GemTooltip(
   /** Text displayed in the tooltip. If empty, no tooltip is shown. */
