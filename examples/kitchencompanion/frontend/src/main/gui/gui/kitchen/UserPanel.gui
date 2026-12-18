@@ -9,7 +9,7 @@ import KitchenCompanion.KitchenCompanionRole;
 
 component UserPanel(List<User> allUsers, String searchLetter, boolean adminPage, KitchenCompanionRole role){
   userGrid@GemRow(hAlign = "center", colGap = "1rem", rowGap = "1rem", wrap = "wrap", components = [
-    @iterate(User user : allUsers){
+    @iterate(User user : inPanelOrder(allUsers, role)){
       @guard(search(searchLetter, user, role)) {
         userButton@GemButton(
           label = user.formattedName,

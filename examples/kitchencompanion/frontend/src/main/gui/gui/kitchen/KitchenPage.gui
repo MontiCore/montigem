@@ -27,7 +27,6 @@ page KitchenPage(List<User> users, String searchLetter = "") {
     scrollableContent = [
       leadPanel@UserPanel(allUsers = users, searchLetter = searchLetter, adminPage = false, role = KitchenCompanionRole.VIP),
       ordinaryPanel@UserPanel(allUsers = users, searchLetter = searchLetter, adminPage = false, role = KitchenCompanionRole.USER),
-      extraPanel@UserPanel(allUsers = users, searchLetter = searchLetter, adminPage = false, role = KitchenCompanionRole.EXTRA),
       hiwiPanel@UserPanel(allUsers = users, searchLetter = searchLetter, adminPage = false, role = KitchenCompanionRole.HIWI)
     ],
     footer = adminFooter@Footer(
