@@ -11,6 +11,7 @@ import standalone.com.sun.tools.javac.util.Context;
 import standalone.com.sun.tools.javac.util.List;
 import standalone.com.sun.tools.javac.util.Name;
 import standalone.com.sun.tools.javac.util.Names;
+import standalone.com.sun.tools.javac.util.Position;
 
 import javax.tools.JavaFileManager;
 import javax.tools.ToolProvider;
@@ -40,8 +41,8 @@ public class SunTypesHelper {
     standalone.com.sun.tools.javac.tree.JCTree.JCTypeApply behSub = treeMaker.TypeApply(treeMaker.Ident(sunNames.fromString("rxjs.BehaviorSubject")), type);
     behSub.type = this.behaviorSubject.type;
     behSub.clazz.type = behSub.type;
-    behSub.clazz.pos = 42;
-    behSub.pos = 42;
+    behSub.clazz.pos = Position.NOPOS;
+    behSub.pos = Position.NOPOS;
 
     JCTree.JCNewClass init = treeMaker.NewClass(null,
         standalone.com.sun.tools.javac.util.List.nil(),  // type arguments
@@ -49,14 +50,14 @@ public class SunTypesHelper {
         standalone.com.sun.tools.javac.util.List.of(treeMaker.Literal(TypeTag.BOT, null)), // (null) is the initial value
         null
     );
-    init.args.get(0).pos = 42;
+    init.args.get(0).pos = Position.NOPOS;
     init.args.get(0).type = Type.noType;
     init.type = new Type.MethodType(standalone.com.sun.tools.javac.util.List.of(Type.noType),
         behaviorSubject.type,
         standalone.com.sun.tools.javac.util.List.nil(),
         behaviorSubject.type.tsym);
     init.constructor = new Symbol.MethodSymbol(Flags.MethodFlags | Flags.PUBLIC, behaviorSubject.name, init.type, behaviorSubject);
-    init.setPos(42);
+    init.setPos(Position.NOPOS);
 
     // Content is irrelevant. Is identified via name and printed in GUIComponentAdapter
     Name name = sunNames.fromString(variableName);
@@ -67,8 +68,8 @@ public class SunTypesHelper {
         init
     );
 
-    jcVariableDecl.setPos(42);
-    jcVariableDecl.startPos = 42;
+    jcVariableDecl.setPos(Position.NOPOS);
+    jcVariableDecl.startPos = Position.NOPOS;
     jcVariableDecl.type = this.behaviorSubject.type;
     if (jcVariableDecl.type == null || jcVariableDecl.type.tsym == null)
       throw new RuntimeException("type must not be null");
@@ -104,7 +105,7 @@ public class SunTypesHelper {
 
   public standalone.com.sun.tools.javac.tree.JCTree.JCLiteral getNewLiteral(String name) {
     JCTree.JCLiteral result = treeMaker.Literal(TypeTag.CLASS, name);
-    result.pos = 42;
+    result.pos = Position.NOPOS;
     result.type = this.behaviorSubject.type;
     return result;
   }
@@ -119,7 +120,7 @@ public class SunTypesHelper {
         new Symbol.ClassSymbol(1073741825, sN,
             new Symbol.PackageSymbol(sunNames.fromString("java.util"), null)));
     result.sym = new Symbol.VarSymbol(Flags.PRIVATE, sunName, type, null);
-    result.pos = 42;
+    result.pos = Position.NOPOS;
     result.type = this.behaviorSubject.type;
     return result;
   }
