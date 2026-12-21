@@ -8,6 +8,15 @@ import common.ExamplePage;
 import mc.fenix.arrange.GemColumn;
 import mc.fenix.input.GemTextInputTypes.GemTextInputValidity;
 
+/**
+  **What you see:** for each stock in the database, its date in five variants:
+  date only, time only, date and time, disabled, and with a validation error.
+
+  **How it is built:** the page parameter `List<Stock> stocks` loads all stocks
+  from the backend. `entry = s.date` binds each field to the stock's `date`
+  attribute (a `LocalDateTime`) in both directions, so a change is saved
+  automatically. The validation error is set with `validity`.
+*/
 page GemDateInputExample(List<Stock> stocks) {
   @ExamplePage(
     component = @GemColumn(components = [

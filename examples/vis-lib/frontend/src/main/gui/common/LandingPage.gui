@@ -15,6 +15,8 @@ import example_input.InputOverview;
 import example_arrange.ArrangeOverview;
 import example_charts.ChartsOverview;
 import common.OtherOverview;
+import common.HowItWorks;
+import common.AboutMontiGem;
 
 page LandingPage(
     ?String demoCode
@@ -33,7 +35,11 @@ page LandingPage(
         components = [
             @GemIcon(name = "analytics", size = "100px", color = "white"),
             @GemText(value = "MontiGem Visualization Library", size = "3rem", weight = "bold", color = "white", height = "auto", width = "auto"),
-            @GemText(value = "A comprehensive collection of charts and UI components for MontiGem applications.", size = "1.5rem", color = "#e0e0e0", height = "auto", width = "auto")
+            @GemText(value = "A comprehensive collection of charts and UI components for MontiGem applications.", size = "1.5rem", color = "#e0e0e0", height = "auto", width = "auto"),
+            heroButtons@GemRow(width = "auto", height = "auto", hAlign = "center", colGap = "1rem", components = [
+              @GemButton(label = "How it works", leftClick = navigate(@HowItWorks())),
+              @GemButton(label = "About MontiGem", leftClick = navigate(@AboutMontiGem()))
+            ])
         ]
       ),
 

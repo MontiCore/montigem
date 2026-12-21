@@ -5,6 +5,14 @@ import mc.fenix.advanced.GemMarkdown;
 import mc.fenix.arrange.GemColumn;
 import common.ExamplePage;
 
+/**
+  **What you see:** one `GemMarkdown` showing the supported syntax: headings,
+  lists, links, emphasis, blockquotes, a table, a code block, a horizontal rule
+  and formulas.
+
+  **How it is built:** the Markdown is passed as a string in `value`, with line
+  breaks written as `\n` and the lines concatenated with `+`.
+*/
 page GemMarkdownExample() {
   @ExamplePage(
     component = @GemColumn(components = [

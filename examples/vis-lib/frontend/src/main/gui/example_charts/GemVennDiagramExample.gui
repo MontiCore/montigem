@@ -6,6 +6,15 @@ import mc.fenix.charts.GemVennDiagram;
 import common.ExamplePage;
 import mc.fenix.charts.GemChartTypes.LegendPosition;
 
+/**
+  **What you see:** one circle per person in the database, sized by their number
+  of friends. Two circles overlap if the persons are friends.
+
+  **How it is built:** the model sets `data = null`. The diagram has the instance
+  name `venndiagramm`, so MontiGem generates the getter `getVenndiagrammData()`,
+  which the handwritten `GemVennDiagramExample.java` overrides and fills with one
+  entry per person and one per friendship.
+*/
 page GemVennDiagramExample(List<Person> persons) {
   @ExamplePage(
     component = venndiagramm@GemVennDiagram(

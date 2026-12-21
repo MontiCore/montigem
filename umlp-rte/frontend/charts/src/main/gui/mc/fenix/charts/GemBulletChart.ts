@@ -28,6 +28,13 @@ export class GemBulletChart extends GemBulletChartComponent implements AfterView
   @ViewChild('innerContainer') innerContainer!: ElementRef;
   @ViewChild('outerContainer') outerContainer!: ElementRef;
 
+  public override setShowAdvancedConfig(show: boolean) {
+    super.setShowAdvancedConfig(show);
+    // A new object reference is needed so that plotly-plot picks up the change.
+    this._config = { ...this._config, displayModeBar: show === true };
+    this.cdr?.detectChanges();
+  }
+
   constructor(private el: ElementRef, private cdr: ChangeDetectorRef) { super(); }
 
   topMargin: number = 15;
@@ -112,6 +119,7 @@ export class GemBulletChart extends GemBulletChartComponent implements AfterView
 
   _config: any = {
     displaylogo: false,
+    displayModeBar: false,
     responsive: true
   };
 

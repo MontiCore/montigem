@@ -6,6 +6,28 @@ import mc.fenix.editor.MonacoEditor;
 import Domain.Person;
 import common.ExamplePage;
 
+/**
+  # Monaco Editor
+
+  An editor showing the *about me* text of the person with id 3, using the
+  `MonacoEditor` component. The text is formatted bold and oblique by a
+  decoration, and hovering over it shows a tooltip. Below the editor are the
+  configuration snippets needed to use the editor in an app.
+
+  **How it is built:**
+
+  - `page ExampleFromLib(Person p)` loads a **single** person; its id is taken
+  from the URL (`/example_monaco/ExampleFromLib/3`).
+  - `entry = p.aboutMe` binds the editor to the attribute. What you type is saved
+  to the backend.
+  - `highlighting = getHighlights()` in the handwritten `ExampleFromLib.java`
+  returns a list of `InlineDecoration`s, each with a `Range` and a `cssClass`.
+  The class `monacoExample` is styled in `ExampleFromLib.scss`.
+  - `hoverContents = getHoverContents()` returns `HoverContent`s: a `Range` plus
+  Markdown strings shown in the tooltip.
+  - `language = "mySpecialLanguage"` is unknown to Monaco, so the text has no
+  syntax highlighting.
+*/
 page ExampleFromLib(Person p) {
   @ExamplePage(
     component = @GemColumn(width = "100%", components = [

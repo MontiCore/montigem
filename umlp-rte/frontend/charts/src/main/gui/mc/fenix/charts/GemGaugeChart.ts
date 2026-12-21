@@ -69,6 +69,13 @@ export class GemGaugeChart extends GemGaugeChartComponent implements OnInit, Aft
   public _textValue: string = '';
   public _textPosition: string = 'center';
 
+  public override setShowAdvancedConfig(show: boolean) {
+    super.setShowAdvancedConfig(show);
+    // A new object reference is needed so that plotly-plot picks up the change.
+    this._config = { ...this._config, displayModeBar: show === true };
+    this.cdr?.detectChanges();
+  }
+
   constructor(private el: ElementRef, private cdr: ChangeDetectorRef) {
     super();
   }

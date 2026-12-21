@@ -54,3 +54,75 @@
     box-sizing: border-box;
   }
 }
+
+
+:host ::ng-deep {
+  .snow {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .snowflake {
+    position: relative;
+    top: -3rem;
+    color: #6fa3d8;
+    text-shadow: 0 0 2px #ffffff, 0 0 6px rgba(20, 70, 140, 0.45);
+    font-size: 1.4rem;
+    animation: snowfall 14s linear infinite;
+
+    mat-icon {
+      width: 1em;
+      height: 1em;
+      font-size: inherit;
+    }
+
+    &:nth-child(2n) {
+      font-size: 1.8rem;
+      animation-duration: 11s;
+    }
+
+    &:nth-child(3n) {
+      font-size: 1.1rem;
+      animation-duration: 16s;
+    }
+
+    &:nth-child(5n + 2) {
+      animation-duration: 12.5s;
+    }
+
+    &:nth-child(2n + 1) {
+      animation-delay: -3s;
+    }
+
+    &:nth-child(3n + 1) {
+      animation-delay: -5s;
+    }
+
+    &:nth-child(4n + 2) {
+      animation-delay: -9s;
+    }
+
+    &:nth-child(5n) {
+      animation-delay: -12s;
+    }
+
+    &:nth-child(7n + 3) {
+      animation-delay: -7s;
+    }
+  }
+}
+
+@keyframes snowfall {
+  0% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate(2rem, 56vh) rotate(180deg);
+  }
+  100% {
+    transform: translate(-1rem, calc(100vh + 6rem)) rotate(360deg);
+  }
+}

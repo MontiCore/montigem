@@ -4,6 +4,13 @@ package example_basic;
 import mc.fenix.basic.GemText;
 import common.ExamplePage;
 
+/**
+  **What you see:** one text with a custom color, font, style, weight and a
+  fixed size.
+
+  **How it is built:** only the model; all values are CSS values written as
+  strings.
+*/
 page GemTextExample() {
   @ExamplePage(
     component = @GemText(

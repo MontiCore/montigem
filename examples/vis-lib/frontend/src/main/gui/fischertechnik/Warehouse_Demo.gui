@@ -13,7 +13,7 @@ page Warehouse_Demo(FischertechnikWarehouseState state){
     components = [
       @GemRangeInput(
         id="depth-percentage",
-        labelText="Tiefe:",
+        labelText="Depth:",
         vertical=false,
         step=1,
         minValue=0,
@@ -23,7 +23,7 @@ page Warehouse_Demo(FischertechnikWarehouseState state){
       ),
       @GemRangeInput(
         id="vertical-percentage",
-        labelText="Höhe:",
+        labelText="Height:",
         vertical=false,
         step=1,
         minValue=0,
@@ -33,7 +33,7 @@ page Warehouse_Demo(FischertechnikWarehouseState state){
       ),
       @GemRangeInput(
         id="hotizontal-percentage",
-        labelText="Tiefe:",
+        labelText="Horizontal position:",
         vertical=false,
         step=1,
         minValue=0,

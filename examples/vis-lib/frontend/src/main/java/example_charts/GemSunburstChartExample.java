@@ -18,33 +18,33 @@ public class GemSunburstChartExample extends GemSunburstChartExampleTOP {
     if (this.getPersons() == null) {
       return null;
     }
-    GemSunburstData data = new GemSunburstDataBuilder().entry(new GemSunburstEntry("People separated in age groups", this.getPersons().size()))
+    GemSunburstData data = new GemSunburstDataBuilder().entry(new GemSunburstEntry("All persons", this.getPersons().size()))
         .subEntries(Lists.newArrayList(
-            new GemSunburstDataBuilder().entry(new GemSunburstEntry("Number of people born before 1993", 0))
+            new GemSunburstDataBuilder().entry(new GemSunburstEntry("Born before 1993", 0))
                 .subEntries(Lists.newArrayList(
-                    new GemSunburstDataBuilder().entry(new GemSunburstEntry("Number of people born before 1987", 0))
+                    new GemSunburstDataBuilder().entry(new GemSunburstEntry("Born before 1987", 0))
                         .subEntries(new ArrayList<>()).build().get(),
-                    new GemSunburstDataBuilder().entry(new GemSunburstEntry("Number of people born between 1987 and 1991", 0))
+                    new GemSunburstDataBuilder().entry(new GemSunburstEntry("Born 1987-1991", 0))
                         .subEntries(new ArrayList<>()).build().get(),
-                    new GemSunburstDataBuilder().entry(new GemSunburstEntry("Number of people after 1991", 0))
+                    new GemSunburstDataBuilder().entry(new GemSunburstEntry("Born 1992", 0))
                         .subEntries(new ArrayList<>()).build().get()
                 )).build().get(),
-            new GemSunburstDataBuilder().entry(new GemSunburstEntry("People born between 1993 and 1998", 0))
+            new GemSunburstDataBuilder().entry(new GemSunburstEntry("Born 1993-1998", 0))
                 .subEntries(Lists.newArrayList(
-                    new GemSunburstDataBuilder().entry(new GemSunburstEntry("Number of people born before 1995", 0))
+                    new GemSunburstDataBuilder().entry(new GemSunburstEntry("Born 1993-1994", 0))
                         .subEntries(new ArrayList<>()).build().get(),
-                    new GemSunburstDataBuilder().entry(new GemSunburstEntry("Number of people born between 1995 and 1997", 0))
+                    new GemSunburstDataBuilder().entry(new GemSunburstEntry("Born 1995-1997", 0))
                         .subEntries(new ArrayList<>()).build().get(),
-                    new GemSunburstDataBuilder().entry(new GemSunburstEntry("Number of people after 1997", 0))
+                    new GemSunburstDataBuilder().entry(new GemSunburstEntry("Born 1998", 0))
                         .subEntries(new ArrayList<>()).build().get()
                 )).build().get(),
-            new GemSunburstDataBuilder().entry(new GemSunburstEntry("Number of people born after 1998", 0))
+            new GemSunburstDataBuilder().entry(new GemSunburstEntry("Born after 1998", 0))
                 .subEntries(Lists.newArrayList(
-                    new GemSunburstDataBuilder().entry(new GemSunburstEntry("Number of people born before 2001", 0))
+                    new GemSunburstDataBuilder().entry(new GemSunburstEntry("Born 1999-2000", 0))
                         .subEntries(new ArrayList<>()).build().get(),
-                    new GemSunburstDataBuilder().entry(new GemSunburstEntry("Number of people born between 2001 and 2002", 0))
+                    new GemSunburstDataBuilder().entry(new GemSunburstEntry("Born 2001-2002", 0))
                         .subEntries(new ArrayList<>()).build().get(),
-                    new GemSunburstDataBuilder().entry(new GemSunburstEntry("Number of people after 2002\"", 0))
+                    new GemSunburstDataBuilder().entry(new GemSunburstEntry("Born after 2002", 0))
                         .subEntries(new ArrayList<>()).build().get()
                 )).build().get())
         ).build().get();

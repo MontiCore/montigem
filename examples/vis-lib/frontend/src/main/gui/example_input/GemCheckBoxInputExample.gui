@@ -7,6 +7,15 @@ import mc.fenix.input.GemCheckBoxInput;
 import common.ExamplePage;
 import mc.fenix.arrange.GemColumn;
 
+/**
+  **What you see:** one checkbox per person in the database, showing whether the
+  person is employed.
+
+  **How it is built:** `@iterate(Person p : persons)` creates one checkbox per
+  person, and `checked = p.employed` binds it to the person's `employed`
+  attribute. The label is computed in the model:
+  `labelText = p.name + " is employed"`.
+*/
 page GemCheckBoxInputExample(List<Person> persons) {
   @ExamplePage(
     component = @GemColumn(components = [
