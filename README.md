@@ -46,11 +46,11 @@ You can try UMLP using the [Vis-Lib Example](./examples/vis-lib).
 
 ## Editor plugins
 
-Download the plugins from the **Assets** section of the [latest development snapshot](https://github.com/MontiCore/montigem/releases/tag/snapshot), updated after successful plugin builds on `dev`.
+The development snapshot downloads are updated after successful plugin builds on `dev`.
 For published versions, see [GitHub Releases](https://github.com/MontiCore/montigem/releases).
 
-- IntelliJ: download `UMLP-Intellij-Plugin-<version>.zip` and [install the plugin from disk](https://www.jetbrains.com/help/idea/managing-plugins.html#install_plugin_from_disk).
-- Visual Studio Code: download `UMLP-<version>.vsix` and [install the extension from VSIX](https://code.visualstudio.com/docs/editor/extension-marketplace#_install-from-a-vsix).
+- [Download the IntelliJ plugin](https://github.com/MontiCore/montigem/releases/download/snapshot/UMLP-Intellij-Plugin.zip) and [install it from disk](https://www.jetbrains.com/help/idea/managing-plugins.html#install_plugin_from_disk).
+- [Download the Visual Studio Code extension](https://github.com/MontiCore/montigem/releases/download/snapshot/UMLP.vsix) and [install it from VSIX](https://code.visualstudio.com/docs/editor/extension-marketplace#_install-from-a-vsix).
 
 ## Project Structure
 * **doc** contains the documentation for the UMLPTool
