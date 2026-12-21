@@ -1,0 +1,45 @@
+# Kitchen Companion deployment on a VM. See ../DEPLOY.md.
+#
+# This file holds no secrets and needs no editing: the values in ${...} come from the file ".env"
+# next to it, which setup.sh creates on the VM. Don't commit that .env.
+
+services:
+  db:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_PASSWORD=${DB_PASSWORD:?missing in .env - run setup.sh first}
+      - POSTGRES_DB=umlpdb
+      - POSTGRES_USER=admin
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d umlpdb"]
+      interval: 5s
+      timeout: 1s
+      retries: 10
+    volumes:
+      - ./db_data:/var/lib/postgresql/data/   # keeps the data across restarts and updates
+
+  backend:
+    image: registry.git.nrw/monticore/umlp-anwendungen/montigem-pipeline/kitchencompanion_backend:latest
+    environment:
+      - UMLP_DEPLOYED_DOMAIN=${SERVER_URL:?missing in .env - run setup.sh first}   # allowed websocket origin
+      - deploy=true                                                                 # no demo users/data
+      - adminPwHash=${ADMIN_PW_HASH:?missing in .env - run setup.sh first}
+      - jdbc_driver=org.postgresql.Driver
+      - database_url=jdbc:postgresql://db:5432/umlpdb
+      - user=admin
+      - password=${DB_PASSWORD:?missing in .env - run setup.sh first}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    image: registry.git.nrw/monticore/umlp-anwendungen/montigem-pipeline/kitchencompanion_frontend:latest
+    environment:
+      - UMLP_DEPLOYED_DOMAIN=${SERVER_URL:?missing in .env - run setup.sh first}   # "http://..." = plain HTTP, no certificate
+    ports:
+      - "80:80"
+    restart: unless-stopped
+    depends_on:
+      - backend
