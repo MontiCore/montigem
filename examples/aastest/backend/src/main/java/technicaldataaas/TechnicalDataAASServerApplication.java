@@ -56,19 +56,12 @@ public class TechnicalDataAASServerApplication extends TechnicalDataAASServerApp
       throw new RuntimeException("Identifier2 is empty");
     }
 
-    var submodel = TechnicalDataAASManager.technicalDataBuilder()
-        .id(identifier2.get())
-        .build();
 
-    if (submodel.isEmpty()) {
 
-      throw new    RuntimeException("Submodel is empty");
-    }
 
 
     Optional<Environment> env = TechnicalDataAASManager.environmentBuilder()
         .assetAdministrationShellAdd(shell.get())
-        .submodelAdd(submodel.get())
         .build();
 
     if (env.isEmpty()) {
