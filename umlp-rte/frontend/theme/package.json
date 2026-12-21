@@ -1,7 +1,8 @@
 {
   "peerDependencies": {
     "@angular/common": "~22.1.0",
-    "@angular/core": "~22.1.0"
+    "@angular/core": "~22.1.0",
+    "primeicons": "^6.0.1"
   },
   "name": "@umlp/theme",
   "version": "10.1.2",
