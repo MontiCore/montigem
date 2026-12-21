@@ -4,6 +4,8 @@ package technicaldataaas.commands;
 import de.se_rwth.commons.logging.Log;
 import technicaldataaas.TechnicalDataImporter;
 import umlp.backendrte.command.StatusResult;
+import umlp.jsweet.extension.annotation.BackendOnly;
+import umlp.jsweet.extension.annotation.BackendOnlyModes;
 
 public class GetPath extends GetPathTOP {
 
@@ -12,6 +14,7 @@ public class GetPath extends GetPathTOP {
   }
 
   @Override
+  @BackendOnly(BackendOnlyModes.THROW_ERROR)
   public StatusResult doAction() {
     try {
       TechnicalDataImporter.path(getPath());

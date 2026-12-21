@@ -10,4 +10,8 @@ dependencies {
   testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
-
+tasks.named("umlpJava2ts", UMLPJava2TSTask) {
+  // uses aas4j and java.nio, which do not exist in the browser
+  excludeSource.add("glob:**/TechnicalDataImporter.java")
+  excludeSource.add("glob:**/AASUploadController.java")
+}

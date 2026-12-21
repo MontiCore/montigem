@@ -8,6 +8,8 @@ import org.eclipse.digitaltwin.aas4j.v3.model.*;
 import org.eclipse.digitaltwin.aas4j.v3.model.Key;
 import org.eclipse.digitaltwin.aas4j.v3.model.SubmodelElement;
 import org.eclipse.digitaltwin.aas4j.v3.model.SubmodelElementCollection;
+import org.eclipse.digitaltwin.aas4j.v3.model.Key;
+import org.eclipse.digitaltwin.aas4j.v3.model.Submodel;
 import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultEnvironment;
 
 import java.io.File;
@@ -292,6 +294,7 @@ public class TechnicalDataImporter {
   }
 
   private static technicaldataaas.Extension AASExtension2CDExtension(org.eclipse.digitaltwin.aas4j.v3.model.Extension extension) {
+
     ExtensionBuilder builder = extensionBuilder();
 
     builder.name(String2NameType(extension.getName()));
