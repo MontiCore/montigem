@@ -101,6 +101,12 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+      - name: Give snapshot assets stable filenames
+        env:
+          VERSION: ${{ steps.extract_version.outputs.version }}
+        run: |
+          mv "dist/UMLP-Intellij-Plugin-${VERSION}.zip" dist/UMLP-Intellij-Plugin.zip
+          mv "dist/UMLP-${VERSION}.vsix" dist/UMLP.vsix
       # GitHub Releases require a tag
       - name: Delete release if exist then create release
         env:

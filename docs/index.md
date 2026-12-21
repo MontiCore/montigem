@@ -60,8 +60,8 @@ You can try MontiGem using the [Vis Lib Example](https://git.rwth-aachen.de/mont
 
 ## Editor plugins
 - Download Latest Plugin
-    - [IntelliJ](https://git.rwth-aachen.de/monticore/umlp/-/jobs/artifacts/dev/raw/umlp-tool/umlp-intellij-plugin/build/distributions/umlp-intellij-plugin.zip?job=build_intellij_plugin)
-    - [Visual Studio Code](https://git.rwth-aachen.de/monticore/umlp/-/jobs/artifacts/dev/raw/umlp-tool/build/generated-sources/UMLPWithGUI/plugins/umlpwithgui-vscode-plugin/umlpwithgui-lsp.vsix?job=build_with_deploy)
+    - [IntelliJ](https://github.com/MontiCore/montigem/releases/download/snapshot/UMLP-Intellij-Plugin.zip)
+    - [Visual Studio Code](https://github.com/MontiCore/montigem/releases/download/snapshot/UMLP.vsix)
 - Install it
     - IntelliJ: [https://www.jetbrains.com/help/idea/managing-plugins.html#install_plugin_from_disk](https://www.jetbrains.com/help/idea/managing-plugins.html#install_plugin_from_disk)
     - VSCode: [https://code.visualstudio.com/docs/editor/extension-marketplace#_install-from-a-vsix](https://code.visualstudio.com/docs/editor/extension-marketplace#_install-from-a-vsix)
