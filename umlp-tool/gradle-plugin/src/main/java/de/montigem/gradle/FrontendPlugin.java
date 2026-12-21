@@ -206,6 +206,7 @@ public abstract class FrontendPlugin implements Plugin<Project> {
       task.getInput().from(umlpFile);
       task.getOutputDir().set(cd2guiDir);
       task.getOcl().from(oclFiles);
+      task.getCd2guiOptions().convention(extension.getCd2guiOptions());
 
       task.onlyIf(t -> withCD2GUI.get());
     });
