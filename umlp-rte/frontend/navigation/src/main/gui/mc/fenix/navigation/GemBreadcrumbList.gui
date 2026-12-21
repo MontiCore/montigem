@@ -1,0 +1,19 @@
+
+/* (c) https://github.com/MontiCore/monticore */
+package mc.fenix.navigation;
+
+/**
+ * GemBreadcrumbList renders a breadcrumb trail that represents the current
+ * location within an application's hierarchical structure. It arranges
+ * breadcrumb entries in the order of the navigation path.
+ */
+component GemBreadcrumbList(
+  /** Breadcrumb entries displayed in the breadcrumb trail. */
+  List<GUIViewElement> components,
+
+  /** Specifies the width of the breadcrumb trail. Defaults to "auto". */
+  String width = "auto",
+
+  /** Specifies the height of the breadcrumb trail. Defaults to "auto". */
+  String height = "auto"
+)
