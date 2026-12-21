@@ -2,7 +2,7 @@ package technicaldataaas.commands;
 
 
 import de.se_rwth.commons.logging.Log;
-import technicaldataaas.ImportHandler;
+import technicaldataaas.TechnicalDataImporter;
 import umlp.backendrte.command.StatusResult;
 
 public class GetPath extends GetPathTOP {
@@ -14,10 +14,7 @@ public class GetPath extends GetPathTOP {
   @Override
   public StatusResult doAction() {
     try {
-      ImportHandler handler = (ImportHandler) Class
-          .forName("importer.ImportHandlerImpl")
-          .getDeclaredConstructor().newInstance();
-      handler.getPath(getPath());
+      TechnicalDataImporter.path(getPath());
     } catch (Exception e) {
       Log.warn("Path error with message " + e.getMessage());
       return StatusResult.error(getId());
