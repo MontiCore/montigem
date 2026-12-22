@@ -59,6 +59,12 @@ For published versions, see [GitHub Releases](https://github.com/MontiCore/monti
 * **umlp-rte** contains the implementation of the run-time environment, i.e., the code that is the same for all applications
 * **umlp-tool** contains the implementation of the language, tool, and generator
 
+## AI coding agents
+
+[AGENTS.md](AGENTS.md) holds the instructions for AI coding agents (Claude Code, Codex, Antigravity and others).
+Keep it short and true: when a build command, a path or a convention changes, change it there too.
+Do not add a `CLAUDE.md`, `CLAUDE.local.md` or `GEMINI.md`: by default, Claude Code ignores `AGENTS.md` when one of the first two exists.
+
 ## Developing with MontiGem
 
 MontiGem is available either as a CLI jar tool or a Gradle plugin that wraps the CLI. 

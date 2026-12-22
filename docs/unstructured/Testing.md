@@ -140,6 +140,12 @@ For most tests, the same Java only testing framework based on the `TestSetup` as
 but more of the internal infrastructure is used and observed.
 Some typical patterns are described below.
 
+## Shared State between Tests
+
+The tests of `examples/it-test` run in one JVM and share static state, for example the managers and the object mappers.
+The generated `TestSetup` classes reset the managers and activate the backend before every test.
+A test without a `TestSetup` must set up the state it needs itself.
+
 ## Testing Synchronization between Server and Clients
 
 A crucial aspect of internal MontiGem testing is verifying synchronization between the server (backend) and one or more clients.
