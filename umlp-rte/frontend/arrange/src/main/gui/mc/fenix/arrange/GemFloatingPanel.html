@@ -1,0 +1,29 @@
+<!-- (c) https://github.com/MontiCore/monticore -->
+
+<div
+  #anchor
+  class="gem-floating-panel-anchor"
+  (click)="componentClicked('leftClick')">
+  <ng-container *ngIf="component">
+    <ng-container *ngTemplateOutlet="component"></ng-container>
+  </ng-container>
+
+  <div
+    #panel
+    *ngIf="isOpen"
+    class="gem-floating-panel"
+    [style.left.px]="left"
+    [style.top.px]="top"
+    [style.visibility]="placed ? null : 'hidden'"
+    (click)="contentClicked($event)">
+    <!-- always there -->
+    <div class="gem-floating-panel-header">
+      <span class="gem-floating-panel-title">{{ title }}</span>
+    </div>
+    <div class="gem-floating-panel-body">
+      <ng-container *ngIf="content">
+        <ng-container *ngTemplateOutlet="content"></ng-container>
+      </ng-container>
+    </div>
+  </div>
+</div>

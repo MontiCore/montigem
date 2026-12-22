@@ -1,0 +1,98 @@
+/* (c) https://github.com/MontiCore/monticore */
+package mc.fenix.arrange;
+
+/**
+  GemFloatingPanel shows a GUI component in a small panel that floats which
+  spawns centered just below the users mouse button.
+
+  The floating panel wraps one GUI component, set as `component`. The functionality
+  of the floating panel is to display a floating GUIViewElement based on events of the wrapped GUI component
+  or the page. The floating panel can be opened and closed by the user, and it can be opened by the page.
+  The floating panel can be spawned in two ways:
+
+  - **By a click:** with `"leftClick"` in `openOn` a left click on the
+    wrapped GUI component opens the floating panel at the pointer. A click on the wrapped GUI component that
+    closes the open floating panel (`closeOnComponentClick`) only closes it: the next
+    click opens it again.
+  - **By the page:** with `"page"` in `openOn` the page opens the floating panel: it
+    sets `isOpen` to `true`, e.g. in the handler of a button or of a clicked
+    node of a `GemGraph`. The floating panel opens where the user clicked last.
+
+  `openOn` is a list, so both ways can be used together: `openOn = ["leftClick", "page"]`.
+  It has no default: a floating panel without it never opens.
+
+  Whether the floating panel is shown is state of the surrounding page similar to `GemDialog`.
+  We pass a page parameter of type `?boolean` as `isOpen`. The `?`
+  marks a parameter that is written back: when the floating panel opens by a click or
+  the user closes it, `isOpen` is set accordingly.
+*/
+
+component GemFloatingPanel(
+  /**
+    Text in the header of the floating panel.
+  */
+  String title = "",
+
+  /**
+    GUI Component the floating panel wraps and owns.
+  */
+  GUIViewElement component,
+
+  /**
+    What is embedded in the floating panel
+  */
+  GUIViewElement content,
+
+  /**
+    Width of the FloatingPanel with its floating panel in `px`, `%`, etc.
+  */
+  String width = "fit-content",
+
+  /**
+    Height of the FloatingPanel with its floating panel in `px`, `%`, etc.
+  */
+  String height = "fit-content",
+
+  /**
+    What opens the floating panel: every way in the list opens it. No value -> the floating panel never opens.
+    Invalid values are ignored.
+    Possible values:
+    `"leftClick"`: A left click on the wrapped GUI component opens the floating panel. Clicks while the floating panel is open are excluded.
+    `"page"`: The page opens the floating panel, by setting `isOpen`.
+  */
+  List<String> openOn,
+
+  /**
+    Whether the floating panel is currently shown. Bound in both directions: with `"page"` in `openOn` the page opens the
+    floating panel by setting it to `true` (ignored otherwise), and it always closes it with `false`.
+    Opening by a click and closing by the user write it back.
+  */
+  ?boolean isOpen = false,
+
+  /**
+    Whether a click inside the wrapped GUI component, but still outside of the floating panel, closes the floating panel.
+    The wrapped GUI component still gets this click, so a page with `isOpen` can open the floating panel for what was clicked.
+  */
+  boolean closeOnComponentClick = true,
+
+  /**
+    Whether a click anywhere else on the page (outside of the wrapped GUI component and the floating panel) closes the floating panel.
+  */
+  boolean closeOnOutsideClick = false,
+
+  /**
+    Whether the floating panel is kept inside of its wrapped GUI component.
+  */
+  boolean keepInside = true,
+
+  /**
+    Callback that is executed when the floating panel opens.
+    Its value is the way of `openOn` that has opened the floating panel: `"leftClick"` or `"page"`.
+  */
+  Event<String> opened,
+
+  /**
+    Callback that is executed when the floating panel closes.
+  */
+  Event<Void> closed
+)

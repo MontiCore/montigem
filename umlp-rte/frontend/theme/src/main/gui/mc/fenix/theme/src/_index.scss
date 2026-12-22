@@ -17,6 +17,7 @@
 @import "./components/GemGrid";
 @import "./components/GemGridCell";
 @import "./components/GemGraph";
+@import "./components/GemFloatingPanel";
 @import "./components/GemOverlay";
 @import "./components/GemOverlayItem";
 @import "./components/GemRow";
@@ -58,6 +59,7 @@
   @include gem-grid-theme();
   @include gem-grid-cell-theme();
   @include gem-graph-theme();
+  @include gem-floating-panel-theme();
   @include gem-overlay-theme();
   @include gem-overlay-item-theme();
   @include gem-row-theme();
