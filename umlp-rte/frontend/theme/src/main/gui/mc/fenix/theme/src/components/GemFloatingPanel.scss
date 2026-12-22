@@ -29,7 +29,7 @@
     // no "overflow: hidden": a dropdown in the panel opens beyond its border
   }
 
-  // Always there, above the content.
+  // Always there, above the content. The only place the panel is dragged at.
   .gem-floating-panel-header {
     display: flex;
     align-items: center;
@@ -45,6 +45,22 @@
     user-select: none;
   }
 
+  .gem-floating-panel-header-draggable {
+    cursor: grab;
+    // a finger on the header moves the panel and does not scroll the page
+    touch-action: none;
+  }
+
+  // six dots: the usual sign for "drag here"
+  .gem-floating-panel-grip {
+    flex: 0 0 auto;
+    width: 8px;
+    height: 12px;
+    opacity: 0.55;
+    background-image: radial-gradient(circle, currentColor 1px, transparent 1.2px);
+    background-size: 4px 4px;
+  }
+
   .gem-floating-panel-title {
     flex: 1 1 auto;
     min-width: 0;
@@ -55,5 +71,12 @@
 
   .gem-floating-panel-body {
     padding: var(--default-padding, 0.25rem);
+  }
+
+  // while dragging the hand stays closed, also when the pointer is faster than the panel
+  .gem-floating-panel-dragged,
+  .gem-floating-panel-dragged .gem-floating-panel-header {
+    cursor: grabbing;
+    user-select: none;
   }
 }

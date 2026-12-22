@@ -16,9 +16,16 @@
     [style.left.px]="left"
     [style.top.px]="top"
     [style.visibility]="placed ? null : 'hidden'"
+    [class.gem-floating-panel-dragged]="dragFrom !== null"
     (click)="contentClicked($event)">
-    <!-- always there -->
-    <div class="gem-floating-panel-header">
+    <!-- always there; the only place the floating panel can be dragged at -->
+    <div
+      class="gem-floating-panel-header"
+      [class.gem-floating-panel-header-draggable]="draggable"
+      [attr.title]="draggable ? 'Drag to move' : null"
+      (mousedown)="dragStarted($event)"
+      (touchstart)="dragStartedByTouch($event)">
+      <span *ngIf="draggable" class="gem-floating-panel-grip" aria-hidden="true"></span>
       <span class="gem-floating-panel-title">{{ title }}</span>
     </div>
     <div class="gem-floating-panel-body">

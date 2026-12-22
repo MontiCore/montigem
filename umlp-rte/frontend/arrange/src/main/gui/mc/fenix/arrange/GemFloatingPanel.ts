@@ -34,13 +34,13 @@ export class GemFloatingPanel extends GemFloatingPanelComponent {
 
   /**
    * Where the floating panel is now, horizontally. Distance between the middle of the floating panels upper edge, in pixels from the left border of the
-   * wrapped GUI component. Set from `pressed` when the floating panel opens.
+   * wrapped GUI component. Set from `pressed` when the floating panel opens, then updated by dragging.
    */
   left: number = 0;
 
   /**
    * Where the floating panel is now, vertically. Distance between the floating panels upper edge, in pixels from the upper border of the wrapped GUI component
-   * Set from `pressed` when the floating panel opens.
+   * Set from `pressed` when the floating panel opens updates when dragging.
    */
   top: number = 0;
 
@@ -49,6 +49,11 @@ export class GemFloatingPanel extends GemFloatingPanelComponent {
    * The floating panel stays invisible until it is moved inside the wrapped GUI component or the window, so it does not jump.
    */
   placed: boolean = false;
+
+  /**
+   * Where the pointer and the floating panel were when the drag began. Null while the floating panel is not dragged.
+   */
+  dragFrom: { x: number; y: number; left: number; top: number } | null = null;
 
   /**
    * Where the user pressed last, in pixels from the upper left corner of the wrapped GUI component. Needed because the page only
@@ -129,7 +134,7 @@ export class GemFloatingPanel extends GemFloatingPanelComponent {
    */
   private open(way: string): void {
     if (this.isOpen) {
-      // an open floating panel is not moved; to show it at another place it is closed first
+      // an open floating panel is only moved by the user, by dragging; to show it at another place it is closed first
       return;
     }
     this.left = this.pressed.x;
@@ -227,6 +232,76 @@ export class GemFloatingPanel extends GemFloatingPanelComponent {
     if (onComponent ? this.closeOnComponentClick : this.closeOnOutsideClick) {
       this.close();
     }
+  }
+
+  /**
+   * A press on the header of the floating panel begins a drag. The header is the only handle.
+   */
+  dragStarted(event: MouseEvent): void {
+    if (!this.draggable || event.button !== 0) {
+      return;
+    }
+    this.dragFrom = { x: event.clientX, y: event.clientY, left: this.left, top: this.top };
+    // no text is marked while dragging
+    event.preventDefault();
+  }
+
+  /** 
+   * TOUCH
+   * 
+   * A finger on the header of the floating panel begins a drag, as a press of the mouse does. 
+   */
+  dragStartedByTouch(event: TouchEvent): void {
+    const finger = event.touches[0];
+    if (!this.draggable || !finger) {
+      return;
+    }
+    this.dragFrom = { x: finger.clientX, y: finger.clientY, left: this.left, top: this.top };
+    // the browser does not make a mouse press out of this touch
+    event.preventDefault();
+  }
+
+  /** 
+   * While dragging: moves the floating panel as far as the pointer has moved. 
+   * Listens on the page, as the pointer may leave the floating panel. 
+   */
+  @HostListener('document:mousemove', ['$event'])
+  dragMoved(event: MouseEvent): void {
+    this.dragTo(event.clientX, event.clientY);
+  }
+
+  /** 
+   * While dragging with a finger: as `dragMoved`. 
+   */
+  @HostListener('document:touchmove', ['$event'])
+  dragMovedByTouch(event: TouchEvent): void {
+    const finger = event.touches[0];
+    if (finger) {
+      this.dragTo(finger.clientX, finger.clientY);
+    }
+  }
+
+  /** 
+   * Moves the dragged floating panel as far as the pointer or finger has moved since the drag began. 
+   */
+  private dragTo(x: number, y: number): void {
+    if (this.dragFrom === null) {
+      return;
+    }
+    this.left = this.dragFrom.left + x - this.dragFrom.x;
+    this.top = this.dragFrom.top + y - this.dragFrom.y;
+    this.keepInComponent();
+  }
+
+  /** 
+   * The mouse button was released or the finger lifted anywhere
+   * The drag is over. 
+   */
+  @HostListener('document:mouseup')
+  @HostListener('document:touchend')
+  @HostListener('document:touchcancel')
+  dragEnded(): void {
+    this.dragFrom = null;
   }
 
   /** 

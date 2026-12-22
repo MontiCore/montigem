@@ -84,7 +84,12 @@ component GemFloatingPanel(
   boolean closeOnOutsideClick = false,
 
   /**
-    Whether the floating panel is kept inside of its wrapped GUI component.
+    Whether the user can drag the floating panel to another place.
+  */
+  boolean draggable = true,
+
+  /**
+    Whether the floating panel can be dragged outside of its wrapped GUI component.
   */
   boolean keepInside = true,
 
