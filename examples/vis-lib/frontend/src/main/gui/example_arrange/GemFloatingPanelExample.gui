@@ -1,0 +1,211 @@
+/* (c) https://github.com/MontiCore/monticore */
+package example_arrange;
+
+import mc.fenix.advanced.GemMarkdown;
+import mc.fenix.arrange.GemCard;
+import mc.fenix.arrange.GemColumn;
+import mc.fenix.arrange.GemFloatingPanel;
+import mc.fenix.arrange.GemGrid;
+import mc.fenix.arrange.GemRow;
+import mc.fenix.basic.GemButton;
+import mc.fenix.basic.GemIcon;
+import mc.fenix.basic.GemText;
+import common.ExamplePage;
+
+/**
+  **What you see:** Choose how you travel, book the journey, look
+  at it, and rate it. Three cards have a floating panel, each configured differntly.
+
+  Every card with a panel **shows** the page variable of its panel: a green dot and
+  `true` while the panel is shown. These variables are page parameters of type `?boolean`,
+  passed to the panel as `isOpen`. The `?` marks a parameter that is written back.
+  The page sets it to open or close the panel, and the panel sets it when the user opens or
+  closes the panel.
+
+  The page variables are named after the panel they belong to:
+  `transportPanelOpen` belongs to `transportPanel`, `journeyPanelOpen` to
+  `journeyPanel`, `feedbackPanelOpen` to `feedbackPanel`. `transport` is the
+  choice of the journey; the panels of "1. Transport" and "3. Journey" show it.
+*/
+page GemFloatingPanelExample(
+  String status = "Start with card 1: how do you travel?",
+  String transport = "",
+  String journey = "",
+  String rating = "",
+  ?boolean transportPanelOpen = false,
+  ?boolean journeyPanelOpen = false,
+  ?boolean feedbackPanelOpen = false
+  ) {
+  @ExamplePage(
+    component = @GemColumn(rowGap = "1rem", components = [
+      @GemCard(title = "Your journey so far", component =
+        @GemColumn(rowGap = "0.5rem", components = [
+          @GemRow(colGap = "2rem", vAlign = "center", wrap = "wrap", components = [
+            @GemRow(colGap = "0.5rem", vAlign = "center", components = [
+              @GemIcon(name = transportIcon(transport), color = transportColor(transport), size = "24px"),
+              @GemText(value = transportSummary(transport), width = "auto", height = "auto")
+            ]),
+            @GemRow(colGap = "0.5rem", vAlign = "center", components = [
+              @GemIcon(name = journeyIcon(journey), color = journeyColor(journey), size = "24px"),
+              @GemText(value = journeySummary(journey), width = "auto", height = "auto")
+            ]),
+            @GemRow(colGap = "0.5rem", vAlign = "center", components = [
+              @GemIcon(name = ratingIcon(rating), color = ratingColor(rating), size = "24px"),
+              @GemText(value = ratingSummary(rating), width = "auto", height = "auto")
+            ])
+          ]),
+          @GemText(value = status, height = "auto")
+        ])),
+
+      @GemGrid(
+        width = "100%",
+        x = ["1fr", "1fr"],
+        y = ["1fr", "1fr"],
+        rowGap = "1rem",
+        colGap = "1rem",
+        rows = [
+          [
+        ///////////////////////////////////////////////////////////////
+        // First Floating Panel (transportPanel, opened by the page) //
+        ///////////////////////////////////////////////////////////////
+        transportPanel@GemFloatingPanel(
+          title = "Your transport", // text in the header of the panel
+          width = "100%", height = "100%", // the whole cell of the grid
+          openOn = ["page"], // only the page can open the panel
+          isOpen = transportPanelOpen, // page variable transportPanelOpen: used by page to open / close the panel
+          draggable = false, // the user can not move this panel: its header is no handle
+          // the card the panel belongs to
+          component = @GemCard(height = "100%", title = "1. Transport - Opened by the page", component =
+            @GemColumn(rowGap = "0.5rem", components = [
+              @GemRow(colGap = "0.5rem", vAlign = "center", components = [
+                @GemText(value = "I am travelling by", width = "auto", height = "auto"),
+                trainButton@GemButton(leftClick = chooseTrain(), content = [
+                  @GemIcon(name = "train", color = "inherit", size = "18px"),
+                  @GemText(value = "Train", width = "auto", height = "auto")
+                ]),
+                bikeButton@GemButton(leftClick = chooseBike(), content = [
+                  @GemIcon(name = "directions_bike", color = "inherit", size = "18px"),
+                  @GemText(value = "Bike", width = "auto", height = "auto")
+                ]),
+                carButton@GemButton(leftClick = chooseCar(), content = [
+                  @GemIcon(name = "directions_car", color = "inherit", size = "18px"),
+                  @GemText(value = "Car", width = "auto", height = "auto")
+                ]),
+                clearTransportButton@GemButton(leftClick = clearTransport(), content = [
+                  @GemIcon(name = "clear", color = "inherit", size = "18px"),
+                  @GemText(value = "Clear", width = "auto", height = "auto")
+                ])
+              ]),
+              @GemRow(colGap = "0.5rem", vAlign = "center", components = [
+                @GemIcon(name = "circle", color = transportPanelOpenColor(transportPanelOpen), size = "14px"),
+                @GemText(value = transportPanelOpenText(transportPanelOpen), width = "auto", height = "auto")
+              ]),
+              @GemRow(colGap = "0.5rem", vAlign = "center", components = [
+                @GemIcon(name = "circle", color = transportStateColor(transport), size = "14px"),
+                @GemText(value = transportStateText(transport), width = "auto", height = "auto")
+              ]),
+              @GemMarkdown(height = "auto", lineBreaks = false, value = transportDescription())
+            ])),
+          content = @GemRow(colGap = "0.75rem", vAlign = "center", components = [
+            @GemIcon(name = transportContentIcon(transport), color = transportContentColor(transport), size = "40px"),
+            @GemText(value = transportContentText(transport), width = "auto", height = "auto"),
+            closeTransportPanelButton@GemButton(label = "Close", leftClick = closeTransportPanel())
+          ])
+        ),
+
+        //////////////////////////////////////////////////
+        // Second Floating Panel no floating panel here //
+        //////////////////////////////////////////////////
+        @GemCard(height = "100%", title = "2. Booking", component =
+          @GemColumn(rowGap = "0.75rem", components = [
+            @GemRow(components = [
+              bookButton@GemButton(leftClick = book(), content = [
+                @GemIcon(name = "confirmation_number", color = "inherit", size = "18px"),
+                @GemText(value = "Book", width = "auto", height = "auto")
+              ])
+            ]),
+            @GemMarkdown(height = "auto", lineBreaks = false, value = bookingDescription())
+          ]))
+          ],
+          [
+        ////////////////////////////////////////////////////////////////
+        // Third Floating Panel (journeyPanel, opened by a left click and by the page) //
+        ////////////////////////////////////////////////////////////////
+        journeyPanel@GemFloatingPanel(
+          title = "Your journey", // text in the header of the panel
+          width = "100%", height = "100%", // the whole cell of the grid
+          openOn = ["leftClick", "page"], // a left click on the card opens the panel, and so does the page
+          isOpen = journeyPanelOpen, // page variable journeyPanelOpen: true opens the panel, false closes it
+          draggable = true, // the user can drag this panel at its header, but not out of its card (both are the defaults)
+          keepInside = true,
+          // the card the panel belongs to
+          component = @GemCard(height = "100%", title = "3. Journey - Opened by a left click and by the page", component =
+            @GemColumn(rowGap = "0.5rem", components = [
+              @GemRow(colGap = "0.5rem", vAlign = "center", components = [
+                @GemIcon(name = "circle", color = journeyPanelOpenColor(journeyPanelOpen), size = "14px"),
+                @GemText(value = journeyPanelOpenText(journeyPanelOpen), width = "auto", height = "auto")
+              ]),
+              @GemMarkdown(height = "auto", lineBreaks = false, value = journeyDescription())
+            ])),
+          // what the panel shows: something else for each value of the page variable transport
+          content = @GemRow(colGap = "0.75rem", vAlign = "center", components = [
+            @GemIcon(name = journeyContentIcon(transport), color = journeyContentColor(transport), size = "40px"),
+            @GemText(value = journeyContentText(transport), width = "auto", height = "auto"),
+            startJourneyButton@GemButton(leftClick = startJourney(), content = [
+              @GemIcon(name = "play_arrow", color = "inherit", size = "18px"),
+              @GemText(value = "Start the journey", width = "auto", height = "auto")
+            ]),
+            closeJourneyPanelButton@GemButton(label = "Close", leftClick = closeJourneyPanel())
+          ])
+        ),
+
+        //////////////////////////////////////////////////////////////////////////////////
+        // Fourth Floating Panel (feedbackPanel, opened by a left and by a right click) //
+        //////////////////////////////////////////////////////////////////////////////////
+        feedbackPanel@GemFloatingPanel(
+          title = "Your feedback", // text in the header of the panel
+          width = "100%", height = "100%", // the whole cell of the grid
+          openOn = ["leftClick", "rightClick"], // a left and a right click on the card open the panel
+          isOpen = feedbackPanelOpen, // page variable feedbackPanelOpen
+          opened = onFeedbackPanelOpened(), // tells the page which click has opened the panel: the page stores "liked" or "disliked" in rating
+          draggable = true, // the user can drag this panel at its header, also out of its card
+          keepInside = false,
+          // the card the panel belongs to
+          component = @GemCard(height = "100%", title = "4. Feedback - Opened by a left and by a right click", component =
+            @GemColumn(rowGap = "0.5rem", components = [
+              // what the two clicks mean; only a text with icons, nothing to click
+              @GemRow(colGap = "0.5rem", vAlign = "center", components = [
+                @GemIcon(name = "thumb_up", color = "#2e7d32", size = "18px"),
+                @GemText(value = "Left click on this card: I liked it.", width = "auto", height = "auto"),
+                @GemIcon(name = "thumb_down", color = "#c62828", size = "18px"),
+                @GemText(value = "Right click on this card: I did not like it.", width = "auto", height = "auto")
+              ]),
+              @GemRow(colGap = "0.5rem", vAlign = "center", components = [
+                @GemIcon(name = "circle", color = feedbackPanelOpenColor(feedbackPanelOpen), size = "14px"),
+                @GemText(value = feedbackPanelOpenText(feedbackPanelOpen), width = "auto", height = "auto")
+              ]),
+              @GemRow(colGap = "0.5rem", vAlign = "center", components = [
+                @GemIcon(name = "circle", color = ratingStateColor(rating), size = "14px"),
+                @GemText(value = ratingStateText(rating), width = "auto", height = "auto")
+              ]),
+              @GemMarkdown(height = "auto", lineBreaks = false, value = feedbackDescription())
+            ])),
+          // what the panel shows: something else for each value of the page variable rating
+          content = @GemRow(colGap = "0.75rem", vAlign = "center", components = [
+            @GemIcon(name = feedbackContentIcon(rating), color = feedbackContentColor(rating), size = "40px"),
+            @GemText(value = feedbackContentText(rating), width = "auto", height = "auto"),
+            // takes the rating back: rating is empty again, as at the beginning, and the panel closes
+            takeBackRatingButton@GemButton(leftClick = takeBackRating(), content = [
+              @GemIcon(name = "undo", color = "inherit", size = "18px"),
+              @GemText(value = "Take back", width = "auto", height = "auto")
+            ])
+          ])
+        )
+          ]
+        ]
+      )
+    ]),
+    basePath = "example_arrange",
+    componentName = "GemFloatingPanelExample"
+  );
+}

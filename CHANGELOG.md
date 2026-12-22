@@ -38,6 +38,9 @@ For MontiGem users:
 -->
 
 ## 2026-12-21: 7.10.1-SNAPSHOT
+* New component `GemFloatingPanel`: a panel with GUI components at the place the user clicked, e.g. at a clicked node or edge of a `GemGraph`
+  * draggable but only inside its component
+
 * CD2GUI tool options can be set in the frontend build, e.g.
   `montigem { withCD2GUI = true; cd2guiOptions = ["NoMetrics", "NoPageInfo"] }`. The UMLP tool passes them on
   with `-cdo`/`--cd2guiOptions`, and it warns about option names that CD2GUI does not know.

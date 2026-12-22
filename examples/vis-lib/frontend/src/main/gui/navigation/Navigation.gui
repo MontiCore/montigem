@@ -93,6 +93,7 @@ component Navigation(String activeCategory = "Basic") {
         @GemNavItem(title = "Table", target = "/example_table/GemTableExample");
         @GemNavItem(title = "TreeNode", target = "/example_arrange/GemTreeNodeExample");
         @GemNavItem(title = "Dialog", target = "/example_arrange/GemDialogExample");
+        @GemNavItem(title = "Floating Panel", target = "/example_arrange/GemFloatingPanelExample");
         @GemNavItem(title = "Card", target = "/example_arrange/GemCardExample");
         @GemNavItem(title = "Divider", target = "/example_arrange/GemDividerExample");
         @GemNavItem(title = "Column", target = "/example_arrange/GemColumnExample");
