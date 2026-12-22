@@ -170,7 +170,9 @@ Repeated lines `Shutdown hook triggered - closing database connection` are only 
 1. Run the whole suite locally: `gradle :examples:it-test:test --no-daemon -Dorg.gradle.parallel=false -Dorg.gradle.workers.max=1`.
 2. Narrow it down with `@Disabled`. The cause is often not the test that looks red:
    Gradle assigns output to the test that is running, also when an earlier test caused it.
-3. Switch off fail-quick with `Log.enableFailQuick(false)`. The JVM kill becomes a normal test failure with a stack trace.
+3. Switch off fail-quick with `Log.enableFailQuick(false)` while you search. `Log.error` then only records a finding and the test continues,
+   so check `Log.getFindings()`: the test can pass although an error was logged.
+   Remove the findings before you enable fail-quick again, because enabling it terminates the JVM if errors were logged.
 4. Do not assume that a database container is missing. Such a crash was a test isolation problem before,
    and could be reproduced without any container.
 

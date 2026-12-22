@@ -39,7 +39,7 @@ Rules that follow:
 - Decorator tests in `umlp-tool/src/test/java/umlp/decorator/` assert the number of generated
   methods (`"number of methods"`). Update these numbers when you add or remove a method.
 - In `umlp-tool/src/main/java/umlp/generator`, do not call `ASTCDCardinality#isMult`. Use
-  `GenService.isList`. CI fails otherwise (job `check_forbidden_methods`).
+  `GenService.isList`, which also covers `[1..*]`.
 - Java that is transpiled cannot use JVM-only APIs. For backend-only code use
   `@BackendOnly` (methods and constructors only) or `jsweet.lang.Erased` (whole class).
   `JSweetCoCoChecker` reports unsupported calls with `0xEE0..` codes. Before you treat such a
@@ -47,7 +47,7 @@ Rules that follow:
 
 ## Build and test
 
-There is no Gradle wrapper. Use the installed `gradle` (8.14.4) with Java 21. Building needs
+There is no Gradle wrapper. Use the installed `gradle` (8.14) with Java 21. Building needs
 no credentials.
 
 | Purpose | Command |
@@ -67,8 +67,9 @@ no credentials.
 - Tests in `examples/it-test` share one JVM and static state. A test that activates a client
   must switch back with `getBackend().activate()` in `@AfterEach`. For a test JVM that dies
   with exit code 255, see [Testing](docs/unstructured/Testing.md).
-- The GitLab CI (`.gitlab-ci.yml`) writes the build output to the artifact `build.log`. The job
-  trace shows little more than stderr.
+- CI: every push to a branch on GitHub runs `.github/workflows/trigger_montigem_downstream.yml`.
+  It starts a pipeline in the GitLab project `montigem-pipeline`, which builds this branch and
+  dependent projects. Its logs need GitLab access.
 
 ## Conventions
 
