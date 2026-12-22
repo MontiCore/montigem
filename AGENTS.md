@@ -65,8 +65,7 @@ no credentials.
 - The npm packages `@umlp/*` have their own version, independent of the Maven version. A
   published version is never replaced: a fix needs a version bump in the `package.json`.
 - Tests in `examples/it-test` share one JVM and static state. A test that activates a client
-  must switch back with `getBackend().activate()` in `@AfterEach`. For a test JVM that dies
-  with exit code 255, see [Testing](docs/unstructured/Testing.md).
+  must switch back with `getBackend().activate()` in `@AfterEach`.
 - CI: every push to a branch on GitHub runs `.github/workflows/trigger_montigem_downstream.yml`.
   It starts a pipeline in the GitLab project `montigem-pipeline`, which builds this branch and
   dependent projects. Its logs need GitLab access.
@@ -86,7 +85,7 @@ no credentials.
 | Patterns and pitfalls in applications | [docs/designpatterns/MontiGem_Patterns_and_Pitfalls.md](docs/designpatterns/MontiGem_Patterns_and_Pitfalls.md) |
 | Which Java is safe for JSweet | [docs/JSweetUserGuide.md](docs/JSweetUserGuide.md) |
 | Extending the JSweet adapters | [docs/unstructured/JSWEET_DEVELOPER_GUIDE.md](docs/unstructured/JSWEET_DEVELOPER_GUIDE.md) |
-| Changing the generator, comparing generated code | [docs/unstructured/GradleDevelopment.md](docs/unstructured/GradleDevelopment.md) |
+| Comparing generated code before and after a change | [docs/unstructured/GradleDevelopment.md](docs/unstructured/GradleDevelopment.md) |
 | Tests of applications and of the platform | [docs/unstructured/Testing.md](docs/unstructured/Testing.md) |
 | Using local changes in another project (Windows junction warning) | [docs/unstructured/LocalDevelopment.md](docs/unstructured/LocalDevelopment.md) |
 

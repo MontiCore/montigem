@@ -142,39 +142,9 @@ Some typical patterns are described below.
 
 ## Shared State between Tests
 
-The tests of `examples/it-test` run in one JVM and share static state that is not reset between tests:
-the active context (backend or client), the registered participants of the `CommandManager`,
-`CommandObjectMapper.instance`, `BaseClassObjectMapper.instance` and the fail-quick setting of the MontiCore `Log`.
-`<CD>Mock.init()` only resets the manager of that class diagram.
-
-A test that ends with an active client changes the next test: its commands then run through
-`CommandDirectCommunication`, which serializes and deserializes the command and its result once more.
-`StringDeSer.serialize` wraps a value in quotes without escaping it, so one more round trip can produce invalid JSON.
-The error then appears in a test that has nothing to do with the cause.
-
-**Rule:** a test that activates a client restores the backend context at its end:
-
-```java
-@AfterEach
-public void restoreBackendContext() {
-  getBackend().activate();
-}
-```
-
-### The test JVM dies with exit code 255
-
-Symptom: the Gradle task fails with `Process 'Gradle Test Executor' finished with non-zero exit value 255`,
-but the test report shows `failed: 0`, because the JVM dies before the JUnit results are written.
-Repeated lines `Shutdown hook triggered - closing database connection` are only the shutdown hooks, not the cause.
-
-1. Run the whole suite locally: `gradle :examples:it-test:test --no-daemon -Dorg.gradle.parallel=false -Dorg.gradle.workers.max=1`.
-2. Narrow it down with `@Disabled`. The cause is often not the test that looks red:
-   Gradle assigns output to the test that is running, also when an earlier test caused it.
-3. Switch off fail-quick with `Log.enableFailQuick(false)` while you search. `Log.error` then only records a finding and the test continues,
-   so check `Log.getFindings()`: the test can pass although an error was logged.
-   Remove the findings before you enable fail-quick again, because enabling it terminates the JVM if errors were logged.
-4. Do not assume that a database container is missing. Such a crash was a test isolation problem before,
-   and could be reproduced without any container.
+The tests of `examples/it-test` run in one JVM and share static state, for example the active context and the object mappers.
+A test that activates a client should therefore call `getBackend().activate()` at its end (`@AfterEach`),
+otherwise the following tests run in the context of that client.
 
 ## Testing Synchronization between Server and Clients
 
