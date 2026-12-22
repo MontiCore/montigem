@@ -36,12 +36,12 @@ public class GemBoxPlotExample extends GemBoxPlotExampleTOP {
   }
 
   @Override
-  public GemBoxPlotData getBoxplotData() {
+  public GemBoxPlotData getBoxPlotData() {
     return this.getData();
   }
 
   @Override
-  public GemBoxPlotData getSecondBoxplotData() {
+  public GemBoxPlotData getSecondBoxPlotData() {
     return this.getSecondData();
   }
 

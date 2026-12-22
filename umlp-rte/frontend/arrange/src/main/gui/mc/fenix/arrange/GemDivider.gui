@@ -2,7 +2,9 @@
 package mc.fenix.arrange;
 
 /**
-  GemDivider is a visual separator line between elements.
+  GemDivider is a visual separator line between elements. It separates content
+  on a page, e.g. between texts, or groups of items in a list such as a
+  `GemNavList`.
 */
 component GemDivider(
   /**

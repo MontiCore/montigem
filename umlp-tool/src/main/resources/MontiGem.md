@@ -8,7 +8,7 @@ describe the relevant domain, user interfaces, constraints, and
 access-control rules using the 
 [Unified Modelling Language](https://www.se-rwth.de/research/Unified-Modeling-Language/). 
 MontiGem transforms these models into substantial parts of an 
-executable application that is immediately executable.  
+application that is immediately executable.  
 
 MontiGem can be used for generation of substantial parts of the final 
 software product as well as for quick prototyping in a Low-Code 
@@ -23,7 +23,7 @@ Additional models can describe application-specific views and
 graphical interfaces.  
 
  * *GUI models* describe specific views (click around to see some).
-   These fuses can be composed from atomic components and smaller 
+   These views can be composed from atomic components and smaller 
    reusable GUI structures (like this one). 
  * *Object Constraint Language (OCL)* models specify data constraints, 
    validation rules, and simple business logic, 
@@ -32,16 +32,16 @@ graphical interfaces.
 
 From these models, MontiGem generates: 
 
- * database structure (relational database).
+ * database structure (relational database),
  * persistence mechanisms (load and store data), 
  * domain-specific backend components (Java), 
- * domain-specific frontendend components (Javascript), 
+ * domain-specific frontend components (Javascript), 
  * client-server communication (data transfer objects), 
- * data validation for frontand and backend (so it is consistent and secure), 
+ * data validation for frontend and backend (so it is consistent and secure), 
  * access-control mechanisms, 
- * a core graphical user interfaces (single object, list, search, ...), 
+ * core graphical user interfaces (single object, list, search, ...), 
  * an infrastructure for application testing based on JUnit, and 
- * many more technical components (builder, vistors, ...),
+ * many more technical components (builder, visitors, ...).
 
 The generated code provides lots of *extension points* so that handwritten code can be 
 easily added. For a systematic adaptation of the code MontiGem  uses 

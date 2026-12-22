@@ -6,6 +6,16 @@ import mc.fenix.charts.GemPieChart;
 import common.ExamplePage;
 import mc.fenix.charts.GemChartTypes.LegendPosition;
 
+/**
+  **What you see:** the persons in the database, split into those born before
+  1993 and those born in or after 1993. `innerRadius = 10` leaves a small hole in
+  the middle.
+
+  **How it is built:** the model sets `data = null`. The chart has the instance
+  name `chart`, so MontiGem generates the getter `getChartData()`, which the
+  handwritten `GemPieChartExample.java` overrides to count the persons. One slice
+  gets an explicit color, the other the default color.
+*/
 page GemPieChartExample(List<Person> persons) {
   @ExamplePage(
     component = chart@GemPieChart(

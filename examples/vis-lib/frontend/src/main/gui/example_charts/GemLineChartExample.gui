@@ -7,6 +7,16 @@ import common.ExamplePage;
 import mc.fenix.arrange.GemRow;
 import mc.fenix.charts.GemChartTypes.LegendPosition;
 
+/**
+  **What you see:** for five age groups of the persons in the database, the summed
+  prices of the stocks they bought, on five dates.
+
+  **How it is built:** the model sets `data = null`.
+  The chart has the instance name `linechart`, so MontiGem generates the getter
+  `getLinechartData()`. The handwritten `GemLineChartExample.java` overrides it
+  and builds the data from the page parameter `persons` and their associated
+  stocks. It returns `null` while the persons are still loading.
+*/
 page GemLineChartExample(List<Person> persons) {
   @ExamplePage(
     component = @GemRow(height = "450px", components = [

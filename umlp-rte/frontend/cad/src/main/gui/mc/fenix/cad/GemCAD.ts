@@ -103,8 +103,10 @@ export class GemCAD extends GemCADComponent implements OnInit, OnDestroy, OnChan
     this.canvasContainer.nativeElement.appendChild(this.renderer.domElement);
 
     this.popup = document.createElement('div');
-    this.popup.style.position = 'absolute';
+    // placed with clientX/clientY, i.e. relative to the viewport
+    this.popup.style.position = 'fixed';
     this.popup.style.backgroundColor = 'white';
+    this.popup.style.color = '#212121';
     this.popup.style.padding = '5px 10px';
     this.popup.style.border = '1px solid black';
     this.popup.style.borderRadius = '4px';

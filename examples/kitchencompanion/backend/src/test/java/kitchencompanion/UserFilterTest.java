@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import umlp.test_rte.ClientSetup;
 
 import java.util.Arrays;
+import java.util.List;
 
 import static kitchencompanion.KitchenCompanionTestData.offer;
 import static kitchencompanion.KitchenCompanionTestData.tally;
@@ -46,6 +47,43 @@ public class UserFilterTest extends KitchenCompanionMockTestSetup {
 
     assertTrue(UserFilter.matchesUser("", admin, KitchenCompanionRole.USER));
     assertTrue(UserFilter.matchesUser("", admin, KitchenCompanionRole.ADMIN));
+  }
+
+  @Test
+  public void userPanelAlsoListsExtras() {
+    User office = user("", "Office", "Office", KitchenCompanionRole.EXTRA);
+
+    assertTrue(UserFilter.matchesUser("", office, KitchenCompanionRole.USER));
+    assertTrue(UserFilter.matchesUser("O", office, KitchenCompanionRole.USER));
+    assertFalse(UserFilter.matchesUser("", office, KitchenCompanionRole.HIWI));
+  }
+
+  // extras share the user panel but stay below the ordinary users, each group keeping its order
+  @Test
+  public void userPanelListsExtrasAfterTheOtherUsers() {
+    User guest = user("", "Guest", "Guest", KitchenCompanionRole.EXTRA);
+    User hanks = user("Tom", "Hanks", "THa", KitchenCompanionRole.USER);
+    User office = user("", "Office", "Office", KitchenCompanionRole.EXTRA);
+    User admin = user("Denzel", "Washington", "DWa", KitchenCompanionRole.ADMIN);
+    List<User> displayOrder = Arrays.asList(guest, hanks, office, admin);
+
+    assertEquals(Arrays.asList(hanks, admin, guest, office),
+        UserFilter.inPanelOrder(displayOrder, KitchenCompanionRole.USER));
+  }
+
+  // the panel asks for its order before the user list has arrived from the backend
+  @Test
+  public void panelOrderOfMissingListIsEmpty() {
+    assertTrue(UserFilter.inPanelOrder(null, KitchenCompanionRole.USER).isEmpty());
+  }
+
+  @Test
+  public void otherPanelsKeepTheDisplayOrder() {
+    User guest = user("", "Guest", "Guest", KitchenCompanionRole.EXTRA);
+    User pugh = user("Florence", "Pugh", "FPu", KitchenCompanionRole.HIWI);
+    List<User> displayOrder = Arrays.asList(guest, pugh);
+
+    assertEquals(displayOrder, UserFilter.inPanelOrder(displayOrder, KitchenCompanionRole.HIWI));
   }
 
   @Test

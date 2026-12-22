@@ -13,6 +13,16 @@ import Domain.*;
 import mc.fenix.arrange.GemColumn;
 import common.ExamplePage;
 
+/**
+  **What you see:** a table of the persons in the database with an editable
+  birthday, and a static address table whose cells span several rows or columns.
+
+  **How it is built:** the first table creates one `GemTableRow` per person with
+  `@iterate`; the birthday field is a `GemTextInput` bound to `p.birthday`, so
+  changes are saved. The second table uses
+  `cells` with `colSpan` and `rowSpan` for merged cells, and `layout = "fixed"`
+  for equally wide columns.
+*/
 page GemTableExample(List<Person> persons) {
   @ExamplePage(
     component = @GemColumn(rowGap = "20px", width = "50%", components = [
@@ -55,8 +65,8 @@ page GemTableExample(List<Person> persons) {
           ]),
           @GemTableRow(cells = [
             @GemTableRowCell(content = @GemText(value = "Isabella")),
-            @GemTableRowCell(content = @GemText(value = "Pine")),
-            @GemTableRowCell(content = @GemText(value = "Rd."))
+            @GemTableRowCell(content = @GemText(value = "Pine Rd.")),
+            @GemTableRowCell(content = @GemText(value = "14"))
           ])
         ]
       )

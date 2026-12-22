@@ -112,4 +112,16 @@ public class MailContentServiceTest extends KitchenCompanionMockTestSetup {
     assertTrue(mail.contains("<td>Chris Evans</td><td>0,00 €</td>"), mail);
     assertTrue(mail.contains("<td>Tom Hanks</td><td>1.50 €</td>"), mail);
   }
+
+  @Test
+  public void newYearGreetingOnlyInJanuaryMails() {
+    LocalDate january = LocalDate.of(2027, 1, 1);
+    LocalDate february = LocalDate.of(2027, 2, 1);
+    LocalDate december = LocalDate.of(2026, 12, 1);
+
+    assertTrue(MailContentService.newYearGreeting("deu", january).contains("Frohes neues Jahr!"));
+    assertTrue(MailContentService.newYearGreeting("eng", january).contains("Happy New Year!"));
+    assertEquals("", MailContentService.newYearGreeting("deu", february));
+    assertEquals("", MailContentService.newYearGreeting("eng", december));
+  }
 }

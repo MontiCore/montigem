@@ -19,4 +19,7 @@ component AlphabetSearch(String selectedLetter, boolean userOrOffer, Event<Strin
       );
     }
   ]);
+  @guard(isWinterSeason()) {
+    garland@GemRow(height = "auto", components = []);
+  }
 }

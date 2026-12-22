@@ -23,7 +23,12 @@ const CATEGORY_BY_SEGMENT: { [segment: string]: string } = {
   example_advanced: 'Other',
 };
 
-const HOME_URL = '/common/LandingPage';
+/** Pages with a category of their own, checked before CATEGORY_BY_SEGMENT. */
+const CATEGORY_BY_PAGE: { [path: string]: string } = {
+  '/common/LandingPage': 'Home',
+  '/common/HowItWorks': 'Getting Started',
+  '/common/AboutMontiGem': 'About',
+};
 
 /**
  * Sets the active category of the navigation bar to the category of the current page,
@@ -48,7 +53,7 @@ export class NavigationRouteSync implements OnInit {
 
   private sync(url: string): void {
     const path = url.split(/[?#]/)[0];
-    const category = path === HOME_URL ? 'Home' : CATEGORY_BY_SEGMENT[path.split('/')[1]];
+    const category = CATEGORY_BY_PAGE[path] ?? CATEGORY_BY_SEGMENT[path.split('/')[1]];
     if (category != null && category !== this.navigation.getActiveCategory()) {
       this.navigation.setActiveCategory(category);
     }

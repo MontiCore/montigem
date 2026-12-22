@@ -5,6 +5,25 @@ import mc.fenix.basic.GemButton;
 import common.ExamplePage;
 import mc.fenix.arrange.GemColumn;
 
+/**
+  **What you see:**
+
+  1. *Notifications*: a toggle with a green on-color. Switching it shows a
+  message with the new state.
+  2. *Disabled*: a toggle that cannot be switched.
+  3. *Switched from code*: a toggle whose state is changed by the button below
+  it.
+
+  **How it is built:** the handwritten `GemToggleExample.java` contains both
+  handlers.
+
+  - `toggled = showState()` is an `Event<boolean>`: `showState()` returns a
+  `Consumer<Boolean>` that receives the new state.
+  - The third toggle binds `switchedOn` to the page parameter `codeSwitchedOn`
+  (`?boolean`). The button's `switchFromCode()` flips it with
+  `setCodeSwitchedOn(!isCodeSwitchedOn())`, and the toggle follows. Switching
+  the toggle by hand updates the page parameter, too.
+*/
 page GemToggleExample(boolean notificationsOn = true, ?boolean codeSwitchedOn = false) {
   @ExamplePage(
     component = @GemColumn(components = [

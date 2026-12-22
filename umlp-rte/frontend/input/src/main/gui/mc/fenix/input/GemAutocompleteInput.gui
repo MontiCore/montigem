@@ -5,15 +5,20 @@ import mc.fenix.input.GemDropdownInputTypes.Option;
 import mc.fenix.input.GemTextInputTypes.GemTextInputValidity;
 
 /**
-  The component is a dropdown field with an optional label. It is used whenever a
-  user input is required, in which the user selects one from multiple options
+  The component is a text field with an optional label that suggests matching
+  options while the user types. It is used whenever the user selects one from
+  multiple options. Unlike `GemDropdownInput`, it suits long lists where the user
+  knows what to type.
+
+  The options are a list of `Option(value, display)`, as in `GemDropdownInput`.
+  Bind `entry` to a variable to use the selected value.
 */
 component GemAutocompleteInput(
   /** Can be set to ensure the list of options is specific to the input field. */
   String id,
   /** Text describing the input field. */
   String labelText = "",
-  /** A list of options for the autocomplete suggestions */
+  /** The autocomplete suggestions, as a list of `Option(value, display)`. */
   List<Option> options,
   /**
     The input field's value. If it is linked to a variable, the value of the

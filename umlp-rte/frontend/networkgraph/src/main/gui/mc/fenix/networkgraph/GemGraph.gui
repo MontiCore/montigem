@@ -11,10 +11,17 @@ import mc.fenix.networkgraph.NetworkGraphTypes.ComplexGraphLayout;
 /**
   GemGraph is a graphical representation of a network. It is composed of nodes and
   edges. Nodes are the entities of the network, and edges are the relationships
-  between the nodes.
+  between the nodes. Built-in controls allow to search nodes, filter groups and
+  change the layout.
+
+  The data is passed as a `Graph` with `nodes` and `edges`. A `GraphNode` has an
+  id and a label, and optionally a group, size, color, shape (`nodeProgram`),
+  hover label or tooltip; a `GraphEdge` connects a source and a target node and
+  may have a name, a color and a direction. Usually, the graph is computed in the
+  handwritten Java class, e.g. by overriding the generated getter for `graph`.
 */
 component GemGraph(
-  /** The graph data (nodes and edges) to be displayed. */
+  /** The graph data to be displayed: a `Graph` with `nodes` and `edges`. */
   Graph graph,
   /** Minimum height of the component in `px`, `%`, `vh`, etc. */
   String minHeight="50vH",
@@ -38,7 +45,7 @@ component GemGraph(
   Event<List<NodePos>> nodePositionsAfterLayout,
   /** Custom bounding box constraining the graph's rendering area. */
   Object customBoundingBox = null,
-  /** Callback that is executed when a node is clicked. */
+  /** Callback that is executed with the clicked `GraphNode` when a node is clicked. */
   Event<GraphNode> graphClickNode
   // TODO configure Layout from GUIDsl
 

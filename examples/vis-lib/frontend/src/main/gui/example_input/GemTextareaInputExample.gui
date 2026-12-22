@@ -7,6 +7,13 @@ import mc.fenix.input.GemTextareaInput;
 import common.ExamplePage;
 import mc.fenix.arrange.GemColumn;
 
+/**
+  **What you see:** the "about me" text of each person in the database.
+
+  **How it is built:** `@iterate(Person p : persons)` creates one text area per
+  person, and `entry = p.aboutMe` binds each one to the attribute in both
+  directions. The label is computed in the model: `labelText = p.name + ":"`.
+*/
 page GemTextareaInputExample(List<Person> persons) {
   @ExamplePage(
     component = @GemColumn(components = [

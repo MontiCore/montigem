@@ -7,17 +7,33 @@ import mc.fenix.functiondisplay.FunctionAction;
 
 
 /**
-  FunctionDisplay component for rendering C&C models.
+  FunctionDisplay component for rendering C&C models (component-and-connector
+  models): functions (boxes) with input and output ports, connected by channels.
+  Functions can contain sub-functions. Typical uses are function architectures,
+  data-flow or system-structure views in engineering tools.
+
+  The model to draw is a tree of `Function4Display` objects with `Port4Display`s
+  (`inList`, `outList`) and `Channel4Display`s that connect ports, usually built
+  in the handwritten class from the domain data. The user can pan the view by
+  dragging and zoom by holding Ctrl and scrolling; the home button resets the
+  view.
+
+  Selection is state of the surrounding page: pass page parameters as
+  `selectedFunctions`, `selectedPorts` and `selectedChannels`, and update them in
+  the click handlers (`functionClick`, `portClick`, `channelClick`,
+  `outsideClick`), which receive the clicked element.
 */
 component FunctionDisplay(
 
   /**
     The root function containing all subfunctions and channels to be displayed.
+    The root itself is not drawn, only its sub-functions.
   */
   Function4Display data,
 
   /**
-    List of actions available in the context menu for functions.
+    List of actions available in the context menu (burger menu) of each function,
+    as `FunctionAction`s created with `FunctionActionBuilder`.
   */
   List<FunctionAction> contextMenuActions,
 

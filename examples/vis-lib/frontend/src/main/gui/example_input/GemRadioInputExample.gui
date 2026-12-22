@@ -10,6 +10,17 @@ import Domain.Person;
 import common.ExamplePage;
 import mc.fenix.arrange.GemColumn;
 
+/**
+  **What you see:** for each person in the database, one radio button per role,
+  with the person's current role selected. Below, two independent groups with
+  fixed values.
+
+  **How it is built:** two nested `@iterate` loops create the buttons: over the
+  persons, and over the roles from `getRoles()`. `getGroupName(p)` in the
+  handwritten `GemRadioInputExample.java` returns one group name per person, so
+  each person gets their own group. `selectedValue = p.role` binds the group to
+  the person's role, so selecting a button saves the new role.
+*/
 page GemRadioInputExample(List<Person> persons) {
   @ExamplePage(
     component = @GemColumn(components = [

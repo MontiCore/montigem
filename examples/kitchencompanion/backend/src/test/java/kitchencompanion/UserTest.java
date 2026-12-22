@@ -4,6 +4,7 @@ import kitchencompanion.test_infrastructure.KitchenCompanionMockTestSetup;
 import org.junit.jupiter.api.Test;
 import umlp.test_rte.ClientSetup;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -248,8 +249,9 @@ public class UserTest extends KitchenCompanionMockTestSetup {
     assertTrue(u.hasOrderedTallies());
   }
 
+  // before the first month end there is no previous order: count, then type, then name
   @Test
-  public void sortPrevTalliesOrdersByCountThenTypeThenName() {
+  public void sortPrevTalliesUsesTheStandardOrderBeforeTheFirstMonthEnd() {
     Offer water = offer("Wasser", 0.75, true, ProductType.DRINK);
     Offer coffee = offer("Kaffee", 0.25, true, ProductType.DRINK);
     Offer noodles = offer("Instant Nudeln", 0.4, true, ProductType.SNACK);
@@ -266,6 +268,164 @@ public class UserTest extends KitchenCompanionMockTestSetup {
 
     assertEquals(List.of(mate, peanuts, coffee, water, noodles),
         Tally.offersOf(u.getPrevTalliesList()));
+  }
+
+  // after a month end, offers not bought keep their position
+  @Test
+  public void sortPrevTalliesKeepsOffersNotBoughtInPlaceAfterAMonthEnd() {
+    Offer water = offer("Wasser", 0.75, true, ProductType.DRINK);
+    Offer coffee = offer("Kaffee", 0.25, true, ProductType.DRINK);
+    Offer noodles = offer("Instant Nudeln", 0.4, true, ProductType.SNACK);
+    Offer peanuts = offer("Erdnüsse", 1.0, true, ProductType.SNACK);
+    Offer mate = offer("Mate", 1.0, true, ProductType.DRINK);
+    User u = user("Tom", "Hanks", "THa", KitchenCompanionRole.USER);
+    u.addReceipt(KitchenCompanionManager.receiptBuilder()
+        .sum(0.).pastBalance(0.).debt(0.).amountPaid(0.)
+        .confirmed(true).paid(true).date(LocalDate.now().minusMonths(1))
+        .build().get());
+    u.addPrevTallies(tally(noodles, 0));
+    u.addPrevTallies(tally(water, 0));
+    u.addPrevTallies(tally(peanuts, 3));
+    u.addPrevTallies(tally(coffee, 0));
+    u.addPrevTallies(tally(mate, 3));
+
+    u.sortPrevTallies();
+
+    assertEquals(List.of(mate, peanuts, noodles, water, coffee),
+        Tally.offersOf(u.getPrevTalliesList()));
+  }
+
+  // last month A B C E D (5 4 3 2 1), standard order E D C B A
+  @Test
+  public void monthEndKeepsTheOrderAndNewPurchasesMoveAhead() {
+    Offer a = offer("A", 1.0, true, ProductType.DRINK);
+    Offer b = offer("B", 1.0, true, ProductType.DRINK);
+    Offer c = offer("C", 1.0, true, ProductType.DRINK);
+    Offer d = offer("D", 1.0, true, ProductType.DRINK);
+    Offer e = offer("E", 1.0, true, ProductType.DRINK);
+    User u = user("Tom", "Hanks", "THa", KitchenCompanionRole.USER);
+    stock(u, e, d, c, b, a);
+    buy(u, a, 5);
+    buy(u, b, 4);
+    buy(u, c, 3);
+    buy(u, e, 2);
+    buy(u, d, 1);
+
+    u.endMonth();
+    u.sortPrevTallies();
+    assertEquals(List.of(a, b, c, e, d), Tally.offersOf(u.getPrevTalliesList()));
+
+    buy(u, d, 1);
+    assertEquals(List.of(d, a, b, c, e), Tally.offersOf(u.getPrevTalliesList()));
+
+    // equal counts fall back to type and name
+    buy(u, b, 1);
+    assertEquals(List.of(b, d, a, c, e), Tally.offersOf(u.getPrevTalliesList()));
+
+    buy(u, d, 1);
+    assertEquals(List.of(d, b, a, c, e), Tally.offersOf(u.getPrevTalliesList()));
+
+    u.endMonth();
+    u.sortPrevTallies();
+    assertEquals(List.of(d, b, a, c, e), Tally.offersOf(u.getPrevTalliesList()));
+  }
+
+  @Test
+  public void newOffersAreAppendedAfterLastMonthsOrder() {
+    Offer coffee = offer("Kaffee", 0.25, true, ProductType.DRINK);
+    Offer mate = offer("Mate", 1.0, true, ProductType.DRINK);
+    Offer water = offer("Wasser", 0.75, true, ProductType.DRINK);
+    User u = user("Tom", "Hanks", "THa", KitchenCompanionRole.USER);
+    stock(u, coffee, mate);
+    buy(u, mate, 2);
+    u.endMonth();
+
+    stock(u, water);
+    u.sortPrevTallies();
+
+    assertEquals(List.of(mate, coffee, water), Tally.offersOf(u.getPrevTalliesList()));
+  }
+
+  // data written before this change was re-sorted to the standard order after the month end
+  @Test
+  public void restoreLastMonthOrderUsesTheLatestReceipt() {
+    Offer coffee = offer("Kaffee", 0.25, true, ProductType.DRINK);
+    Offer mate = offer("Mate", 1.0, true, ProductType.DRINK);
+    Offer water = offer("Wasser", 0.75, true, ProductType.DRINK);
+    User u = user("Tom", "Hanks", "THa", KitchenCompanionRole.USER);
+    stock(u, coffee, mate);
+    buy(u, mate, 2);
+    buy(u, coffee, 1);
+    u.endMonth();
+    List<Tally> prev = u.getPrevTalliesList();
+    Tally first = prev.get(0);
+    prev.set(0, prev.get(1));
+    prev.set(1, first);
+    stock(u, water);
+    assertEquals(List.of(coffee, mate, water), Tally.offersOf(u.getPrevTalliesList()));
+
+    u.restoreLastMonthOrder();
+
+    assertEquals(List.of(mate, coffee, water), Tally.offersOf(u.getPrevTalliesList()));
+  }
+
+  // a second tally for the same offer must neither vanish nor push another tally out of the list
+  @Test
+  public void restoreLastMonthOrderKeepsEveryTallyOnce() {
+    Offer coffee = offer("Kaffee", 0.25, true, ProductType.DRINK);
+    Offer mate = offer("Mate", 1.0, true, ProductType.DRINK);
+    Offer water = offer("Wasser", 0.75, true, ProductType.DRINK);
+    User u = user("Tom", "Hanks", "THa", KitchenCompanionRole.USER);
+    stock(u, coffee, mate);
+    buy(u, mate, 2);
+    buy(u, coffee, 1);
+    u.endMonth();
+    List<Tally> prev = u.getPrevTalliesList();
+    Tally duplicate = tally(coffee, 0);
+    Tally first = prev.get(0);
+    prev.set(0, prev.get(1));
+    prev.set(1, first);
+    prev.add(1, duplicate);
+    u.addPrevTallies(tally(water, 0));
+    List<Long> idsBefore = new ArrayList<>();
+    for (Tally t : u.getPrevTalliesList()) {
+      idsBefore.add(t.getGemId());
+    }
+
+    u.restoreLastMonthOrder();
+
+    List<Long> idsAfter = new ArrayList<>();
+    for (Tally t : u.getPrevTalliesList()) {
+      idsAfter.add(t.getGemId());
+    }
+    assertEquals(idsBefore.size(), idsAfter.size());
+    assertTrue(idsAfter.containsAll(idsBefore));
+    assertEquals(mate, u.getPrevTallies(0).getOffer());
+  }
+
+  @Test
+  public void restoreLastMonthOrderLeavesThisMonthsPurchasesAlone() {
+    Offer coffee = offer("Kaffee", 0.25, true, ProductType.DRINK);
+    Offer mate = offer("Mate", 1.0, true, ProductType.DRINK);
+    User u = user("Tom", "Hanks", "THa", KitchenCompanionRole.USER);
+    stock(u, coffee, mate);
+    buy(u, mate, 1);
+    u.endMonth();
+    buy(u, coffee, 1);
+    assertEquals(List.of(coffee, mate), Tally.offersOf(u.getPrevTalliesList()));
+
+    u.restoreLastMonthOrder();
+
+    assertEquals(List.of(coffee, mate), Tally.offersOf(u.getPrevTalliesList()));
+  }
+
+  // one visit on the offer page: take the offers, leave the page, open it again
+  private static void buy(User u, Offer offer, int times) {
+    for (int i = 0; i < times; i++) {
+      u.addTally(offer);
+    }
+    u.endPurchase();
+    u.sortPrevTallies();
   }
 
   // every changed list position is a write to the backend; an already sorted list needs none
