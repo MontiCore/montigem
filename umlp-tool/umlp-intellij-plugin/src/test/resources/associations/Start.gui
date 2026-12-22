@@ -1,0 +1,17 @@
+/* (c) https://github.com/MontiCore/monticore */
+
+package gui;
+
+import mc.fenix.basic.GemText;
+
+import Mydomain.SomeClass;
+import Mydomain.OtherClass;
+
+page Start(SomeClass c) {
+  @guard(c.someRole != null) {
+    @GemText(value = "Has role");
+  }
+  @iterate(OtherClass o : c.manyRole) {
+    @GemText(value = "Element");
+  }
+}

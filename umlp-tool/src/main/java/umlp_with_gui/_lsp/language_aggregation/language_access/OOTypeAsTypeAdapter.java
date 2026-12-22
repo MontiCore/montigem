@@ -368,6 +368,9 @@ public class OOTypeAsTypeAdapter extends TypeSymbol {
 
   @Override
   public boolean equals(Object obj) {
+    if (obj instanceof OOTypeAsTypeAdapter other) {
+      return delegate.equals(other.delegate);
+    }
     return delegate.equals(obj);
   }
 

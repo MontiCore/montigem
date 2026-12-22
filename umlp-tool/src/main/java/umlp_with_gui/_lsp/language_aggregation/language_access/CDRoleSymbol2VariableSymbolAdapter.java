@@ -1,15 +1,22 @@
 package umlp_with_gui._lsp.language_aggregation.language_access;
 
 import de.monticore.cdassociation._symboltable.CDRoleSymbol;
+import de.monticore.guidsl.GUIDSLMill;
+import de.monticore.guidsl._symboltable.BuiltInTypes;
 import de.monticore.cdassociation._symboltable.ICDAssociationScope;
 import de.monticore.mcbasics._visitor.MCBasicsTraverser;
 import de.monticore.symbols.basicsymbols._symboltable.VariableSymbol;
 import de.monticore.symbols.basicsymbols._visitor.BasicSymbolsTraverser;
 import de.monticore.symboltable.modifiers.AccessModifier;
 import de.monticore.types.check.SymTypeExpression;
+import de.monticore.types.check.SymTypeExpressionFactory;
 import de.monticore.visitor.ITraverser;
 
-class CDRoleSymbol2VariableSymbolAdapter extends VariableSymbol {
+/**
+ * Adapts a role of an association as a variable of the GUIDSL.
+ * Like in the symbol files of the GUIDSL (see RoleSymbolDeSer), roles with an upper bound of * are lists.
+ */
+public class CDRoleSymbol2VariableSymbolAdapter extends VariableSymbol {
   protected final CDRoleSymbol delegate;
 
   public CDRoleSymbol2VariableSymbolAdapter(CDRoleSymbol roleSymbol) {
@@ -17,8 +24,17 @@ class CDRoleSymbol2VariableSymbolAdapter extends VariableSymbol {
     delegate = roleSymbol;
   }
 
+  public CDRoleSymbol getAdaptee() {
+    return delegate;
+  }
+
   @Override
   public SymTypeExpression getType() {
+    if (delegate.isPresentCardinality()
+        && (delegate.getCardinality().isMult() || delegate.getCardinality().isAtLeastOne())) {
+      return SymTypeExpressionFactory.createGenerics(
+          BuiltInTypes.LIST.getQName(), GUIDSLMill.globalScope(), delegate.getType());
+    }
     return delegate.getType();
   }
 
