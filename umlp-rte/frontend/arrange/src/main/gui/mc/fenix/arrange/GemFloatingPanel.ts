@@ -1,6 +1,6 @@
 /* (c) https://github.com/MontiCore/monticore */
 
-import { ChangeDetectionStrategy, Component, ElementRef, HostBinding, HostListener, Input, ViewChild } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, HostBinding, HostListener, Input, ViewChild } from '@angular/core';
 import {
   config,
   GemFloatingPanelComponent
@@ -11,6 +11,12 @@ import {
  */
 const OFFSET = 8;
 
+/**
+ * How far the pointer may move between press and release, in pixels, for the two to still be a click.
+ * Needed to exclude internal dragging or marking of text.
+ */
+const CLICK_TOLERANCE = 4;
+
 @Component({
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -20,6 +26,17 @@ const OFFSET = 8;
   templateUrl: config.templateUrl
 })
 export class GemFloatingPanel extends GemFloatingPanelComponent {
+
+  /**
+   * All floating panels shown on the page, in the order they opened.
+   * To close floating panels with ESC in the correct order they appeared
+   */
+  private static shown: GemFloatingPanel[] = [];
+
+  /**
+   * The press of the Escape key that has already closed a floating panel so we do not close all at the same time.
+   */
+  private static escapeUsed: Event | null = null;
 
   /**
    * The element around the wrapped GUI component. `left`, `top` and `pressed` are measured from its upper left corner.
@@ -62,6 +79,12 @@ export class GemFloatingPanel extends GemFloatingPanelComponent {
   private pressed: { x: number; y: number } = { x: 0, y: 0 };
 
   /**
+   * Where the user pressed last, in pixels from the upper left corner of the browser window.
+   * Needed to tell a drag from a click.
+   */
+  private pressedAt: { x: number; y: number } = { x: 0, y: 0 };
+
+  /**
    * Whether the last press was inside the floating panel, e.g. on one of its buttons.
    * Such a click does not count as a click on the wrapped GUI component, so a button that closes the floating panel does not open it again.
    */
@@ -73,15 +96,40 @@ export class GemFloatingPanel extends GemFloatingPanelComponent {
    */
   private pressClosed: boolean = false;
 
+  /**
+   * Whether the last input was a mouse press on the wrapped GUI component.
+   * A click made with the keyboard or a long press on a touch screen has no press.
+   */
+  private lastInputWasPress: boolean = false;
+
+  /**
+   * Watches the size of the wrapped GUI component to move a shown floating panel back inside.
+   */
+  private sizeObserver?: ResizeObserver;
+
   /** 
    * The listener for presses on the wrapped GUI component, kept so that it can be removed again. 
    */
   private readonly onPress = (event: MouseEvent): void => this.remember(event);
 
+  /** 
+   * The listener for clicks on the wrapped GUI component that had no press, kept so that it can be removed again. 
+   */
+  private readonly onClickWithoutPress = (event: MouseEvent): void => this.rememberWithoutPress(event);
+
+  /**
+   * The listener for a finger put on the wrapped GUI component, kept so that it can be removed again.
+   * A long press on a touch screen is a right click without a mouse press.
+   */
+  private readonly onTouch = (): void => {
+    this.lastInputWasPress = false;
+  };
+
   /**
    * `host` is the element of the GemFloatingPanel in the page.
+   * `changes` is needed to draw the floating panel at its new place when the size of the wrapped GUI component has changed.
    */
-  constructor(private host: ElementRef<HTMLElement>) {
+  constructor(private host: ElementRef<HTMLElement>, private changes: ChangeDetectorRef) {
     super();
   }
 
@@ -90,10 +138,20 @@ export class GemFloatingPanel extends GemFloatingPanelComponent {
     // on the way down (`true`), before the wrapped GUI component itself sees the press: it may keep the event to
     // itself, e.g. a canvas. @HostListener can only listen on the way up.
     this.host.nativeElement.addEventListener('mousedown', this.onPress, true);
+    this.host.nativeElement.addEventListener('click', this.onClickWithoutPress, true);
+    this.host.nativeElement.addEventListener('contextmenu', this.onClickWithoutPress, true);
+    this.host.nativeElement.addEventListener('touchstart', this.onTouch, { capture: true, passive: true });
+    this.sizeObserver = new ResizeObserver(() => this.sizeChanged());
+    this.sizeObserver.observe(this.host.nativeElement);
   }
 
   override ngOnDestroy(): void {
     this.host.nativeElement.removeEventListener('mousedown', this.onPress, true);
+    this.host.nativeElement.removeEventListener('click', this.onClickWithoutPress, true);
+    this.host.nativeElement.removeEventListener('contextmenu', this.onClickWithoutPress, true);
+    this.host.nativeElement.removeEventListener('touchstart', this.onTouch, true);
+    this.sizeObserver?.disconnect();
+    GemFloatingPanel.shown = GemFloatingPanel.shown.filter(panel => panel !== this);
     super.ngOnDestroy();
   }
 
@@ -140,6 +198,7 @@ export class GemFloatingPanel extends GemFloatingPanelComponent {
     this.left = this.pressed.x;
     this.top = this.pressed.y + OFFSET;
     this.placed = false;
+    GemFloatingPanel.shown.push(this);
     this._isOpen = true;
     this.isOpenChange.emit(true);
     this.opened.emit(way);
@@ -158,6 +217,7 @@ export class GemFloatingPanel extends GemFloatingPanelComponent {
     if (!this.isOpen) {
       return;
     }
+    GemFloatingPanel.shown = GemFloatingPanel.shown.filter(panel => panel !== this);
     this._isOpen = false;
     this.isOpenChange.emit(false);
     this.closed.emit();
@@ -176,6 +236,8 @@ export class GemFloatingPanel extends GemFloatingPanelComponent {
    *  a press inside the floating panel does not count. 
    */
   private remember(event: MouseEvent): void {
+    this.lastInputWasPress = true;
+    this.pressedAt = { x: event.clientX, y: event.clientY };
     this.pressedInPanel = !!this.panel?.nativeElement.contains(event.target as Node);
     // seen before `outsideClicked` closes the floating panel: this listener is on the way down
     this.pressClosed = this.isOpen && !this.pressedInPanel && this.closeOnComponentClick;
@@ -187,14 +249,50 @@ export class GemFloatingPanel extends GemFloatingPanelComponent {
   }
 
   /**
+   * A click on the wrapped GUI component that had no mouse press, e.g. Enter on one of its buttons or a long press on a touch screen.
+   *
+   * Remembers the place: the finger, or else below the element that was clicked.
+   * Closes the floating panel if `closeOnComponentClick` is set.
+   */
+  private rememberWithoutPress(event: MouseEvent): void {
+    // a click made by a key or by code counts no presses (`detail`)
+    if (this.lastInputWasPress && !(event.type === 'click' && event.detail === 0)) {
+      return;
+    }
+    const target = event.target as HTMLElement;
+    this.pressedInPanel = !!this.panel?.nativeElement.contains(target);
+    this.pressClosed = this.isOpen && !this.pressedInPanel && this.closeOnComponentClick;
+    if (this.anchor && !this.pressedInPanel) {
+      const box = this.anchor.nativeElement.getBoundingClientRect();
+      const clicked = target.getBoundingClientRect();
+      // a long press says where the finger is; a click made with a key has no place of its own
+      const atPointer = event.type === 'contextmenu' && (event.clientX !== 0 || event.clientY !== 0);
+      this.pressed = atPointer
+        ? { x: event.clientX - box.left, y: event.clientY - box.top }
+        : { x: clicked.left + clicked.width / 2 - box.left, y: clicked.bottom - box.top };
+    }
+    if (this.pressClosed) {
+      this.close();
+    }
+  }
+
+  /** A key was pressed: a click that follows was not made with the mouse. */
+  @HostListener('document:keydown')
+  keyPressed(): void {
+    this.lastInputWasPress = false;
+  }
+
+  /**
    * A click on the wrapped GUI component
    * `way` distingishes `"leftClick"` and `"rightClick"`.
    *
    * If the `way` is included in `openOn` it opens the floating panel at the pointer, unless
    * the press of this click has just closed the floating panel.
+   *
+   * A drag is not a click: after marking text or moving something in the wrapped GUI component the floating panel stays closed.
    */
-  componentClicked(way: string): void {
-    if (this.opensOn(way) && !this.pressClosed && !this.pressedInPanel) {
+  componentClicked(way: string, event: MouseEvent): void {
+    if (this.opensOn(way) && !this.pressClosed && !this.pressedInPanel && !this.dragged(event)) {
       this.open(way);
     }
   }
@@ -207,7 +305,18 @@ export class GemFloatingPanel extends GemFloatingPanelComponent {
       return;
     }
     event.preventDefault();
-    this.componentClicked('rightClick');
+    this.componentClicked('rightClick', event);
+  }
+
+  /** 
+   * Whether the pointer has moved between the press and this click of the mouse.
+   * If the distance between mouse down and mouse up is > CLICK_TOLERANCE then we ignore it
+   */
+  private dragged(event: MouseEvent): boolean {
+    if (!this.lastInputWasPress) {
+      return false;
+    }
+    return Math.hypot(event.clientX - this.pressedAt.x, event.clientY - this.pressedAt.y) > CLICK_TOLERANCE;
   }
 
   /** 
@@ -232,6 +341,20 @@ export class GemFloatingPanel extends GemFloatingPanelComponent {
     if (onComponent ? this.closeOnComponentClick : this.closeOnOutsideClick) {
       this.close();
     }
+  }
+
+  /** 
+   * The Escape key closes the floating panel that was opened last.
+   * One floating panel for each press of the key. 
+   */
+  @HostListener('document:keydown.escape', ['$event'])
+  escapePressed(event: Event): void {
+    const shown = GemFloatingPanel.shown;
+    if (GemFloatingPanel.escapeUsed === event || shown[shown.length - 1] !== this) {
+      return;
+    }
+    GemFloatingPanel.escapeUsed = event;
+    this.close();
   }
 
   /**
@@ -302,6 +425,19 @@ export class GemFloatingPanel extends GemFloatingPanelComponent {
   @HostListener('document:touchcancel')
   dragEnded(): void {
     this.dragFrom = null;
+  }
+
+  /**
+   * The wrapped GUI component or the browser window has another size.
+   * A shown floating panel is moved back inside the wrapped GUI component (`keepInside`) or the window.
+   */
+  @HostListener('window:resize')
+  sizeChanged(): void {
+    if (!this.isOpen || !this.placed) {
+      return;
+    }
+    this.keepInside ? this.keepInComponent() : this.keepInWindow();
+    this.changes.detectChanges();
   }
 
   /** 
