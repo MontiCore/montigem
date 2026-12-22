@@ -37,6 +37,12 @@ For MontiGem users:
   
 -->
 
+## 2026-12-21: 7.10.1-SNAPSHOT
+* CD2GUI tool options can be set in the frontend build, e.g.
+  `montigem { withCD2GUI = true; cd2guiOptions = ["NoMetrics", "NoPageInfo"] }`. The UMLP tool passes them on
+  with `-cdo`/`--cd2guiOptions`, and it warns about option names that CD2GUI does not know.
+* Fix: a `<<singleton>>` class no longer removes the overview pages and the navigation of every class.
+
 ## 2026-12-02: 7.10.1-SNAPSHOT
 * Improvements towards a functioning MontiGem module system
   * Modules publish the Java sources of their backend and frontend as sources jar (task `moduleSourcesJar`,
