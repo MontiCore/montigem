@@ -171,7 +171,7 @@ public abstract class DomainTypeDecorator extends AbstractDecorator {
         glex.replaceTemplate("cd2java.Value", attribute, new StringHookPoint(" = Optional.empty()"));
       } else if (visibleAttribute.isPresentInitial()) {
         glex.replaceTemplate("cd2java.Value", attribute,
-            new StringHookPoint(" = " + CD4CodeMill.prettyPrint(visibleAttribute.getInitial(), false)));
+            new StringHookPoint(" = " + GenService.printInitialValue(visibleAttribute)));
       }
     }
     return attributesList;

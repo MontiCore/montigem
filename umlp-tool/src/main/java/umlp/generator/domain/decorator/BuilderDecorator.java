@@ -4,7 +4,6 @@ package umlp.generator.domain.decorator;
 
 import de.monticore.cd._symboltable.CDSymbolTables;
 import de.monticore.cd.codegen.methods.MethodDecorator;
-import de.monticore.cd4code.CD4CodeMill;
 import de.monticore.cdassociation._ast.ASTCDAssocSide;
 import de.monticore.cdbasis._ast.ASTCDAttribute;
 import de.monticore.cdbasis._ast.ASTCDAttributeTOP;
@@ -89,7 +88,7 @@ public class BuilderDecorator extends AbstractDecorator {
     addConstructor(builderClass, domainClass, managerName, attrAssocLists, attrAssocMaps,
         TagLookUp.isSingleton(domainClass) ? domainClass.getCDAttributeList().stream()
             .filter(ASTCDAttributeTOP::isPresentInitial)
-            .map(a->new String[]{a.getName(), CD4CodeMill.prettyPrint(a.getInitial(), false)})
+            .map(a -> new String[]{a.getName(), GenService.printInitialValue(a)})
             .collect(Collectors.toList()) : new ArrayList<>());
 
     // Attributes

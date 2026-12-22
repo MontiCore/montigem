@@ -3,6 +3,7 @@ package umlp.generator.domain.decorator;
 
 import com.google.common.base.Defaults;
 import de.monticore.types3.TypeCheck3;
+import de.monticore.cd4code.CD4CodeMill;
 import de.monticore.cd4codebasis._ast.ASTCDMethodSignature;
 import de.monticore.cdassociation._ast.ASTCDAssocSide;
 import de.monticore.cdassociation._ast.ASTCDAssociation;
@@ -11,8 +12,12 @@ import de.monticore.cdbasis._ast.ASTCDAttribute;
 import de.monticore.cdbasis._ast.ASTCDType;
 import de.monticore.cdbasis._symboltable.CDTypeSymbol;
 import de.monticore.class2mc.adapters.JClass2OOTypeSymbolAdapter;
+import de.monticore.expressions.commonexpressions._ast.ASTMinusPrefixExpression;
+import de.monticore.expressions.commonexpressions._ast.ASTPlusPrefixExpression;
 import de.monticore.expressions.expressionsbasis._ast.ASTExpression;
+import de.monticore.expressions.expressionsbasis._ast.ASTLiteralExpression;
 import de.monticore.expressions.expressionsbasis._ast.ASTNameExpressionBuilder;
+import de.monticore.literals.mccommonliterals._ast.ASTNatLiteral;
 import de.monticore.symbols.basicsymbols.BasicSymbolsMill;
 import de.monticore.symbols.basicsymbols._symboltable.TypeSymbol;
 import de.monticore.types.MCTypeFacade;
@@ -51,6 +56,23 @@ public class GenService {
   }
 
   public static TypeRelations typeCheck = new TypeRelations();
+
+  public static String printInitialValue(ASTCDAttribute attribute) {
+    ASTExpression initial = attribute.getInitial();
+    String value = CD4CodeMill.prettyPrint(initial, false);
+    // Java cannot widen an int literal and convert it into Long in one assignment.
+    if (typeCheck.isLong(attribute.getSymbol().getType())) {
+      ASTExpression operand = switch (initial) {
+        case ASTMinusPrefixExpression minus -> minus.getExpression();
+        case ASTPlusPrefixExpression plus -> plus.getExpression();
+        default -> initial;
+      };
+      if (operand instanceof ASTLiteralExpression literal && literal.getLiteral() instanceof ASTNatLiteral) {
+        return value + "L";
+      }
+    }
+    return value;
+  }
 
   public static ASTExpression createInitialValue(SymTypeExpression type) {
     ASTNameExpressionBuilder exprBuilder = UMLPMill.nameExpressionBuilder();

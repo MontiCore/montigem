@@ -1,0 +1,10 @@
+/* (c) https://github.com/MontiCore/monticore */
+umlp LongDefaults {
+  class Counter {
+    long negative = -1;
+    long positive = 42;
+    long signed = +1;
+    long explicit = -1L;
+    int unchanged = -1;
+  }
+}
