@@ -142,9 +142,9 @@ Some typical patterns are described below.
 
 ## Shared State between Tests
 
-The tests of `examples/it-test` run in one JVM and share static state, for example the active context and the object mappers.
-A test that activates a client should therefore call `getBackend().activate()` at its end (`@AfterEach`),
-otherwise the following tests run in the context of that client.
+The tests of `examples/it-test` run in one JVM and share static state, for example the managers and the object mappers.
+The generated `TestSetup` classes reset the managers and activate the backend before every test.
+A test without a `TestSetup` must set up the state it needs itself.
 
 ## Testing Synchronization between Server and Clients
 

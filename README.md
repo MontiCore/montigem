@@ -63,7 +63,7 @@ For published versions, see [GitHub Releases](https://github.com/MontiCore/monti
 
 [AGENTS.md](AGENTS.md) holds the instructions for AI coding agents (Claude Code, Codex, Antigravity and others).
 Keep it short and true: when a build command, a path or a convention changes, change it there too.
-Do not add a `CLAUDE.md` or `GEMINI.md`: Claude Code reads `AGENTS.md` only when no `CLAUDE.md` exists.
+Do not add a `CLAUDE.md`, `CLAUDE.local.md` or `GEMINI.md`: by default, Claude Code ignores `AGENTS.md` when one of the first two exists.
 
 ## Developing with MontiGem
 
