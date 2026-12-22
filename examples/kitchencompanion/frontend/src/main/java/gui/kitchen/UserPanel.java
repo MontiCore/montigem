@@ -5,9 +5,15 @@ import kitchencompanion.KitchenCompanionRole;
 import kitchencompanion.User;
 import kitchencompanion.UserFilter;
 
+import java.util.List;
 import java.util.function.Consumer;
 
 public class UserPanel extends UserPanelTOP {
+
+  @Override
+  public List<User> inPanelOrder(List<User> allUsers, KitchenCompanionRole role) {
+    return UserFilter.inPanelOrder(allUsers, role);
+  }
 
   @Override
   public Boolean search(String searchLetter, User user, KitchenCompanionRole role) {

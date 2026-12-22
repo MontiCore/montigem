@@ -16,7 +16,14 @@ public class KitchenCompanionServerApplication extends KitchenCompanionServerApp
   public void init() throws IOException {
     super.init();
     loadDummyDataIfNotDeployed();
+    restoreLastMonthOrders();
     roundStoredAmounts();
+  }
+
+  private void restoreLastMonthOrders() {
+    for (User u : KitchenCompanionManager.getUserList()) {
+      u.restoreLastMonthOrder();
+    }
   }
 
   private void roundStoredAmounts() {
@@ -90,6 +97,11 @@ public class KitchenCompanionServerApplication extends KitchenCompanionServerApp
       createUser("Gal", "Gadot", "gadot@example.com", "GGa", 0.0, KitchenCompanionRole.USER);
       createUser("Zoë", "Kravitz", "kravitz@example.com", "ZKr", 0.0, KitchenCompanionRole.USER);
       createUser("Jenna", "Ortega", "ortega@example.com", "JOr", 0.0, KitchenCompanionRole.USER);
+      createUser("Anya", "Taylor-Joy", "taylorjoy@example.com", "ATa", 0.0, KitchenCompanionRole.HIWI);
+      createUser("Austin", "Butler", "butler@example.com", "ABu", 0.0, KitchenCompanionRole.HIWI);
+      createUser("Jacob", "Elordi", "elordi@example.com", "JEl", 0.0, KitchenCompanionRole.HIWI);
+      createUser("Sydney", "Sweeney", "sweeney@example.com", "SSw", 0.0, KitchenCompanionRole.HIWI);
+      createUser("Paul", "Mescal", "mescal@example.com", "PMe", 0.0, KitchenCompanionRole.HIWI);
     }
   }
 

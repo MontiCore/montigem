@@ -50,6 +50,10 @@ public enum UMLPToolOptions {
       .desc("Sets the artifact path for files that are imported by the generated artifacts, space separated").build()),
   MODULE_CONFIG(Option.builder("m").longOpt("module-config").hasArgs()
       .desc("Fully qualified name(s) of config template(s) for added modules").build()),
+  CD2GUI_OPTIONS(Option.builder("cdo").longOpt("cd2guiOptions").hasArgs()
+      .desc("Options passed on to CD2GUI together with -cdt, space separated, e.g. NoMetrics NoPageInfo"
+          + " or ExcludeForm <Diagram>.<Class>.")
+      .build()),
   MERGE(Option.builder("mrg").longOpt("merge").hasArgs().desc("Parses the files as additional CDs" +
       " and merges them with the input CD (iff semantically sound). The result is stored in memory.")
       .build()),

@@ -14,7 +14,6 @@ page UserPage(List<User> userList, String searchLetter = "") {
         @AlphabetSearch(selectedLetter = searchLetter, userOrOffer = true, onSelect = selectLetter()),
         leadPanel@UserPanel(allUsers = userList, searchLetter = searchLetter, adminPage = true, role = KitchenCompanionRole.VIP),
         ordinaryPanel@UserPanel(allUsers = userList, searchLetter = searchLetter, adminPage = true, role = KitchenCompanionRole.USER),
-        extraPanel@UserPanel(allUsers = userList, searchLetter = searchLetter, adminPage = true, role = KitchenCompanionRole.EXTRA),
         hiwiPanel@UserPanel(allUsers = userList, searchLetter = searchLetter, adminPage = true, role = KitchenCompanionRole.HIWI)
     ]);
 }
