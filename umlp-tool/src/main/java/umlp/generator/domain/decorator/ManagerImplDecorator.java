@@ -3,7 +3,6 @@
 package umlp.generator.domain.decorator;
 
 import de.monticore.cd._symboltable.CDSymbolTables;
-import de.monticore.cdassociation._ast.ASTCDAssocSide;
 import de.monticore.cdbasis._ast.ASTCDAttribute;
 import de.monticore.cdbasis._ast.ASTCDClass;
 import de.monticore.cdbasis._ast.ASTCDCompilationUnit;
@@ -24,7 +23,6 @@ import umlp.generator.util.TagLookUp;
 import umlp.generator.util.UMLPSymbolTables;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -139,23 +137,7 @@ public class ManagerImplDecorator extends AbstractDecorator {
       getCD4C().addMethod(managerClass, "umlp.managerimpl.DoBuilderParam", name);
       getCD4C().addMethod(managerClass, "umlp.managerimpl.DoDeSerBuilder", name);
       if (!isSingleton) {
-        List<ASTCDAssocSide> assocs = CDSymbolTables.getAssociationsInHierarchy(domainClass).stream()
-            .filter(GenService::isBidirectional)
-            .filter(Predicate.not(GenService::isSymbolDerived))
-            .collect(Collectors.toList());
-        Map<String, String> sideToCorrectManager = new LinkedHashMap<>();
-        assocs.forEach(a -> {
-          ASTCDCompilationUnit cd = UMLPSymbolTables.getDiagramFor((ASTCDType) a.getSymbol().getType()
-                  .getTypeInfo().getAstNode());
-          String printedType = a.getSymbol().getType().print();
-          getCD4C().addImport(managerClass, getPackageName(cd, DEFAULT_PACKAGE) + "." + printedType);
-
-          String correctManager = getCorrectManager(a.getSymbol().getAssoc().getAssociation().getAstNode());
-          getCD4C().addImport(managerClass, getPackageName(cd, DEFAULT_PACKAGE) + "." +correctManager);
-
-          sideToCorrectManager.put(a.getName(), correctManager);
-        });
-        getCD4C().addMethod(managerClass, "umlp.managerimpl.DoAdd", name, managerName, assocs, sideToCorrectManager);
+        getCD4C().addMethod(managerClass, "umlp.managerimpl.DoAdd", name, managerName);
         getCD4C().addMethod(managerClass, "umlp.managerimpl.DoDelete",origCD.getCDDefinition().getName(), name, managerName,
             GemMapOwnerRole.holding(origCD, domainClass));
         getCD4C().addMethod(managerClass, "umlp.managerimpl.DoRegister", name);

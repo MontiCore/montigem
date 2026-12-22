@@ -187,7 +187,8 @@ public class DAODecorator extends DAOInterfaceDecorator {
         SQLSchemaGenerator.convertAssociationRollName(start.getName()),
         SQLSchemaGenerator.convertAssociationRollName(end.getName()),
         SQLSchemaGenerator.convertAssocName(assoc.getName()));
-    getCD4C().addMethod(daoClass, "umlp.dao.associations.UpdateForAssocDAO", start.getName(), end.getName());
+    getCD4C().addMethod(daoClass, "umlp.dao.associations.UpdateForAssocDAO", assoc.getName(), start.getName(), end.getName(),
+        assoc.getLeft().equals(start));
   }
 
   @Override

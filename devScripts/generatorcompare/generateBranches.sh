@@ -97,7 +97,9 @@ ask_skip() {
 
 # Everything lives in main() so bash has read the whole script before any checkout happens
 main() {
-  local project_arg="$DEFAULT_PROJECT_DIR" project_given=false branch_args=()
+  local project_arg="$DEFAULT_PROJECT_DIR" project_given=false
+  local branch_args=() branch_count=0
+
   while [ $# -gt 0 ]; do
     case "$1" in
       -p|--project)
@@ -120,11 +122,12 @@ main() {
         ;;
       *)
         branch_args+=("$1")
+        branch_count=$((branch_count + 1))
         shift
         ;;
     esac
   done
-  if [ ${#branch_args[@]} -gt 2 ]; then
+  if [ "$branch_count" -gt 2 ]; then
     echo "$USAGE" >&2
     exit 2
   fi
@@ -160,7 +163,7 @@ main() {
   original="$(git symbolic-ref --short -q HEAD || git rev-parse HEAD)"
 
   local branches
-  case ${#branch_args[@]} in
+  case "$branch_count" in
     0) branches=("$original" dev) ;;
     1) branches=("${branch_args[0]}" "$original") ;;
     2) branches=("${branch_args[0]}" "${branch_args[1]}") ;;
@@ -181,7 +184,7 @@ main() {
     reuse=''
 
     local earlier=''
-    for j in "${!short_ids[@]}"; do
+    for ((j = 0; j < i; j++)); do
       [ "${short_ids[$j]}" = "$short_id" ] && { earlier="$j"; break; }
     done
     if [ -n "$earlier" ]; then
@@ -202,7 +205,7 @@ main() {
 
   trap "echo; echo 'Restoring $original'; git checkout '$original'" EXIT
 
-  local results=() project projects
+  local results=() project projects project_count
   for i in "${!branches[@]}"; do
     branch="${branches[$i]}"
     target="${targets[$i]}"
@@ -227,8 +230,14 @@ main() {
     # runs the task in the project of the folder and in all projects below it
     "$gradle" -p "$project_root" "$TASK_NAME"
 
-    mapfile -t projects < <(projects_with_dirs_file "$project_root")
-    if [ ${#projects[@]} -eq 0 ]; then
+    projects=()
+    project_count=0
+    while IFS= read -r project; do
+      projects+=("$project")
+      project_count=$((project_count + 1))
+    done < <(projects_with_dirs_file "$project_root")
+
+    if [ "$project_count" -eq 0 ]; then
       echo "$TASK_NAME did not write any $DIRS_FILE below ${project_dir:-.}" >&2
       exit 1
     fi
