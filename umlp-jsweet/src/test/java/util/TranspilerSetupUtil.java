@@ -75,7 +75,7 @@ public class TranspilerSetupUtil {
     transpiler.setTscWatchMode(false);
     transpiler.setGenerateJsFiles(false);
     transpiler.setModuleKind(ModuleKind.commonjs);
-    transpiler.setAutoPropagateAsyncAwaits(true);
+    transpiler.setAutoPropagateAsyncAwaits(false);
     transpiler.setVerbose(true);
     transpiler.setEncoding("UTF-8");
     transpiler.setGenerateSourceMaps(true);
