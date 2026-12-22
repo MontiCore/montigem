@@ -6,6 +6,13 @@ import mc.fenix.arrange.GemCard;
 import common.ExamplePage;
 import mc.fenix.arrange.GemColumn;
 
+/**
+  **What you see:** the same picture four times: inside a card, with a fixed
+  width, with a fixed height, and as a 30 × 30 pixel thumbnail.
+
+  **How it is built:** only the model. `source = "assets/images/World.png"` is a
+  path relative to the app root.
+*/
 page GemImageExample() {
   @ExamplePage(
     component = @GemColumn(components = [

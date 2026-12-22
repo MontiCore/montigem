@@ -2,14 +2,19 @@
 package mc.fenix.basic;
 
 /**
-  Displays text on a webpage.
+  Displays a piece of text on a webpage. Font, size, color and spacing are set
+  through parameters, written as CSS values in strings, so simple text needs no
+  CSS.
+
+  `value` can be any expression, e.g. `value = "Hello " + p.name` inside an
+  `@iterate`.
 */
 component GemText(
   /** Text content. */
   String value,
-  /** Text color in `hex`, `rgb`, color names, etc. (e.g. `#000000`, `red`) */
+  /** Text color as any CSS color, e.g. `"blue"`, `"#000000"` or `"rgb(95,99,104)"`. */
   String color,
-  /** Font size in `px`, `%`, `em`, etc. */
+  /** Font size as any CSS length, e.g. `"16px"`, `"1rem"` or `"120%"`. */
   String size,
   /**
     Font style. Can be `"normal"`, `"italic"`, `"oblique <deg>"`, or have a universal value

@@ -1,9 +1,28 @@
 /* (c) https://github.com/MontiCore/monticore */
 
+import de.montigem.gradle.specific.GUIJava2TSTask
+import de.montigem.gradle.specific.UMLPJava2TSTask
+
 plugins {
   id 'de.rwth.se.montigem-module-frontend'
 }
 
 montigem {
   libs.addAll([project(":modules:login:frontend:login")])
+}
+
+// Backend code is not transpiled: the public REST endpoints (Spring) of the module
+def backendOnlySources = [
+    "glob:**/service/LoginModuleRestService.java"
+]
+
+// The lib tasks are registered by the plugin after evaluation
+afterEvaluate {
+  def lib = project(":modules:login:frontend:login")
+  lib.tasks.named("umlpJava2ts", UMLPJava2TSTask) {
+    excludeSource.addAll(backendOnlySources)
+  }
+  lib.tasks.named("guiJava2ts", GUIJava2TSTask) {
+    excludeSource.addAll(backendOnlySources)
+  }
 }

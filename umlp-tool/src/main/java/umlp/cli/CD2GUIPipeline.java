@@ -31,7 +31,10 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
 
+import static umlp.UMLPToolOptions.CD2GUI_OPTIONS;
 import static umlp.UMLPToolOptions.DOMAIN;
 import static umlp.UMLPToolOptions.OCL;
 
@@ -60,7 +63,8 @@ public class CD2GUIPipeline extends Pipeline<UMLPPipelineData> {
       
       List<URL> models = MCPathUtil.getAllModels(data.modelPath, ".*[.]umlp");
       for (URL modelUrl : models) {
-        try (Reader reader = new InputStreamReader(modelUrl.openStream())) {
+        // uncached: the models jar of a module is rewritten between builds of the same Gradle daemon
+        try (Reader reader = new InputStreamReader(MCPathUtil.openUncached(modelUrl))) {
           ASTCDCompilationUnit ast = UMLPMill.parser().parse(reader).orElseThrow();
           Reporting.reportParseInputFile(data.inputFile.toPath().toAbsolutePath(), report_on);
           Data dataWithAst = new Data(data);
@@ -103,11 +107,35 @@ public class CD2GUIPipeline extends Pipeline<UMLPPipelineData> {
   public final IOperation.ISimpleOperation<DataWithAst> model_pipe_default_trafos =
       data -> data.getTool().runDefaultTrafos(data.getAst());
 
+  /**
+   * The option keywords CD2GUI reads. "ExcludeForm" is followed by the qualified name of a class.
+   */
+  public static final Set<String> KNOWN_CD2GUI_OPTIONS = Set.of(
+      "NoDashboard", "NoNavigation", "NoOverview", "NoDetails", "NoDetailsEdit", "NoForm",
+      "NoMetrics", "NoInfo", "NoPageInfo", "NoCompositePatterns", "NoCompositionLifecycle",
+      "NoConstraints", "NoReport", "ExcludeForm");
+
   public final IOperation.ISimpleOperation<DataWithAst> model_pipe_set_cd2gui_options = data -> {
-    // Do not gen Forms for singletons
+    // Do not gen Forms for singletons.
+    // CD2GUI reads its options as global switches, so a per-class "NoOverview" would remove the
+    // overview pages of every class. CD2GUI skips the overview of a singleton on its own.
     for (String singletonClass : data.getTool().getSingletonClasses(data.getAst())) {
       data.addExtraOption("ExcludeForm", singletonClass);
-      data.addExtraOption("NoOverview", singletonClass);
+    }
+    // Options given by the user (-cdo)
+    if (CD2GUI_OPTIONS.isSelected(data.getData().cmd)) {
+      String previous = null;
+      for (String option : data.getData().cmd.getOptionValues(CD2GUI_OPTIONS.getCMD())) {
+        if (!"ExcludeForm".equals(previous) && !KNOWN_CD2GUI_OPTIONS.contains(option)) {
+          Log.warn("0xE0002 Unknown CD2GUI option '" + option + "', CD2GUI ignores it. Known options: "
+              + new TreeSet<>(KNOWN_CD2GUI_OPTIONS));
+        }
+        data.getExtraOptions().add(option);
+        previous = option;
+      }
+      if ("ExcludeForm".equals(previous)) {
+        Log.warn("0xE0003 The CD2GUI option 'ExcludeForm' needs the qualified name of a class after it");
+      }
     }
   };
 

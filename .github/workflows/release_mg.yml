@@ -11,7 +11,7 @@ jobs:
     runs-on: self-hosted
 
     container:
-      image: registry.git.rwth-aachen.de/monticore/container-registry/gradle8.14.4-chrome-installed
+      image: registry.git.nrw/monticore/container-registry/gradle8.14.4-chrome-installed
       credentials:
         username: ${{ secrets.REGISTRY_USER }}
         password: ${{ secrets.REGISTRY_PASSWORD }}
@@ -75,7 +75,7 @@ jobs:
           UMLP_REGISTRY_PASSWORD: ${{ secrets.UMLP_REGISTRY_PASSWORD }}
           # Frontend images are pushed to $CI_REGISTRY_IMAGE/<example>_frontend:latest,
           # backend images to container_target_image_base (gradle.properties)
-          CI_REGISTRY_IMAGE: "registry.git.rwth-aachen.de/monticore/umlp"
+          CI_REGISTRY_IMAGE: "registry.git.nrw/monticore/umlp-anwendungen/montigem-pipeline"
         run: |
           # Exports of the previous step do not carry over to this shell
           export GRADLE_OPTS="-Dmaven.repo.local=$GITHUB_WORKSPACE/.m2"

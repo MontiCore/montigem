@@ -4,6 +4,12 @@ import mc.fenix.basic.GemDarkModeSwitch;
 import common.ExamplePage;
 import mc.fenix.arrange.GemColumn;
 
+/**
+  **What you see:** the switch. Toggle it and the whole page changes its colors.
+
+  **How it is built:** only the model, `@GemDarkModeSwitch()` without any
+  parameters.
+*/
 page GemDarkModeSwitchExample() {
   @ExamplePage(
     component = @GemColumn(components = [

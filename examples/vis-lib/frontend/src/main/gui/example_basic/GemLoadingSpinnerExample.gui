@@ -4,6 +4,13 @@ import mc.fenix.basic.GemLoadingSpinner;
 import common.ExamplePage;
 import mc.fenix.arrange.GemColumn;
 
+/**
+  **What you see:** a determinate spinner at 50 %, and a larger indeterminate
+  one.
+
+  **How it is built:** only the model, with fixed values for `progress` and
+  `intermediate`.
+*/
 page GemLoadingSpinnerExample() {
   @ExamplePage(
     component = @GemColumn(components = [

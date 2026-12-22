@@ -7,7 +7,6 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.apache.commons.io.FileUtils;
 import org.gradle.api.DefaultTask;
-import org.gradle.api.GradleException;
 import org.gradle.api.file.Directory;
 import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.file.RegularFile;
@@ -35,18 +34,14 @@ import java.net.URISyntaxException;
 import java.net.URL;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Enumeration;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import java.util.stream.StreamSupport;
 
 import static de.montigem.gradle.FrontendBasePlugin.inUMLP;
@@ -137,22 +132,12 @@ public abstract class SetupFrontendTask extends DefaultTask {
   @Input
   public abstract MapProperty<String, String> getGradleProperties();
 
-  private static final Pattern PROPERTY_REFERENCE = Pattern.compile("\\$\\{([\\w.-]+)}");
-
   public SetupFrontendTask() {
     super();
     getCreateNpmrc().convention(true);
     getUnscopedNpmrc().convention(false);
     getUseLocalNpmRepo().convention(false);
-    getGradleProperties().convention(getProject().provider(() -> {
-      Map<String, String> properties = new java.util.HashMap<>();
-      getProject().getProperties().forEach((name, value) -> {
-        if (value instanceof String) {
-          properties.put(name, (String) value);
-        }
-      });
-      return properties;
-    }));
+    getGradleProperties().convention(getProject().provider(() -> FrontendJson.properties(getProject())));
   }
 
   @TaskAction
@@ -224,6 +209,10 @@ public abstract class SetupFrontendTask extends DefaultTask {
         boolean isExpectedRootFile = rel.getNameCount() == 1 && EXPECTED_FILES.contains(first);
         boolean isInExpectedDir    = rel.getNameCount() > 1 && EXPECTED_DIRS.contains(first);
 
+        if (rel.getNameCount() == 1 && (first.equals("package.override.json")
+            || (first.equals("package.json") && usedHandwrittenFiles.contains(first)))) {
+          continue;
+        }
         if (isExpectedRootFile || isInExpectedDir) {
           FileUtils.copyFile(f, new File(getOutputRoot().getAsFile().get(), relString));
         } else {
@@ -242,6 +231,17 @@ public abstract class SetupFrontendTask extends DefaultTask {
       int dot = filename.lastIndexOf('.');
       Path hwcOverride = dot >= 0 ? getInput().getAsFile().get().toPath().resolve(filename.substring(0, dot) + ".override" + filename.substring(dot)) : null;
 
+      Path hwc = getInput().getAsFile().get().toPath().resolve(filename);
+      if (filename.equals("package.json") && (hwc.toFile().exists() || hwcOverride.toFile().exists())) {
+        var properties = getGradleProperties().get();
+        JsonElement base = hwc.toFile().exists() ? FrontendJson.read(hwc, properties)
+            : JsonParser.parseReader(new InputStreamReader(file, StandardCharsets.UTF_8));
+        JsonElement result = hwcOverride.toFile().exists()
+            ? FrontendJson.merge(base, FrontendJson.read(hwcOverride, properties)) : base;
+        FileUtils.writeStringToFile(getPackageJson().get().getAsFile(), result.toString(), StandardCharsets.UTF_8);
+        return true;
+      }
+
       if (dot >= 0 && hwcOverride.toFile().exists()) {
         if (!filename.endsWith(".json")) {
           getLogger().error("Failed to merge config file {}, as its file ending is not supported )(.json)", filename);
@@ -250,13 +250,11 @@ public abstract class SetupFrontendTask extends DefaultTask {
         getLogger().info("Merging JSON-based file with hand-written overrides one{}", filename);
 
         JsonElement base = JsonParser.parseReader(new BufferedReader(new InputStreamReader(file)));
-        JsonElement override = JsonParser.parseString(
-            resolveProperties(Files.readString(hwcOverride, StandardCharsets.UTF_8), hwcOverride));
-        JsonElement merged = merge(base, override);
+        JsonElement override = FrontendJson.read(hwcOverride, getGradleProperties().get());
+        JsonElement merged = FrontendJson.merge(base, override);
         FileUtils.writeStringToFile(getOutputRoot().file(filename).get().getAsFile(), merged.toString(), StandardCharsets.UTF_8);
         return true;
       }
-      Path hwc = getInput().getAsFile().get().toPath().resolve(filename);
       if (hwc.toFile().exists()) {
         getLogger().info("Overriding config file {} with hand-written one", filename);
         FileUtils.copyFile(hwc.toFile(), getOutputRoot().file(filename).get().getAsFile());
@@ -266,17 +264,6 @@ public abstract class SetupFrontendTask extends DefaultTask {
     return false;
   }
 
-
-  String resolveProperties(String json, Path file) {
-    Map<String, String> properties = getGradleProperties().get();
-    return PROPERTY_REFERENCE.matcher(json).replaceAll(reference -> {
-      String value = properties.get(reference.group(1));
-      if (value == null) {
-        throw new GradleException("Unknown Gradle property '" + reference.group(1) + "' in " + file);
-      }
-      return Matcher.quoteReplacement(value);
-    });
-  }
 
   /**
    * List directory contents for a resource folder. Not recursive.
@@ -325,27 +312,6 @@ public abstract class SetupFrontendTask extends DefaultTask {
     }
 
     throw new UnsupportedOperationException("Cannot list files for URL " + dirURL);
-  }
-
-  protected static JsonElement merge(JsonElement base, JsonElement override) {
-    if (!base.isJsonObject() || !override.isJsonObject()) {
-      return override;
-    }
-
-    JsonObject merged = base.getAsJsonObject().deepCopy();
-    for (String field : override.getAsJsonObject().keySet()) {
-      JsonElement baseValue = base.getAsJsonObject().get(field);
-      JsonElement overrideValue = override.getAsJsonObject().get(field);
-
-      if (baseValue != null && baseValue.isJsonObject() && overrideValue.isJsonObject()) {
-        merged.add(field, merge(baseValue, overrideValue));
-      } else if (baseValue != null && !baseValue.isJsonNull() && overrideValue.isJsonNull()) {
-        // do not add
-      } else {
-        merged.add(field, overrideValue);
-      }
-    }
-    return merged;
   }
 
 }

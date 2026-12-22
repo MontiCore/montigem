@@ -62,6 +62,11 @@ public class Header extends HeaderTOP {
   }
 
   @Override
+  public Boolean isChristmasSeason() {
+    return Season.isChristmasToday();
+  }
+
+  @Override
   public void destroy() {
     super.destroy();
     clearInterval(this.timerInterval);

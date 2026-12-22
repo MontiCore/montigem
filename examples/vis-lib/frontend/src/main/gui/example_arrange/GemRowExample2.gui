@@ -7,14 +7,18 @@ import mc.fenix.arrange.GemColumn;
 import common.ExamplePage;
 
 /**
-  Following example shows a `200 x 300` row. The vertical alignment of
-  elements is set to evenly distribute extra space to the top of the inner
-  row, between the inner row and the "Third col", and to the bottom of the
-  "Third col". The outer row is set to wrap elements that cannot fit into the
-  container. Since the inner row has width of `100%`, the "Third col" is
-  forced to wrap. The inner row sets horizontal align to `"right"` which forces
-  "First col" and "Second col" to the right of the container. The `colGap` is set
-  to `"5px"` which creates a gap between the "First col" and "Second col".
+  A `GemRow` with a fixed size, alignment and wrapping. The red border marks the
+  outer row, the black border the inner one.
+
+  **What you see:** a `200 x 300` pixel row. The inner row is `100%` wide, so
+  "Third col" does not fit next to it and wraps into a new line
+  (`wrap = "wrap"`). `vAlign = "space-evenly"` distributes the extra space evenly
+  above the inner row, between the two lines, and below "Third col". Inside,
+  `hAlign = "right"` pushes "First col" and "Second col" to the right, and
+  `colGap = "5px"` creates a gap between them.
+
+  **How it is built:** the borders come from `GemRowExample2.scss`: the instance
+  names `outer` and `inner` become CSS classes.
 */
 page GemRowExample2() {
   @ExamplePage(

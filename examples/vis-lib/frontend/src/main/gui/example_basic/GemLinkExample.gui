@@ -4,6 +4,12 @@ package example_basic;
 import mc.fenix.basic.GemLink;
 import common.ExamplePage;
 
+/**
+  **What you see:** a link to an external web page.
+
+  **How it is built:** only the model, with the target in `url` and the link
+  text in `text`.
+*/
 page GemLinkExample() {
   @ExamplePage(
     component = @GemLink(

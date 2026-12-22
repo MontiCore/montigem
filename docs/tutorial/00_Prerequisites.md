@@ -72,8 +72,8 @@ The plugins add syntax highlighting and code completion for the modeling languag
 
 **Downloads**
 
-  - [IntelliJ](https://git.rwth-aachen.de/monticore/umlp/-/jobs/artifacts/dev/raw/umlp-tool/umlp-intellij-plugin/build/distributions/umlp-intellij-plugin.zip?job=build_intellij_plugin)
-  - [Visual Studio Code](https://git.rwth-aachen.de/monticore/umlp/-/jobs/artifacts/dev/raw/umlp-tool/build/generated-sources/UMLPWithGUI/plugins/umlpwithgui-vscode-plugin/umlpwithgui-lsp.vsix?job=build_with_deploy)
+  - [IntelliJ](https://github.com/MontiCore/montigem/releases/download/snapshot/UMLP-Intellij-Plugin.zip)
+  - [Visual Studio Code](https://github.com/MontiCore/montigem/releases/download/snapshot/UMLP.vsix)
 
 **Plugin installation guides**
 

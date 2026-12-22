@@ -99,7 +99,8 @@ public class UMLPFilePipeline extends Pipeline<UMLPPipelineData> {
 
       List<URL> models = MCPathUtil.getAllModels(data.modelPath, ".*[.]umlp");
       for (URL modelUrl : models) {
-        try (Reader reader = new InputStreamReader(modelUrl.openStream())) {
+        // uncached: the models jar of a module is rewritten between builds of the same Gradle daemon
+        try (Reader reader = new InputStreamReader(MCPathUtil.openUncached(modelUrl))) {
           ASTCDCompilationUnit ast = UMLPMill.parser().parse(reader).orElseThrow();
           Reporting.reportParseInputFile(data.inputFile.toPath().toAbsolutePath(), report_on);
           loadModelPathPipe.doWork(new ModelPathData(data, ast));
@@ -237,7 +238,7 @@ public class UMLPFilePipeline extends Pipeline<UMLPPipelineData> {
       }
     });
     astPipe.register("storeTags", storeTags = data -> {
-      TagRelated.doStoreTagStereos(data.ast, data.data.tool, data.symbolTable, data.data.cmd);
+      TagRelated.doStoreTagStereos(data.ast, data.data.tool, data.symbolTable, data.data.cmd, true);
     });
 
     //

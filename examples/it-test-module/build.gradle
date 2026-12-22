@@ -1,0 +1,4 @@
+tasks.register("run") {
+  group = "application"
+  dependsOn ":examples:it-test-module:frontend:run", ':examples:it-test-module:backend:run'
+}

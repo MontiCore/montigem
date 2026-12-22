@@ -23,6 +23,8 @@ public class TagLookUp {
   private final static String COMMAND = "command";
   private final static String DERIVED = "derived";
   private final static String POJO = "pojo";
+  // class of a domain model, which has a manager, see TagRelated.ManagedTagVisitor
+  public final static String MANAGED = "managed";
   // target role of an attribute qualified association (a GemMap), see TagRelated.AttributeQualifiedRoleTagVisitor
   public final static String ATTRIBUTE_QUALIFIED = "attributeQualified";
   private final static String DOMAIN_VALIDATION_ENTRY = "domainValidationEntry";
@@ -78,6 +80,14 @@ public class TagLookUp {
         }
       });
 
+  protected static LoadingCache<TypeSymbol, Boolean> isManagedCacheSymbol = CacheBuilder.newBuilder()
+      .build(new CacheLoader<>() {
+        @Override
+        public @NotNull Boolean load(@NotNull TypeSymbol key) {
+          return hasSimpleTag(key, MANAGED);
+        }
+      });
+
   public static boolean isSingleton(TypeSymbol typeSymbol) {
     return isSingletonCacheSymbol.getUnchecked(typeSymbol);
   }
@@ -111,6 +121,13 @@ public class TagLookUp {
    */
   public static boolean isAttributeQualified(ISymbol roleSymbol) {
     return hasSimpleTag(roleSymbol, ATTRIBUTE_QUALIFIED);
+  }
+
+  /**
+   * @return whether the type is a class of a domain model, which has a manager
+   */
+  public static boolean isManaged(TypeSymbol typeSymbol) {
+    return isManagedCacheSymbol.getUnchecked(typeSymbol);
   }
 
   public static boolean isDomainValidationEntry(ISymbol symbol) {
@@ -187,6 +204,8 @@ public class TagLookUp {
     isDerivedAttrCacheSymbol.cleanUp();
     isPojoCacheSymbol.invalidateAll();
     isPojoCacheSymbol.cleanUp();
+    isManagedCacheSymbol.invalidateAll();
+    isManagedCacheSymbol.cleanUp();
     TagRepository.clearTags();
   }
 }

@@ -8,6 +8,14 @@ import mc.fenix.charts.GemSunburstChart;
 import common.ExamplePage;
 import mc.fenix.charts.GemChartTypes.LegendPosition;
 
+/**
+  **What you see:** the persons in the database. The inner ring splits them into
+  three groups by year of birth (before 1993, 1993 to 1998, after 1998), the outer
+  ring splits each group again into narrower year ranges.
+
+  **How it is built:** the handwritten `GemSunburstChartExample.java` builds the
+  tree in `getData()` and counts the persons into it.
+*/
 page GemSunburstChartExample(List<Person> persons) {
   @ExamplePage(
     component = @GemRow(width = "513px", height = "620px", components = [

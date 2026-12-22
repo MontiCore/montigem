@@ -37,6 +37,7 @@ public abstract class MGBasePlugin implements Plugin<Project> {
   public static final String MONTIGEM_MODULE_UMLP_SYMBOLS_CONFIG = "montigemModuleUMLPSymbols";
   public static final String MONTIGEM_MODULE_IMPORT_MAP_CONFIG = "montigemModuleImportMap";
   public static final String MONTIGEM_MODULE_GUI_SYMBOLS_CONFIG = "montigemModuleGUISymbols";
+  public static final String MONTIGEM_MODULE_SOURCES_CONFIG = "montigemModuleSources";
 
   @Override
   public void apply(Project project) {
@@ -92,6 +93,13 @@ public abstract class MGBasePlugin implements Plugin<Project> {
     montigemModuleGSC.setCanBeResolved(true);
     montigemModuleGSC.setCanBeConsumed(false);
     ModuleFrontendPlugin.addGuiSymbolsJarAttributes(montigemModuleGSC, project);
+
+    var montigemModuleSC = project.getConfigurations().maybeCreate(MONTIGEM_MODULE_SOURCES_CONFIG);
+    montigemModuleSC.setDescription("Contains the Java sources of a module (backend and frontend), "
+        + "JSweet compiles them but does not transpile them");
+    montigemModuleSC.setCanBeResolved(true);
+    montigemModuleSC.setCanBeConsumed(false);
+    ModulePlugin.addModuleSourcesJarAttributes(montigemModuleSC, project);
 
     project.getPlugins().withId("java", plugin -> {
       project.getConfigurations().getByName("implementation").extendsFrom(montigemModuleC);

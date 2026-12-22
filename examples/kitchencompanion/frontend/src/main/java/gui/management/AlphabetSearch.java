@@ -1,5 +1,6 @@
 package gui.management;
 
+import gui.base.Season;
 import kitchencompanion.User;
 import kitchencompanion.UserFilter;
 
@@ -89,5 +90,10 @@ public class AlphabetSearch extends AlphabetSearchTOP {
   @Override
   public Boolean isDisabled() {
     return getSelectedLetter() == null || getSelectedLetter().isEmpty();
+  }
+
+  @Override
+  public Boolean isWinterSeason() {
+    return Season.isWinterToday();
   }
 }

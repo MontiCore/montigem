@@ -3,6 +3,8 @@ package de.montigem.gradle.specific;
 
 import de.montigem.gradle.common.MGSingleFileTask;
 import org.gradle.api.file.ConfigurableFileCollection;
+import org.gradle.api.provider.ListProperty;
+import org.gradle.api.tasks.Input;
 import org.gradle.api.tasks.InputFiles;
 import org.gradle.api.tasks.PathSensitive;
 import org.gradle.api.tasks.PathSensitivity;
@@ -35,9 +37,18 @@ public abstract class CD2GUITask extends MGSingleFileTask {
     return ocl;
   }
   
+  /**
+   * Options passed on to CD2GUI, e.g. {@code ["NoMetrics", "NoPageInfo"]} or
+   * {@code ["ExcludeForm", "Domain.Address"]}. CD2GUI applies each option to the whole diagram.
+   * Defaults to {@code montigem.cd2guiOptions} of the frontend plugin.
+   */
+  @Input
+  public abstract ListProperty<String> getCd2guiOptions();
+
   public CD2GUITask() {
     super("CD2GUITask", null);
     getModelDir().from(getModules());
+    getCd2guiOptions().convention(List.of());
   }
 
   /**
@@ -58,6 +69,11 @@ public abstract class CD2GUITask extends MGSingleFileTask {
       for (File file : this.getOcl()) {
         result.add(handlePath.apply(file.toPath()));
       }
+    }
+
+    if (!getCd2guiOptions().get().isEmpty()) {
+      result.add("-" + UMLPToolOptions.CD2GUI_OPTIONS.getCMD());
+      result.addAll(getCd2guiOptions().get());
     }
 
     result.add("-" + UMLPToolOptions.CD2GUI.getCMD());
