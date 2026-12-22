@@ -3,7 +3,8 @@
 <div
   #anchor
   class="gem-floating-panel-anchor"
-  (click)="componentClicked('leftClick')">
+  (click)="componentClicked('leftClick')"
+  (contextmenu)="componentRightClicked($event)">
   <ng-container *ngIf="component">
     <ng-container *ngTemplateOutlet="component"></ng-container>
   </ng-container>

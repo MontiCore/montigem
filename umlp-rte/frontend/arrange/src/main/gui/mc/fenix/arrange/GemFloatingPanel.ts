@@ -183,7 +183,7 @@ export class GemFloatingPanel extends GemFloatingPanelComponent {
 
   /**
    * A click on the wrapped GUI component
-   * `way` is `"leftClick"`.
+   * `way` distingishes `"leftClick"` and `"rightClick"`.
    *
    * If the `way` is included in `openOn` it opens the floating panel at the pointer, unless
    * the press of this click has just closed the floating panel.
@@ -192,6 +192,17 @@ export class GemFloatingPanel extends GemFloatingPanelComponent {
     if (this.opensOn(way) && !this.pressClosed && !this.pressedInPanel) {
       this.open(way);
     }
+  }
+
+  /**
+   * A right click on the wrapped GUI component. Only report  if `opensOn` includes `rightClick`
+   */
+  componentRightClicked(event: MouseEvent): void {
+    if (!this.opensOn('rightClick') || this.pressedInPanel) {
+      return;
+    }
+    event.preventDefault();
+    this.componentClicked('rightClick');
   }
 
   /** 

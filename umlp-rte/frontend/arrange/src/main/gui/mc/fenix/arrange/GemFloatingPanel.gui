@@ -11,7 +11,9 @@ package mc.fenix.arrange;
   The floating panel can be spawned in two ways:
 
   - **By a click:** with `"leftClick"` in `openOn` a left click on the
-    wrapped GUI component opens the floating panel at the pointer. A click on the wrapped GUI component that
+    wrapped GUI component opens the floating panel at the pointer, with `"rightClick"` a right
+    click. With `"rightClick"` the wrapped GUI component does not show the context menu
+    of the browser. A click on the wrapped GUI component that
     closes the open floating panel (`closeOnComponentClick`) only closes it: the next
     click opens it again.
   - **By the page:** with `"page"` in `openOn` the page opens the floating panel: it
@@ -58,6 +60,7 @@ component GemFloatingPanel(
     Invalid values are ignored.
     Possible values:
     `"leftClick"`: A left click on the wrapped GUI component opens the floating panel. Clicks while the floating panel is open are excluded.
+    `"rightClick"`: A right click on the wrapped GUI component opens the floating panel. Clicks while the floating panel is open are excluded.
     `"page"`: The page opens the floating panel, by setting `isOpen`.
   */
   List<String> openOn,
@@ -87,7 +90,7 @@ component GemFloatingPanel(
 
   /**
     Callback that is executed when the floating panel opens.
-    Its value is the way of `openOn` that has opened the floating panel: `"leftClick"` or `"page"`.
+    Its value is the way of `openOn` that has opened the floating panel: `"leftClick"`, `"rightClick"` or `"page"`.
   */
   Event<String> opened,
 
