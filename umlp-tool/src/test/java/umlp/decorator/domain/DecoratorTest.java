@@ -167,7 +167,7 @@ abstract public class DecoratorTest extends AbstractUMLPTest {
     assertTrue(type.isPresent());
     return type.get();
   }
-  protected void generateAndCheckCode(ASTCDType type) {
+  protected CompilationUnit generateAndCheckCode(ASTCDType type) {
     // Check existing package
     assertFalse(decoratedAST.getCDDefinition().getCDPackagesList().isEmpty());
 
@@ -187,5 +187,6 @@ abstract public class DecoratorTest extends AbstractUMLPTest {
     JavaParser parser = new JavaParser(configuration);
     ParseResult<CompilationUnit> parseResult = parser.parse(sb.toString());
     assertTrue(parseResult.isSuccessful());
+    return parseResult.getResult().orElseThrow();
   }
 }
