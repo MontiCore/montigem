@@ -215,6 +215,7 @@ public class DeSerDecorator extends DomainClassDecorator {
     getCD4C().addImport(clazz, "de.monticore.symboltable.serialization.json.JsonObject");
     getCD4C().addImport(clazz, "de.monticore.symboltable.serialization.json.JsonElement");
     getCD4C().addImport(clazz, PathUtil.getBackendRTECommonPath("Gem"));
+    getCD4C().addImport(clazz, PathUtil.getBackendRTECommonPath("JsonListHelper"));
     getCD4C().addImport(clazz, PathUtil.getBackendRTECommandPath("JsonDeSer"));
   }
 

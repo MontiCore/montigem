@@ -37,6 +37,9 @@ For MontiGem users:
   
 -->
 
+## 2026-12-27: 7.10.2-SNAPSHOT
+* Newly generated frontends need `@umlp/commonj2ts` 9.2.0 (`JsonListHelper`): run `npm update`.
+
 ## 2026-12-21: 7.10.1-SNAPSHOT
 * CD2GUI tool options can be set in the frontend build, e.g.
   `montigem { withCD2GUI = true; cd2guiOptions = ["NoMetrics", "NoPageInfo"] }`. The UMLP tool passes them on

@@ -21,6 +21,7 @@ export { IUMLPMap } from "../commonj2ts-src/common/IUMLPMap";
 export { AsyncStream, Collectors } from "../commonj2ts-src/javautil/AsyncStream";
 export { StringHelper } from "../commonj2ts-src/javautil/StringHelper";
 export { Arrays } from "../commonj2ts-src/javautil/Arrays";
+export { JsonListHelper } from "../commonj2ts-src/common/JsonListHelper";
 export { GemListUtil } from "../commonj2ts-src/util/GemListUtil";
 export { GemList } from "../commonj2ts-src/common/GemList";
 export { IUMLPList } from "../commonj2ts-src/common/IUMLPList";

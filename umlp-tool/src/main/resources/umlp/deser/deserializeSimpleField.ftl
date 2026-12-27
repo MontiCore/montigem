@@ -8,7 +8,13 @@ ${tc.signature("className", "attr", "fieldType", "jsonStr", "isList", "innerType
     ${cd4c.method("abstract protected ${fieldType} deserialize${fieldName?cap_first} (JsonObject json)")}
 <#else>
     ${cd4c.method("protected ${fieldType} deserialize${fieldName?cap_first}${contextSuffix} (JsonObject json${contextParameter})")}
-    <#if isList>${fieldType} result = new ArrayList<>();
+    <#-- only elements that need no DeSer and no enum lookup can be converted without an await -->
+    <#if isList && !useDeSer && !genService.isInnerCDEnum(attr.getSymbol().getType())>
+      if(!json.hasMember("${fieldName}")) {
+      return new ArrayList<>();
+      }
+      return JsonListHelper.toList(json.getMember("${fieldName}").getAsJsonArray(), e -> e.${jsonStr});
+    <#elseif isList>${fieldType} result = new ArrayList<>();
       if(!json.hasMember("${fieldName}")) {
       return result;
       }
@@ -19,11 +25,9 @@ ${tc.signature("className", "attr", "fieldType", "jsonStr", "isList", "innerType
       <#else>
       result.add(${objectMapperName}.<${innerType}>deserialize(e.isJsonString() ? '"' + e.getAsJsonString().getValue() + '"' : e.toString(), "${innerType}").orElse(null));
       </#if>
-      <#elseif genService.isInnerCDEnum(attr.getSymbol().getType())>
+      <#else>
 <#--        TODO MB: ist das hier so richtig, oder sollte lieber innerType richtig berechnet werden? -->
       result.add(${innerType?keep_after_last(".")}.valueOf(json.getMember("${fieldName}").${jsonStr}));
-      <#else>
-      result.add(e.${jsonStr});
       </#if>
       }
       return result;
