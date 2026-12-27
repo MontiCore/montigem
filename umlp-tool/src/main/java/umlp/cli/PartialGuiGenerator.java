@@ -9,7 +9,9 @@ import de.monticore.guidsl._symboltable.IGUIDSLArtifactScope;
 import de.monticore.symboltable.serialization.JsonPrinter;
 import de.se_rwth.commons.logging.Finding;
 import de.se_rwth.commons.logging.Log;
+import org.apache.commons.io.FileUtils;
 
+import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -17,6 +19,7 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -49,6 +52,7 @@ public class PartialGuiGenerator {
     }
     if (hasExtensions(data)) {
       fileHelper.deleteOutputsExcept(Set.of());
+      deleteReportsOfRemovedModels(data, modelPaths);
       guiPipeline.generateAll(data, modelPaths);
       return;
     }
@@ -107,6 +111,7 @@ public class PartialGuiGenerator {
         }
       }
     }
+    addModelsWithTheSameReport(run);
     addLastModelAndConfiguration(run);
   }
 
@@ -117,8 +122,29 @@ public class PartialGuiGenerator {
   }
 
   /**
-   * The generators for the configuration use what the pipeline of the last model has set up. So one
-   * is never generated without the other.
+   * ui.Leaf and app.Leaf write the same report, leaf__gui, and only that of the last one stays. If
+   * one of them is generated, the other is as well, so that it is the same as after a full run.
+   */
+  protected void addModelsWithTheSameReport(GuiRun run) throws IOException {
+    Set<String> names = new HashSet<>();
+    run.affectedModels.forEach(path -> names.add(reportName(path)));
+    run.previousState.models.keySet().stream()
+        .filter(path -> !run.currentState.models.containsKey(path))
+        .forEach(path -> names.add(reportName(path)));
+    for (Path path : run.modelPaths) {
+      if (names.contains(reportName(path))) {
+        addAffected(run, path);
+      }
+    }
+  }
+
+  protected String reportName(Path model) {
+    return guiPipeline.getReportingOnModelName(model).toLowerCase(Locale.ROOT);
+  }
+
+  /**
+   * The generators for the configuration use what the pipeline of the last model has set up, and
+   * replace the report of this model. So one is never generated without the other.
    */
   protected void addLastModelAndConfiguration(GuiRun run) throws IOException {
     Path lastModel = run.modelPaths.get(run.modelPaths.size() - 1);
@@ -126,6 +152,12 @@ public class PartialGuiGenerator {
         || run.affectedModels.contains(lastModel);
     if (run.isConfigurationAffected) {
       addAffected(run, lastModel);
+      // the routes have replaced the report of the model that was the last one before
+      Optional<Path> previousLastModel = run.previousState.models.keySet().stream()
+          .reduce((first, second) -> second).filter(run.currentState.models::containsKey);
+      if (previousLastModel.isPresent()) {
+        addAffected(run, previousLastModel.get());
+      }
       run.recorder.recordFor(run.currentState.configuration);
       // loads all models, also the unchanged ones: the routes contain every page
       for (Path path : run.modelPaths) {
@@ -177,6 +209,19 @@ public class PartialGuiGenerator {
       keptFiles.addAll(run.currentState.configuration.outputFiles);
     }
     run.fileHelper.deleteOutputsExcept(keptFiles);
+    deleteReportsOfRemovedModels(run.data, run.modelPaths);
+  }
+
+  protected void deleteReportsOfRemovedModels(UMLPPipelineData data, List<Path> modelPaths)
+      throws IOException {
+    Set<String> names = new HashSet<>();
+    modelPaths.forEach(path -> names.add(reportName(path)));
+    File[] reports = data.reportDir.listFiles((dir, name) -> name.endsWith("__gui"));
+    for (File report : reports == null ? new File[0] : reports) {
+      if (!names.contains(report.getName())) {
+        FileUtils.deleteDirectory(report);
+      }
+    }
   }
 
   protected void generateModels(GuiRun run) {
@@ -195,6 +240,8 @@ public class PartialGuiGenerator {
     if (run.isConfigurationAffected) {
       run.recorder.recordFor(run.currentState.configuration);
       guiPipeline.generateConfiguration(run.data, run.asts);
+    } else {
+      Reporting.off(); // else GuiPipeline would write one for the configuration
     }
   }
 

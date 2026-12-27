@@ -125,7 +125,8 @@ public class PartialGuiModelsTest extends AbstractPartialGuiTest {
     delete("gui/tools/Leaf.gui");
     edit("gui/app/Other.gui", "tools.Leaf", "ui.Leaf");
     edit("gui/app/Other.gui", "n = 1", "text = \"y\"");
-    assertEquals(Set.of("Other", "routes"), runAndCompareWithFullRun());
+    // tools.Leaf and ui.Leaf write the same report, so ui.Leaf must write it again
+    assertEquals(Set.of("Leaf", "Other", "routes"), runAndCompareWithFullRun());
   }
 
   /** The path of app/ui/Leaf.gui also ends with ui/Leaf.gui. */

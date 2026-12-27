@@ -89,12 +89,14 @@ public abstract class AbstractPartialGuiTest {
     // the last model is always generated together with the routes
     assertTrue(!generated.remove("Last") || generated.contains("routes"));
     Map<String, String> outputs = readOutputs();
+    Map<String, String> reports = readReports();
     // the full run needs the same folders, because the generated imports contain their paths
     moveIfExists("out", "outPartial");
     moveIfExists("sym", "symPartial");
     moveIfExists("reports", "reportsPartial");
     runTool();
     assertEquals(readOutputs(), outputs);
+    assertEquals(readReports(), reports);
     FileUtils.deleteDirectory(dir.resolve("out").toFile());
     FileUtils.deleteDirectory(dir.resolve("sym").toFile());
     FileUtils.deleteDirectory(dir.resolve("reports").toFile());
@@ -182,6 +184,20 @@ public abstract class AbstractPartialGuiTest {
     Map<String, String> result = new TreeMap<>();
     for (Path file : listOutputs()) {
       result.put(dir.relativize(file).toString(), Files.readString(file));
+    }
+    return result;
+  }
+
+  /**
+   * Without addresses of objects, which differ in every run, and without the input files: a file is
+   * opened only once, so only the first model that uses it lists it.
+   */
+  protected Map<String, String> readReports() throws IOException {
+    Map<String, String> result = new TreeMap<>();
+    for (Path file : GuiRunFileHelper.listFiles(dir.resolve("reports"))) {
+      result.put(dir.relativize(file).toString(), Files.readString(file)
+          .replaceAll("(?s)=+ Input files =.*?(?=\n=)", "")
+          .replaceAll("@[0-9a-f]+\\b", "#"));
     }
     return result;
   }
