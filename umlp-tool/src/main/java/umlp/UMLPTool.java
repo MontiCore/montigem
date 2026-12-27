@@ -496,7 +496,6 @@ public class UMLPTool extends UMLPToolTOP {
     gs.addAfterParseAction(ast -> {
       GUINodeIdTrafo nodeIdTrafo = new GUINodeIdTrafo();
       nodeIdTrafo.transform(ast);
-      new GUIDSLTool().defaultImportTrafo(ast);
     });
   }
 
