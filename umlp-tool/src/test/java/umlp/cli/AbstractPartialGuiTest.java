@@ -34,6 +34,9 @@ public abstract class AbstractPartialGuiTest {
       List.of("Leaf", "Box", "Home", "Other", "Twig", "Last");
   protected static final Set<String> ALL = Set.of("Leaf", "Box", "Home", "Other", "routes");
 
+  protected boolean isWritingSymbols = true;
+  protected String symbolDir = "sym";
+
   @TempDir
   protected Path dir;
 
@@ -50,6 +53,7 @@ public abstract class AbstractPartialGuiTest {
     write("java/none/None.java", "");
     write("imports/none/None.ts", "");
     assertEquals(ALL, runAndCompareWithFullRun());
+    assertEquals(Set.of(), runAndCompareWithFullRun());
   }
 
   @AfterEach
@@ -67,7 +71,7 @@ public abstract class AbstractPartialGuiTest {
     Set<String> generated = new TreeSet<>();
     for (Path file : listOutputs()) {
       if (!Files.getLastModifiedTime(file).equals(times.get(file))
-          && !file.startsWith(dir.resolve("sym"))) {
+          && !file.startsWith(dir.resolve(symbolDir))) {
         String name = file.getFileName().toString();
         generated.add(MODELS.stream().filter(name::startsWith).findFirst().orElse("routes"));
       }
@@ -105,7 +109,9 @@ public abstract class AbstractPartialGuiTest {
         "-mp", dir.resolve("gui").toString(), dir.resolve("gen").toString(),
         "-ip", dir.resolve("imports").toString(),
         "-hwc", dir.resolve("gui").toString(), dir.resolve("java").toString()));
-    args.addAll(List.of("-s", dir.resolve("sym").toString()));
+    if (isWritingSymbols) {
+      args.addAll(List.of("-s", dir.resolve(symbolDir).toString()));
+    }
     args.add("-path");
     String defaultTypes = System.getProperty("guidsl-default-types");
     args.addAll(Arrays.asList(defaultTypes.split(File.pathSeparator)));
@@ -123,6 +129,18 @@ public abstract class AbstractPartialGuiTest {
   protected void write(String file, String text) throws IOException {
     Files.createDirectories(dir.resolve(file).getParent());
     Files.writeString(dir.resolve(file), text);
+  }
+
+  protected void edit(String file, String from, String to) throws IOException {
+    String text = Files.readString(dir.resolve(file));
+    assertTrue(text.contains(from));
+    write(file, text.replace(from, to));
+  }
+
+  protected void delete(String... files) throws IOException {
+    for (String file : files) {
+      Files.delete(dir.resolve(file));
+    }
   }
 
   protected void moveIfExists(String from, String to) throws IOException {

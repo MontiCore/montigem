@@ -177,7 +177,9 @@ public class GuiPipeline extends Pipeline<UMLPPipelineData> {
 
   public final IOperation.ISimpleOperation<DataWithGenSetupAndModel>
       model_pipe_create_run_def_coco = data -> {
-    data.getTool().runDefaultCoCos(data.getAst());
+    if (!data.isChecked()) { // PartialGuiGenerator checks the models before it writes anything
+      data.getTool().runDefaultCoCos(data.getAst());
+    }
   };
 
   public final IOperation.ISimpleOperation<DataWithGenSetupAndModel> model_pipe_setup_generator =
@@ -470,6 +472,10 @@ public class GuiPipeline extends Pipeline<UMLPPipelineData> {
   public interface DataWithGenSetupAndModel extends DataWithGenSetup {
 
     Path getPath();
+
+    default boolean isChecked() {
+      return false;
+    }
 
     ASTGUICompilationUnit getAst();
 

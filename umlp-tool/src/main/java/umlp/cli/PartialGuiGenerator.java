@@ -13,7 +13,8 @@ import de.se_rwth.commons.logging.Log;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -22,7 +23,8 @@ import java.util.Set;
 import static umlp.UMLPToolOptions.PARTIAL;
 
 /**
- * Generates the GUI models, and stores in a file what each of them uses and generates.
+ * Generates only the GUI models that a change affects, see {@link GuiChangeFinder}. The outputs are
+ * the same as if all models were generated.
  */
 public class PartialGuiGenerator {
 
@@ -41,12 +43,18 @@ public class PartialGuiGenerator {
       return;
     }
     JsonPrinter.disableIndentation(); // so that the hashes of the symbols can be compared
-    generate(new GuiRun(data, fileHelper, modelPaths));
+    GuiRun run = new GuiRun(data, fileHelper, GuiRunStateFile.load(stateFile(data)), modelPaths);
+    if (!run.changeFinder.isPreviousRunUsable()) {
+      run = new GuiRun(data, fileHelper, new GuiRunState(), modelPaths);
+    }
+    generate(run);
   }
 
   protected void generate(GuiRun run) throws IOException {
     try (GuiRunRecorder recorder = GuiRunRecorder.start(run.fileHelper)) {
       run.recorder = recorder;
+      Reporting.off(); // until the pipeline of the first model starts its own report
+      checkModels(run);
       deleteOldOutputs(run);
       generateModels(run);
       generateConfiguration(run);
@@ -58,32 +66,111 @@ public class PartialGuiGenerator {
     return Path.of(PARTIAL.getValue(data.cmd));
   }
 
+  /** Before anything is written, so that an error in a model does not cost the old outputs. */
+  protected void checkModels(GuiRun run) throws IOException {
+    Deque<Path> unchecked = new ArrayDeque<>(run.changeFinder.findChangedModels());
+    // an unchanged model keeps its record of the previous run
+    run.currentState.models.replaceAll((path, model) ->
+        unchecked.contains(path) ? model : run.previousState.models.get(path));
+    run.affectedModels.addAll(unchecked);
+    while (!unchecked.isEmpty()) {
+      Path path = unchecked.remove();
+      checkModel(run, path);
+      for (Path affected : run.changeFinder.findModelsAffectedBy(path)) {
+        if (run.affectedModels.add(affected)) {
+          unchecked.add(affected);
+        }
+      }
+    }
+    addLastModelAndConfiguration(run);
+  }
+
+  protected void addAffected(GuiRun run, Path path) throws IOException {
+    if (run.affectedModels.add(path)) {
+      checkModel(run, path);
+    }
+  }
+
+  /**
+   * The generators for the configuration use what the pipeline of the last model has set up. So one
+   * is never generated without the other.
+   */
+  protected void addLastModelAndConfiguration(GuiRun run) throws IOException {
+    Path lastModel = run.modelPaths.get(run.modelPaths.size() - 1);
+    run.isConfigurationAffected = run.changeFinder.isConfigurationChanged()
+        || run.affectedModels.contains(lastModel);
+    if (run.isConfigurationAffected) {
+      addAffected(run, lastModel);
+      run.recorder.recordFor(run.currentState.configuration);
+      // loads all models, also the unchanged ones: the routes contain every page
+      for (Path path : run.modelPaths) {
+        run.asts.add(run.data.tool.createAstWithSymtab(path).getKey());
+      }
+    }
+  }
+
+  protected void checkModel(GuiRun run, Path path) throws IOException {
+    GuiModelRecord model = new GuiModelRecord();
+    run.recorder.recordFor(model);
+    run.currentState.models.put(path, model);
+    model.contentHash = run.fileHelper.hashModel(path);
+    var astWithScope = run.data.tool.createAstWithSymtab(path);
+    ASTGUICompilationUnit ast = astWithScope.getKey();
+    model.name = ast.getComponentQName();
+    checkNameIsUnique(run, path, model);
+    run.data.tool.runDefaultCoCos(ast);
+    IGUIDSLArtifactScope scope = astWithScope.getValue();
+    model.isPage = ast.getGUIComponentDeclaration().isPage();
+    model.symbolsHash = GuiRunFileHelper.hash(new GUIDSLSymbols2Json().serialize(scope));
+    addSearchedNames(model, scope);
+  }
+
+  /** UMLPTool only checks the models that it loads, not the unchanged ones. */
+  protected void checkNameIsUnique(GuiRun run, Path path, GuiModelRecord model) {
+    run.currentState.models.forEach((otherPath, other) -> {
+      if (other != model && other.name.equals(model.name)) {
+        Log.error("0x00037 " + model.name + " is declared in " + path + " and " + otherPath);
+      }
+    });
+  }
+
+  protected void addSearchedNames(GuiModelRecord model, IGUIDSLArtifactScope scope) {
+    ((LookupRecordingArtifactScope) scope).getSearchedNames().forEach(model::addUsedSymbolName);
+  }
+
+  /** Without a state, the next run generates all models if this one fails from now on. */
   protected void deleteOldOutputs(GuiRun run) throws IOException {
     Files.deleteIfExists(stateFile(run.data));
-    run.fileHelper.deleteOutputsExcept(Set.of());
+    Set<Path> keptFiles = new HashSet<>();
+    run.currentState.models.forEach((path, model) -> {
+      if (!run.affectedModels.contains(path)) {
+        keptFiles.addAll(model.outputFiles);
+      }
+    });
+    if (!run.isConfigurationAffected) {
+      run.currentState.configuration = run.previousState.configuration;
+      keptFiles.addAll(run.currentState.configuration.outputFiles);
+    }
+    run.fileHelper.deleteOutputsExcept(keptFiles);
   }
 
   protected void generateModels(GuiRun run) {
     for (Path path : run.modelPaths) {
-      GuiModelRecord model = run.currentState.models.get(path);
-      run.recorder.recordFor(model);
-      GuiPipeline.Data modelData = new GuiPipeline.Data(run.data, path);
-      guiPipeline.modelPipeline.doWork(modelData);
-      IGUIDSLArtifactScope scope = modelData.getSymbolTable();
-      model.name = modelData.getAst().getComponentQName();
-      model.isPage = modelData.getAst().getGUIComponentDeclaration().isPage();
-      model.symbolsHash = GuiRunFileHelper.hash(new GUIDSLSymbols2Json().serialize(scope));
-      ((LookupRecordingArtifactScope) scope).getSearchedNames().forEach(model::addUsedSymbolName);
+      if (run.affectedModels.contains(path)) {
+        GuiModelRecord model = run.currentState.models.get(path);
+        run.recorder.recordFor(model);
+        GuiPipeline.Data modelData = new CheckedModel(run, path);
+        guiPipeline.modelPipeline.doWork(modelData);
+        addSearchedNames(model, modelData.getSymbolTable());
+      }
     }
   }
 
   protected void generateConfiguration(GuiRun run) {
-    run.recorder.recordFor(run.currentState.configuration);
-    List<ASTGUICompilationUnit> asts = new ArrayList<>();
-    for (Path path : run.modelPaths) {
-      asts.add(run.data.tool.createAstWithSymtab(path).getKey());
+    if (run.isConfigurationAffected) {
+      run.recorder.recordFor(run.currentState.configuration);
+      guiPipeline.generateConfiguration(run.data, run.asts);
     }
-    guiPipeline.generateConfiguration(run.data, asts);
   }
 
   protected void saveState(GuiRun run) throws IOException {
@@ -94,6 +181,17 @@ public class PartialGuiGenerator {
         && recordedFiles.containsAll(run.fileHelper.listOutputs())) {
       run.currentState.outputsHash = run.fileHelper.hashOutputs();
       GuiRunStateFile.save(run.currentState, stateFile(run.data));
+    }
+  }
+
+  protected static class CheckedModel extends GuiPipeline.Data {
+    public CheckedModel(GuiRun run, Path path) {
+      super(run.data, path);
+    }
+
+    @Override
+    public boolean isChecked() {
+      return true;
     }
   }
 }
