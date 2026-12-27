@@ -7,6 +7,8 @@ import javax.lang.model.element.Element;
 import javax.lang.model.element.PackageElement;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.element.VariableElement;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
 
 import static umlp.jsweet.extension.util.GUIAdapterUtils.TS_MODULE_ANNOTATION;
@@ -46,6 +48,8 @@ public class TSModules {
 
   protected final PrinterAdapter adapter;
 
+  protected final Map<PackageElement, Optional<Ref>> modulesByPackage = new HashMap<>();
+
   public TSModules(PrinterAdapter adapter) {
     this.adapter = adapter;
   }
@@ -69,6 +73,10 @@ public class TSModules {
    * The {@code @TSModule} of the package or of its nearest enclosing package.
    */
   public Optional<Ref> find(PackageElement typePackage) {
+    return modulesByPackage.computeIfAbsent(typePackage, this::searchEnclosingPackages);
+  }
+
+  protected Optional<Ref> searchEnclosingPackages(PackageElement typePackage) {
     for (PackageElement pkg = typePackage; pkg != null; pkg = adapter.util().getParentPackage(pkg)) {
       if (adapter.getContext().hasAnnotationType(pkg, TS_MODULE_ANNOTATION)) {
         return Optional.of(createRef(pkg, pkg.getQualifiedName().toString()));
