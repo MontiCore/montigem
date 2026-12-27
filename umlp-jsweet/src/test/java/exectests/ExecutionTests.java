@@ -5,6 +5,8 @@ import resources.exectests.AnonymousInnerClassRuntimeCheck;
 import resources.exectests.ArrayStreamAdapterRuntimeCheck;
 import resources.exectests.CollectionsSingletonRuntimeCheck;
 import resources.exectests.DateArithmeticAsyncArgumentRuntimeCheck;
+import resources.exectests.EnumRuntimeCheck;
+import resources.exectests.EnumRuntimeCheckColor;
 import resources.exectests.FunctionDisplayGraphRuntimeCheck;
 import resources.exectests.FutureAdapterRuntimeCheck;
 import resources.exectests.JsonArrayMemberRuntimeCheck;
@@ -37,6 +39,11 @@ public class ExecutionTests {
   public void testOptional() {
     ExecTestRunner.runExecutionTest(OptionalAdapterRuntimeCheck.class, OptionalRuntimeCheckAnimal.class,
         OptionalRuntimeCheckDog.class);
+  }
+
+  @Test
+  public void testEnum() {
+    ExecTestRunner.runExecutionTest(EnumRuntimeCheck.class, EnumRuntimeCheckColor.class);
   }
 
   @Test
