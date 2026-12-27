@@ -1,0 +1,5 @@
+/* (c) https://github.com/MontiCore/monticore */
+
+package genhtml;
+
+component ParamKinds(GUIViewElement element, List<GUIViewElement> elements, String text, ?String entry)
