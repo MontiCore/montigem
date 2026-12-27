@@ -1,0 +1,147 @@
+/* (c) https://github.com/MontiCore/monticore */
+package umlp.cli;
+
+import de.monticore.gradle.common.GradleLog;
+import org.apache.commons.io.FileUtils;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.io.TempDir;
+import umlp.UMLPTool;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * Runs the tool on small models. Every partial run must leave the same outputs as a full run.
+ * Box and Other use Leaf, Home uses Box. Home and Other are pages.
+ */
+public abstract class AbstractPartialGuiTest {
+
+  protected static final List<String> MODELS =
+      List.of("Leaf", "Box", "Home", "Other", "Twig", "Last");
+  protected static final Set<String> ALL = Set.of("Leaf", "Box", "Home", "Other", "routes");
+
+  @TempDir
+  protected Path dir;
+
+  @BeforeEach
+  public void createModels() throws IOException {
+    write("gui/ui/Leaf.gui", "package ui;\ncomponent Leaf(String text) { }\n");
+    write("gui/ui/Box.gui", "package ui;\nimport ui.Leaf;\n"
+        + "component Box(String title) {\n  l@Leaf(text = title);\n}\n");
+    write("gui/app/Home.gui", "package app;\nimport ui.Box;\n"
+        + "page Home() {\n  b@Box(title = \"x\");\n}\n");
+    write("gui/app/Other.gui", "package app;\nimport ui.Leaf;\n"
+        + "page Other() {\n  l@Leaf(text = \"y\");\n}\n");
+    write("gui/z/Last.gui", "package z;\ncomponent Last() { }\n");
+    write("java/none/None.java", "");
+    write("imports/none/None.ts", "");
+    assertEquals(ALL, runAndCompareWithFullRun());
+  }
+
+  @AfterEach
+  public void resetLog() {
+    GradleLog.init();
+  }
+
+  /** @return the models that the partial run has generated, without the last one */
+  protected Set<String> runAndCompareWithFullRun() throws IOException {
+    Map<Path, FileTime> times = new TreeMap<>();
+    for (Path file : listOutputs()) {
+      times.put(file, Files.getLastModifiedTime(file));
+    }
+    runPartially();
+    Set<String> generated = new TreeSet<>();
+    for (Path file : listOutputs()) {
+      if (!Files.getLastModifiedTime(file).equals(times.get(file))
+          && !file.startsWith(dir.resolve("sym"))) {
+        String name = file.getFileName().toString();
+        generated.add(MODELS.stream().filter(name::startsWith).findFirst().orElse("routes"));
+      }
+    }
+    // the last model is always generated together with the routes
+    assertTrue(!generated.remove("Last") || generated.contains("routes"));
+    Map<String, String> outputs = readOutputs();
+    // the full run needs the same folders, because the generated imports contain their paths
+    moveIfExists("out", "outPartial");
+    moveIfExists("sym", "symPartial");
+    moveIfExists("reports", "reportsPartial");
+    runTool();
+    assertEquals(readOutputs(), outputs);
+    FileUtils.deleteDirectory(dir.resolve("out").toFile());
+    FileUtils.deleteDirectory(dir.resolve("sym").toFile());
+    FileUtils.deleteDirectory(dir.resolve("reports").toFile());
+    moveIfExists("outPartial", "out");
+    moveIfExists("symPartial", "sym");
+    moveIfExists("reportsPartial", "reports");
+    return generated;
+  }
+
+  protected void runPartially() throws IOException {
+    runTool("-partial", dir.resolve("state").toString());
+  }
+
+  protected void runTool(String... more) throws IOException {
+    GradleLog.init();
+    new UMLPTool().run(createArguments(more));
+  }
+
+  protected String[] createArguments(String... more) throws IOException {
+    List<String> args = new ArrayList<>(List.of("-tslib", "lib",
+        "-o", dir.resolve("out").toString(), "-r", dir.resolve("reports").toString(),
+        "-mp", dir.resolve("gui").toString(), dir.resolve("gen").toString(),
+        "-ip", dir.resolve("imports").toString(),
+        "-hwc", dir.resolve("gui").toString(), dir.resolve("java").toString()));
+    args.addAll(List.of("-s", dir.resolve("sym").toString()));
+    args.add("-path");
+    String defaultTypes = System.getProperty("guidsl-default-types");
+    args.addAll(Arrays.asList(defaultTypes.split(File.pathSeparator)));
+    args.addAll(Arrays.asList(more));
+    List<Path> models = GuiRunFileHelper.listFiles(dir.resolve("gui"));
+    models.addAll(GuiRunFileHelper.listFiles(dir.resolve("gen")));
+    for (Path model : models) {
+      if (model.toString().endsWith(".gui")) {
+        args.addAll(List.of("-i", model.toString()));
+      }
+    }
+    return args.toArray(new String[0]);
+  }
+
+  protected void write(String file, String text) throws IOException {
+    Files.createDirectories(dir.resolve(file).getParent());
+    Files.writeString(dir.resolve(file), text);
+  }
+
+  protected void moveIfExists(String from, String to) throws IOException {
+    if (Files.exists(dir.resolve(from))) {
+      Files.move(dir.resolve(from), dir.resolve(to));
+    }
+  }
+
+  protected List<Path> listOutputs() throws IOException {
+    List<Path> result = GuiRunFileHelper.listFiles(dir.resolve("out"));
+    result.addAll(GuiRunFileHelper.listFiles(dir.resolve("sym")));
+    return result;
+  }
+
+  protected Map<String, String> readOutputs() throws IOException {
+    Map<String, String> result = new TreeMap<>();
+    for (Path file : listOutputs()) {
+      result.put(dir.relativize(file).toString(), Files.readString(file));
+    }
+    return result;
+  }
+}

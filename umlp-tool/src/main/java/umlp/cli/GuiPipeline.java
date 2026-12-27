@@ -31,6 +31,8 @@ import umlp.generator.gui.gentypescript.config.PackageRoute;
 import umlp.generator.gui.gentypescript.printer.TSImportMap;
 
 import java.io.File;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
@@ -46,6 +48,7 @@ import java.util.stream.Collectors;
 import static umlp.UMLPToolOptions.DOMAIN;
 import static umlp.UMLPToolOptions.GUI_CREATE;
 import static umlp.UMLPToolOptions.INPUT;
+import static umlp.UMLPToolOptions.PARTIAL;
 import static umlp.UMLPToolOptions.SYMTAB;
 
 public class GuiPipeline extends Pipeline<UMLPPipelineData> {
@@ -54,12 +57,15 @@ public class GuiPipeline extends Pipeline<UMLPPipelineData> {
   public final IOperation<UMLPPipelineData> loadModelPath;
   public final Pipeline<DataWithGenSetupAndModel> modelPipeline;
   public final Pipeline<DataWithGenSetupAndRouting> configurationPipeline;
+  protected PartialGuiGenerator partialGenerator;
 
   public GuiPipeline(IOperation<UMLPPipelineData> setupUMLPReports) {
     register("setupUMLPReports", setupUMLPReports);
     register("init", init = data -> {
       // Prepare the SingletonLookup
-      MillConf.switchTo(MillConf.TAGS, MillConf.UMLP, MillConf.GUIDSL);
+      MillConf guiDslMill = PARTIAL.isSelected(data.cmd)
+          ? MillConf.GUIDSL_PARTIAL : MillConf.GUIDSL;
+      MillConf.switchTo(MillConf.TAGS, MillConf.UMLP, guiDslMill);
       TagRelated.initLookup(data.importedSymbolPath);
       UMLPTool.initGUIGlobalScope(data.importedSymbolPath);
       TSImportMap.INSTANCE.init(data.importedSymbolPath);
@@ -74,7 +80,15 @@ public class GuiPipeline extends Pipeline<UMLPPipelineData> {
           String[] modelPathStrings = data.cmd.getOptionValues(INPUT.getCMD());
           List<Path> modelPaths =
               Arrays.stream(modelPathStrings).map(Paths::get).collect(Collectors.toList());
-          generateAll(data, modelPaths);
+          if (PARTIAL.isSelected(data.cmd)) {
+            try {
+              partialGenerator.generate(data, modelPaths);
+            } catch (IOException e) {
+              throw new UncheckedIOException(e);
+            }
+          } else {
+            generateAll(data, modelPaths);
+          }
           return true;
         }, List.of(modelPipeline, configurationPipeline)));
 
@@ -82,6 +96,7 @@ public class GuiPipeline extends Pipeline<UMLPPipelineData> {
       TagRelated.postInfo();
       Reporting.flush(new ASTGUICompilationUnit());
     });
+    partialGenerator = new PartialGuiGenerator(this);
   }
 
   protected void generateAll(UMLPPipelineData data, List<Path> modelPaths) {

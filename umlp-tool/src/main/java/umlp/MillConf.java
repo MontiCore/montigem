@@ -4,12 +4,14 @@ import de.monticore.cd._symboltable.BuiltInTypes;
 import de.monticore.guidsl.GUIDSLMill;
 import de.monticore.symbols.basicsymbols.BasicSymbolsMill;
 import de.monticore.tagging.tags.TagsMill;
+import umlp.cli.LookupRecordingArtifactScope;
 
 import java.util.Collections;
 import java.util.EnumSet;
 
 public enum MillConf {
   GUIDSL,
+  GUIDSL_PARTIAL,
   UMLP,
   TAGS;
 
@@ -25,6 +27,11 @@ public enum MillConf {
       switch (c) {
         case GUIDSL:
           GUIDSLMill.init();
+          BasicSymbolsMill.initializePrimitives();
+          break;
+        case GUIDSL_PARTIAL:
+          GUIDSLMill.init();
+          GUIDSLMill.initMe(new LookupRecordingArtifactScope.Mill());
           BasicSymbolsMill.initializePrimitives();
           break;
         case TAGS:
