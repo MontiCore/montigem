@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 
@@ -14,6 +15,7 @@ import java.util.TreeSet;
  * <ul>
  *   <li>if its file changed,</li>
  *   <li>if the symbols of a model that it uses changed, e.g. a parameter of ui.Box,</li>
+ *   <li>if a hand-written file that belongs to it was added or removed, e.g. ui/Box.java.</li>
  * </ul>
  * What a model uses is known from the previous run. That is enough: as long as neither the model
  * nor anything that it uses changes, it uses the same.
@@ -60,7 +62,7 @@ public class GuiChangeFinder {
     for (Path path : currentState.models.keySet()) {
       GuiModelRecord before = previousState.models.get(path);
       if (before == null || !before.contentHash.equals(currentState.models.get(path).contentHash)
-          || before.isUsingAny(changedNames)) {
+          || before.isUsingAny(changedNames) || isAnySearchedFileChanged(before)) {
         result.add(path);
       }
     }
@@ -89,6 +91,7 @@ public class GuiChangeFinder {
   public boolean isConfigurationChanged() throws IOException {
     // the order counts, because the routes are generated in the order of the models
     return !listNames(previousState).equals(listNames(currentState))
+        || isAnySearchedFileChanged(previousState.configuration)
         || currentState.models.keySet().stream().filter(this::isSymbolsChanged)
         .anyMatch(path -> currentState.models.get(path).isPage
             || !previousState.models.containsKey(path)
@@ -97,5 +100,14 @@ public class GuiChangeFinder {
 
   protected List<String> listNames(GuiRunState state) {
     return state.models.values().stream().map(model -> model.name).toList();
+  }
+
+  protected boolean isAnySearchedFileChanged(GuiModelRecord before) throws IOException {
+    for (Map.Entry<String, String> search : before.realPathsOfSearchedFiles.entrySet()) {
+      if (!search.getValue().equals(fileHelper.findRealPaths(search.getKey()))) {
+        return true;
+      }
+    }
+    return false;
   }
 }
