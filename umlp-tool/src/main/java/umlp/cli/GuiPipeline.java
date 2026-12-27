@@ -96,7 +96,7 @@ public class GuiPipeline extends Pipeline<UMLPPipelineData> {
       TagRelated.postInfo();
       Reporting.flush(new ASTGUICompilationUnit());
     });
-    partialGenerator = new PartialGuiGenerator(this);
+    partialGenerator = new PartialGuiGenerator(this); // last, it remembers the steps above
   }
 
   protected void generateAll(UMLPPipelineData data, List<Path> modelPaths) {

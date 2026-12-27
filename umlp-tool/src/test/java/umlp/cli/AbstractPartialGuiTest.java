@@ -20,6 +20,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -34,6 +35,7 @@ public abstract class AbstractPartialGuiTest {
       List.of("Leaf", "Box", "Home", "Other", "Twig", "Last");
   protected static final Set<String> ALL = Set.of("Leaf", "Box", "Home", "Other", "routes");
 
+  protected Consumer<GuiPipeline> extension = pipeline -> { };
   protected boolean isWritingSymbols = true;
   protected String symbolDir = "sym";
 
@@ -100,7 +102,13 @@ public abstract class AbstractPartialGuiTest {
 
   protected void runTool(String... more) throws IOException {
     GradleLog.init();
-    new UMLPTool().run(createArguments(more));
+    new UMLPTool() {
+      @Override
+      public void invokeModuleSystemForToolConfig(UMLPPipelineData data,
+                                                  UMLPToolPipeline pipeline) {
+        extension.accept(pipeline.getGuiPipeline().orElseThrow());
+      }
+    }.run(createArguments(more));
   }
 
   protected String[] createArguments(String... more) throws IOException {

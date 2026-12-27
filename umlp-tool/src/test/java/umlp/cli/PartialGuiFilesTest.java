@@ -12,7 +12,7 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
-/** Changes of hand-written files, imports, outputs and the state. */
+/** Changes of hand-written files, imports, outputs and the state, and extensions of the tool. */
 public class PartialGuiFilesTest extends AbstractPartialGuiTest {
 
   @Test
@@ -83,5 +83,12 @@ public class PartialGuiFilesTest extends AbstractPartialGuiTest {
     write("state", "damaged");
     assertEquals(ALL, runAndCompareWithFullRun());
     assertEquals(Set.of(), runAndCompareWithFullRun());
+  }
+
+  @Test
+  public void everythingWithAddedSteps() throws IOException {
+    extension = pipeline -> pipeline.configurationPipeline.register(data -> true);
+    edit("gui/ui/Leaf.gui", "{ }", "{ /* c */ }");
+    assertEquals(ALL, runAndCompareWithFullRun());
   }
 }

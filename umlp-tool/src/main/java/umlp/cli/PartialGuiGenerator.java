@@ -19,8 +19,11 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
+import static umlp.UMLPToolOptions.MODULE_CONFIG;
 import static umlp.UMLPToolOptions.PARTIAL;
+import static umlp.UMLPToolOptions.TMPL_PATH;
 
 /**
  * Generates only the GUI models that a change affects, see {@link GuiChangeFinder}. The outputs are
@@ -29,9 +32,11 @@ import static umlp.UMLPToolOptions.PARTIAL;
 public class PartialGuiGenerator {
 
   protected final GuiPipeline guiPipeline;
+  protected final List<?> ownSteps;
 
   public PartialGuiGenerator(GuiPipeline guiPipeline) {
     this.guiPipeline = guiPipeline;
+    this.ownSteps = listSteps();
   }
 
   public void generate(UMLPPipelineData data, List<Path> modelPaths) throws IOException {
@@ -40,6 +45,11 @@ public class PartialGuiGenerator {
     if (endangeredInput.isPresent()) {
       Log.error("0x00038 -partial deletes old outputs, but there is an input in the output folder: "
           + endangeredInput.get());
+      return;
+    }
+    if (hasExtensions(data)) {
+      fileHelper.deleteOutputsExcept(Set.of());
+      guiPipeline.generateAll(data, modelPaths);
       return;
     }
     JsonPrinter.disableIndentation(); // so that the hashes of the symbols can be compared
@@ -60,6 +70,21 @@ public class PartialGuiGenerator {
       generateConfiguration(run);
       saveState(run);
     }
+  }
+
+  /**
+   * A module or an app can add steps and templates that we do not know, e.g. one that writes a list
+   * of all pages into each page. A new page would then change all others, so they need a full run.
+   */
+  protected boolean hasExtensions(UMLPPipelineData data) {
+    return MODULE_CONFIG.isSelected(data.cmd)
+        || TMPL_PATH.isSelected(data.cmd)
+        || !listSteps().equals(ownSteps);
+  }
+
+  protected List<?> listSteps() {
+    return Stream.of(guiPipeline, guiPipeline.modelPipeline, guiPipeline.configurationPipeline)
+        .map(p -> List.of(List.copyOf(p.getSteps()), List.copyOf(p.getFinallySteps()))).toList();
   }
 
   protected Path stateFile(UMLPPipelineData data) {
