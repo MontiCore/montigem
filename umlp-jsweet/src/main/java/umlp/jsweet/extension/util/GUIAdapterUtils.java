@@ -7,6 +7,7 @@ import org.jsweet.transpiler.OverloadScanner;
 import org.jsweet.transpiler.extension.PrinterAdapter;
 import org.jsweet.transpiler.model.MethodInvocationElement;
 import org.jsweet.transpiler.util.Util;
+import standalone.com.sun.source.tree.MethodTree;
 import umlp.jsweet.extension.gui.GUIComponentObserverPatternAdapter;
 
 import javax.lang.model.element.Element;
@@ -125,6 +126,16 @@ public class GUIAdapterUtils extends UMLPAdapterUtils {
   public boolean isMethodOfHWCComponent(Element element) {
     return element.getEnclosingElement() instanceof TypeElement &&
         isHWCComponent((TypeElement) element.getEnclosingElement());
+  }
+
+  /**
+   * The source tree of the method. The printer knows the one it prints now, others have to be searched in their file
+   */
+  public static MethodTree getMethodTree(PrinterAdapter adapter, ExecutableElement executable) {
+    if (adapter.getPrinter().getCurrent() instanceof MethodTree current && Util.getElement(current) == executable) {
+      return current;
+    }
+    return adapter.getContext().trees.getTree(executable);
   }
 
   public boolean elementOrRelatedHasAnnotation(ExecutableElement executable, String annotation) {
