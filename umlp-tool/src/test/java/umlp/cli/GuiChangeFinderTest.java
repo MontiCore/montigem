@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Home is a page that uses ui.Box. */
+/** Home is a page that uses ui.Box and Dom.Person.name. */
 public class GuiChangeFinderTest {
 
   private static final Path BOX = Path.of("ui/Box.gui");
@@ -73,8 +73,19 @@ public class GuiChangeFinderTest {
     assertTrue(finder.isConfigurationChanged());
   }
 
+  @Test
+  public void changedDomain() throws IOException {
+    current.domainHashes.members.put("Dom.Person.name", "new");
+    assertTrue(finder.isPreviousRunUsable());
+    assertEquals(List.of(HOME), finder.findChangedModels());
+    current.domainHashes.types.put("Dom.Person", "new");
+    assertFalse(finder.isPreviousRunUsable());
+  }
+
   private static GuiRunState createState() {
     GuiRunState state = new GuiRunState();
+    state.domainHashes.types.put("Dom.Person", "");
+    state.domainHashes.members.put("Dom.Person.name", "");
     GuiModelRecord box = new GuiModelRecord();
     box.name = "ui.Box";
     state.models.put(BOX, box);
@@ -82,6 +93,7 @@ public class GuiChangeFinderTest {
     home.name = "app.Home";
     home.isPage = true;
     home.addUsedSymbolName("ui.Box");
+    home.addUsedSymbolName("Dom.Person.name");
     state.models.put(HOME, home);
     return state;
   }

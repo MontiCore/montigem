@@ -2,6 +2,7 @@
 package umlp.cli;
 
 import com.google.common.hash.Hashing;
+import de.se_rwth.commons.Names;
 import org.apache.commons.cli.Option;
 
 import java.io.IOException;
@@ -19,6 +20,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
 
+import static umlp.UMLPToolOptions.DOMAIN;
 import static umlp.UMLPToolOptions.INPUT;
 import static umlp.UMLPToolOptions.SYMTAB;
 
@@ -89,6 +91,7 @@ public class GuiRunFileHelper {
     }
     Set<Path> separatelyHashedFiles = new HashSet<>();
     models.forEach(model -> separatelyHashedFiles.add(model.toAbsolutePath().normalize()));
+    listDomains().forEach(domain -> separatelyHashedFiles.addAll(listSymbolFiles(domain)));
     for (Path file : listInputs()) {
       if (!separatelyHashedFiles.contains(file)) {
         text.append(file).append(hashContent(file)).append('\n');
@@ -114,6 +117,28 @@ public class GuiRunFileHelper {
   protected boolean isModelFile(Path file) {
     String name = file.toString();
     return Stream.of(".gui", "sym", ".tags", "import.map", ".class").anyMatch(name::endsWith);
+  }
+
+  public DomainSymbolHashes hashDomain() throws IOException {
+    DomainSymbolHashes result = new DomainSymbolHashes();
+    for (String domain : listDomains()) {
+      for (Path file : listSymbolFiles(domain)) {
+        result.addDomain(domain, Files.readString(file));
+      }
+    }
+    return result;
+  }
+
+  public List<String> listDomains() {
+    return DOMAIN.isSelected(data.cmd)
+        ? List.of(data.cmd.getOptionValues(DOMAIN.getCMD())) : List.of();
+  }
+
+  protected List<Path> listSymbolFiles(String domain) {
+    String name = Names.getPathFromPackage(domain) + ".umlpsym";
+    return data.importedSymbolPath.getEntries().stream()
+        .map(entry -> entry.toAbsolutePath().normalize().resolve(name))
+        .filter(Files::isRegularFile).toList();
   }
 
   /** Without the files behind a link: they belong to another folder and must not be deleted. */

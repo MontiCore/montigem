@@ -15,6 +15,7 @@ import java.util.TreeSet;
  * <ul>
  *   <li>if its file changed,</li>
  *   <li>if the symbols of a model that it uses changed, e.g. a parameter of ui.Box,</li>
+ *   <li>if a member of the domain that it uses changed, e.g. Person.name,</li>
  *   <li>if a hand-written file that belongs to it was added or removed, e.g. ui/Box.java.</li>
  * </ul>
  * What a model uses is known from the previous run. That is enough: as long as neither the model
@@ -38,12 +39,14 @@ public class GuiChangeFinder {
    * <ul>
    *   <li>if there is no previous run,</li>
    *   <li>if an option or an input that belongs to no single model changed, e.g. import.map,</li>
+   *   <li>if a type of the domain was removed or changed itself, not only its members,</li>
    *   <li>if an output of the previous run was changed or deleted.</li>
    * </ul>
    */
   public boolean isPreviousRunUsable() {
     return previousState.otherInputsHash.equals(currentState.otherInputsHash)
-        && previousState.outputsHash.equals(currentState.outputsHash);
+        && previousState.outputsHash.equals(currentState.outputsHash)
+        && !currentState.domainHashes.isAnyTypeChanged(previousState.domainHashes);
   }
 
   /**
@@ -52,7 +55,8 @@ public class GuiChangeFinder {
    * models that use it, e.g. app.Home if it contains a ui.Box.
    */
   public List<Path> findChangedModels() throws IOException {
-    Set<String> changedNames = new TreeSet<>();
+    Set<String> changedNames =
+        currentState.domainHashes.findChangedNames(previousState.domainHashes);
     previousState.models.forEach((path, model) -> {
       if (!currentState.models.containsKey(path)) {
         changedNames.add(model.name); // the model was removed

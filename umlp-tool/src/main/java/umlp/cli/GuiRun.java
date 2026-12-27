@@ -35,6 +35,7 @@ public class GuiRun {
     this.changeFinder = new GuiChangeFinder(previousState, currentState, fileHelper);
     currentState.otherInputsHash = fileHelper.hashOtherInputs(modelPaths);
     currentState.outputsHash = fileHelper.hashOutputs();
+    currentState.domainHashes = fileHelper.hashDomain();
     for (Path path : modelPaths) {
       GuiModelRecord model = new GuiModelRecord();
       model.contentHash = fileHelper.hashModel(path);

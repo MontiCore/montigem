@@ -26,6 +26,8 @@ public class GuiRunStateFileTest {
     GuiRunState state = GuiRunStateFile.load(file);
     assertEquals("inputs", state.otherInputsHash);
     assertEquals("outputs", state.outputsHash);
+    assertEquals(Map.of("Dom.Person", "t"), state.domainHashes.types);
+    assertEquals(Map.of("Dom.Person.name", "m"), state.domainHashes.members);
     GuiModelRecord box = state.models.get(Path.of("gui/ui/Box.gui"));
     assertEquals("ui.Box", box.name);
     assertTrue(box.isPage);
@@ -56,6 +58,8 @@ public class GuiRunStateFileTest {
     GuiRunState state = new GuiRunState();
     state.otherInputsHash = "inputs";
     state.outputsHash = "outputs";
+    state.domainHashes.types.put("Dom.Person", "t");
+    state.domainHashes.members.put("Dom.Person.name", "m");
     GuiModelRecord box = new GuiModelRecord();
     box.name = "ui.Box";
     box.isPage = true;

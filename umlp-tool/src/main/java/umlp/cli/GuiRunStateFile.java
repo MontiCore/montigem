@@ -19,6 +19,10 @@ public class GuiRunStateFile {
   public static void save(GuiRunState state, Path file) throws IOException {
     List<String> lines = new ArrayList<>();
     lines.add(String.join("\t", "run", state.otherInputsHash, state.outputsHash));
+    state.domainHashes.types.forEach(
+        (name, hash) -> lines.add(String.join("\t", "type", name, hash)));
+    state.domainHashes.members.forEach(
+        (name, hash) -> lines.add(String.join("\t", "member", name, hash)));
     state.models.forEach((path, model) -> addModel(lines, "model\t" + path, model));
     addModel(lines, "configuration\t", state.configuration);
     lines.add(GuiRunFileHelper.hash(lines.toString()));
@@ -56,6 +60,8 @@ public class GuiRunStateFile {
           state.otherInputsHash = values[1];
           state.outputsHash = values[2];
         }
+        case "type" -> state.domainHashes.types.put(values[1], values[2]);
+        case "member" -> state.domainHashes.members.put(values[1], values[2]);
         case "model" -> state.models.put(Path.of(values[1]), model = readModel(values));
         case "configuration" -> state.configuration = model = readModel(values);
         case "output" -> model.outputFiles.add(Path.of(values[1]));

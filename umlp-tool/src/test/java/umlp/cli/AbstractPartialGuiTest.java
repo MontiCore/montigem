@@ -46,6 +46,8 @@ public abstract class AbstractPartialGuiTest {
   protected boolean isFailQuick = true;
   protected boolean isWritingSymbols = true;
   protected String symbolDir = "sym";
+  protected List<String> domains = List.of();
+  protected List<String> moduleArguments = List.of();
 
   @TempDir
   protected Path dir;
@@ -140,6 +142,11 @@ public abstract class AbstractPartialGuiTest {
     args.add("-path");
     String defaultTypes = System.getProperty("guidsl-default-types");
     args.addAll(Arrays.asList(defaultTypes.split(File.pathSeparator)));
+    if (!domains.isEmpty()) {
+      args.addAll(List.of(dir.resolve("domain").toString(), "-dm"));
+      args.addAll(domains);
+    }
+    args.addAll(moduleArguments);
     args.addAll(Arrays.asList(more));
     List<Path> models = GuiRunFileHelper.listFiles(dir.resolve("gui"));
     models.addAll(GuiRunFileHelper.listFiles(dir.resolve("gen")));

@@ -68,6 +68,7 @@ public class PartialGuiGenerator {
     try (GuiRunRecorder recorder = GuiRunRecorder.start(run.fileHelper)) {
       run.recorder = recorder;
       Reporting.off(); // until the pipeline of the first model starts its own report
+      loadDomain(run);
       checkModels(run);
       deleteOldOutputs(run);
       generateModels(run);
@@ -93,6 +94,11 @@ public class PartialGuiGenerator {
 
   protected Path stateFile(UMLPPipelineData data) {
     return Path.of(PARTIAL.getValue(data.cmd));
+  }
+
+  /** The import dom.Person instead of Dom.Person only works if the domain Dom is already loaded. */
+  protected void loadDomain(GuiRun run) {
+    run.fileHelper.listDomains().forEach(GUIDSLMill.globalScope()::loadFileForModelName);
   }
 
   /** Before anything is written, so that an error in a model does not cost the old outputs. */
