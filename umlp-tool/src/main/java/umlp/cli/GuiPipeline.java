@@ -74,26 +74,7 @@ public class GuiPipeline extends Pipeline<UMLPPipelineData> {
           String[] modelPathStrings = data.cmd.getOptionValues(INPUT.getCMD());
           List<Path> modelPaths =
               Arrays.stream(modelPathStrings).map(Paths::get).collect(Collectors.toList());
-          Map<String, PackageRoute> routeMap = new HashMap<>();
-
-          List<ASTGUICompilationUnit> asts = new ArrayList<>();
-          for (Path modelPath : modelPaths) {
-            DataWithGenSetupAndModel modelData = new Data(data, modelPath);
-            boolean modelPipeResult = modelPipeline.doWork(modelData);
-
-            if (modelPipeResult && modelData.getAst() != null) {
-              ASTGUICompilationUnit ast = modelData.getAst();
-              asts.add(ast);
-              if (ast.getGUIComponentDeclaration().isPage()) {
-                if (!routeMap.containsKey(ast.getPackage())) {
-                  routeMap.put(ast.getPackage(), new PackageRoute(
-                      ast.getMCPackageDeclaration().getMCQualifiedName().getPartsList()));
-                }
-                routeMap.get(ast.getPackage()).add(ast);
-              }
-            }
-          }
-          configurationPipeline.doWork(new GenConfigData(data, routeMap, asts));
+          generateAll(data, modelPaths);
           return true;
         }, List.of(modelPipeline, configurationPipeline)));
 
@@ -101,6 +82,32 @@ public class GuiPipeline extends Pipeline<UMLPPipelineData> {
       TagRelated.postInfo();
       Reporting.flush(new ASTGUICompilationUnit());
     });
+  }
+
+  protected void generateAll(UMLPPipelineData data, List<Path> modelPaths) {
+    List<ASTGUICompilationUnit> asts = new ArrayList<>();
+    for (Path modelPath : modelPaths) {
+      DataWithGenSetupAndModel modelData = new Data(data, modelPath);
+      if (modelPipeline.doWork(modelData) && modelData.getAst() != null) {
+        asts.add(modelData.getAst());
+      }
+    }
+    generateConfiguration(data, asts);
+  }
+
+  /** Generates the files that exist once for all models, e.g. the routes to the pages. */
+  protected void generateConfiguration(UMLPPipelineData data, List<ASTGUICompilationUnit> asts) {
+    Map<String, PackageRoute> routeMap = new HashMap<>();
+    for (ASTGUICompilationUnit ast : asts) {
+      if (ast.getGUIComponentDeclaration().isPage()) {
+        if (!routeMap.containsKey(ast.getPackage())) {
+          routeMap.put(ast.getPackage(), new PackageRoute(
+              ast.getMCPackageDeclaration().getMCQualifiedName().getPartsList()));
+        }
+        routeMap.get(ast.getPackage()).add(ast);
+      }
+    }
+    configurationPipeline.doWork(new GenConfigData(data, routeMap, asts));
   }
 
   protected final String getReportingOnModelName(Path modelPath) {
@@ -477,5 +484,4 @@ public class GuiPipeline extends Pipeline<UMLPPipelineData> {
 
     void setGenSetup(GeneratorSetup genSetup);
   }
-
 }
