@@ -129,12 +129,12 @@ public class OptionalAdapter extends AbstractAdapter {
         // v: any, because the predicate may be declared for a supertype of the value
         printMacroName(methodName);
         if (isAsyncArg(args.get(0))) {
-          print("(await ");
+          // await the predicate itself: its promise would always count as true
+          print("(await (async <T>(v: T | null, predicate: (v: any) => any) => v != null && await predicate(v) ? v : null)(");
+        } else {
+          print("((<T>(v: T | null, predicate: (v: any) => any) => v != null && predicate(v) ? v : null)(");
         }
-        print("(<T>(v: T | null, predicate: (v: any) => any) => v != null && predicate(v) ? v : null)(").print(target).print(", ").print(args.get(0)).print(")");
-        if (isAsyncArg(args.get(0))) {
-          print(")");
-        }
+        print(target).print(", ").print(args.get(0)).print("))");
         return true;
       case "ifPresent":
         printMacroName(methodName);

@@ -211,6 +211,13 @@ public class OptionalAdapterRuntimeCheck {
   }
 
   @JSweetTest
+  public static String filterWithAsyncPredicate() {
+    Optional<String> kept = Optional.of("a").filter(s -> CompletableFuture.completedFuture(true).join());
+    Optional<String> removed = Optional.of("a").filter(s -> CompletableFuture.completedFuture(false).join());
+    return kept.isPresent() + "," + removed.isPresent();
+  }
+
+  @JSweetTest
   public static String falsyValuesArePresent() {
     return Optional.of(0).orElse(1) + "," + Optional.of(false).orElse(true) + ","
         + Optional.of("").orElse("other") + "," + Optional.of(0).orElseGet(() -> 1) + ","
