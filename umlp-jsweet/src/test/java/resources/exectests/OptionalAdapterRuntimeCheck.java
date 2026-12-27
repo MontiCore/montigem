@@ -3,6 +3,8 @@ package resources.exectests;
 import util.JSweetTest;
 
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Predicate;
 
 /**
  * see examples/jsweet-test's browser-driven OptionalAdapterTestE2ETest.java
@@ -58,14 +60,14 @@ public class OptionalAdapterRuntimeCheck {
     return opt.orElseGet(() -> "otherGet");
   }
 
-  //@JSweetTest
+  @JSweetTest
   public static String mapWithValue() {
     Optional<String> opt = Optional.ofNullable("hello");
     Optional<Integer> mapped = opt.map(s -> s.length());
     return mapped.isPresent() ? String.valueOf(mapped.get()) : "empty";
   }
 
-  //@JSweetTest
+  @JSweetTest
   public static String mapWithoutValue() {
     Optional<String> opt = Optional.ofNullable(null);
     Optional<Integer> mapped = opt.map(s -> s.length());
@@ -158,5 +160,60 @@ public class OptionalAdapterRuntimeCheck {
   public static long streamCountWithoutValue() {
     Optional<String> opt = Optional.ofNullable(null);
     return opt.stream().count();
+  }
+
+  @JSweetTest
+  public static String filterWithPredicateOfSupertype() {
+    Predicate<OptionalRuntimeCheckAnimal> isRex = a -> a.name.equals("Rex");
+    Optional<OptionalRuntimeCheckDog> dog = Optional.of(new OptionalRuntimeCheckDog());
+    Optional<OptionalRuntimeCheckDog> rex = dog.filter(isRex);
+    return rex.get().breed;
+  }
+
+  private static int evaluations = 0;
+
+  private static Optional<String> counted(String value) {
+    evaluations = evaluations + 1;
+    return Optional.ofNullable(value);
+  }
+
+  @JSweetTest
+  public static int targetIsEvaluatedOnce() {
+    evaluations = 0;
+    counted("a").orElse("other");
+    counted("a").orElseGet(() -> "other");
+    counted("a").map(s -> s + s);
+    counted("a").flatMap(s -> Optional.of(s + s));
+    counted("a").filter(s -> s.length() == 1);
+    counted("a").or(() -> Optional.of("other"));
+    counted("a").ifPresent(s -> {});
+    counted("a").ifPresentOrElse(s -> {}, () -> {});
+    return evaluations;
+  }
+
+  /** as in Java, the argument of orElse is evaluated even if it is not used */
+  @JSweetTest
+  public static int orElseArgumentIsEager() {
+    evaluations = 0;
+    Optional.of("a").orElse(counted("b").get());
+    return evaluations;
+  }
+
+  @JSweetTest
+  public static String awaitInTargetAndArguments() {
+    String result = Optional.ofNullable(CompletableFuture.completedFuture("a").join())
+        .orElse(CompletableFuture.completedFuture("b").join());
+    result += Optional.ofNullable(CompletableFuture.completedFuture("c").join())
+        .map(s -> s + CompletableFuture.completedFuture("d").join()).get();
+    Optional<String> empty = Optional.ofNullable(null);
+    result += empty.orElseGet(() -> CompletableFuture.completedFuture("e").join());
+    return result;
+  }
+
+  @JSweetTest
+  public static String falsyValuesArePresent() {
+    return Optional.of(0).orElse(1) + "," + Optional.of(false).orElse(true) + ","
+        + Optional.of("").orElse("other") + "," + Optional.of(0).orElseGet(() -> 1) + ","
+        + Optional.of(0).map(i -> i + 1).get() + "," + Optional.of(0).filter(i -> i == 0).isPresent();
   }
 }

@@ -111,45 +111,27 @@ public class OptionalAdapter extends AbstractAdapter {
         print("((v) => { if (v == null) throw new Error('NoSuchElementException'); return v; })(").print(target).print(")");
         return true;
       case "orElse":
-        print("(").print(target).print(" != null ? ").print(target).print(" : ").print(args.get(0)).print(")");
-        return true;
-      case "orElseGet":
-        printMacroName(methodName);
-        if (isAsyncArg(args.get(0))) {
-          print("(await ");
-        }
-        print("(").print(target).print(" != null ? ").print(target).print(" : (").print(args.get(0)).print(")())");
-        if (isAsyncArg(args.get(0))) {
-          print(")");
-        }
+        print("((v, other) => v ?? other)(").print(target).print(", ").print(args.get(0)).print(")");
         return true;
       case "map":
-        printMacroName(methodName);
-        if (isAsyncArg(args.get(0))) {
-          print("(await ");
-        }
-        print("(").print(target).print(" != null ? (").print(args.get(0)).print(")(").print(target).print(") : null)");
-        if (isAsyncArg(args.get(0))) {
-          print(")");
-        }
-        return true;
       case "flatMap":
         // Since we map Optional<T> to T | null, flatMap is same as map here if the mapper returns T | null
         printMacroName(methodName);
         if (isAsyncArg(args.get(0))) {
           print("(await ");
         }
-        print("(").print(target).print(" != null ? (").print(args.get(0)).print(")(").print(target).print(") : null)");
+        print("(<T, R>(v: T | null, mapper: (v: T) => R) => v != null ? mapper(v) : null)(").print(target).print(", ").print(args.get(0)).print(")");
         if (isAsyncArg(args.get(0))) {
           print(")");
         }
         return true;
       case "filter":
+        // v: any, because the predicate may be declared for a supertype of the value
         printMacroName(methodName);
         if (isAsyncArg(args.get(0))) {
           print("(await ");
         }
-        print("(").print(target).print(" != null && (").print(args.get(0)).print(")(").print(target).print(") ? ").print(target).print(" : null)");
+        print("(<T>(v: T | null, predicate: (v: any) => any) => v != null && predicate(v) ? v : null)(").print(target).print(", ").print(args.get(0)).print(")");
         if (isAsyncArg(args.get(0))) {
           print(")");
         }
@@ -175,6 +157,7 @@ public class OptionalAdapter extends AbstractAdapter {
           print(")");
         }
         return true;
+      case "orElseGet":
       case "or":
         printMacroName(methodName);
         if (isAsyncArg(args.get(0))) {

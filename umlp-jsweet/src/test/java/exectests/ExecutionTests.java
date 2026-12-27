@@ -14,6 +14,8 @@ import resources.exectests.NestedFlatMapElement;
 import resources.exectests.NestedFlatMapElementSource;
 import resources.exectests.NestedFlatMapRuntimeCheck;
 import resources.exectests.OptionalAdapterRuntimeCheck;
+import resources.exectests.OptionalRuntimeCheckAnimal;
+import resources.exectests.OptionalRuntimeCheckDog;
 import resources.exectests.StaticCollectionConstructorRuntimeCheck;
 import resources.exectests.StringSplitRuntimeCheck;
 import resources.exectests.UtilArraysRuntimeCheck;
@@ -33,7 +35,8 @@ public class ExecutionTests {
 
   @Test
   public void testOptional() {
-    ExecTestRunner.runExecutionTest(OptionalAdapterRuntimeCheck.class);
+    ExecTestRunner.runExecutionTest(OptionalAdapterRuntimeCheck.class, OptionalRuntimeCheckAnimal.class,
+        OptionalRuntimeCheckDog.class);
   }
 
   @Test
