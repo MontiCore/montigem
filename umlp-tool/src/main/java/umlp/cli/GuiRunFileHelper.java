@@ -1,7 +1,10 @@
 /* (c) https://github.com/MontiCore/monticore */
 package umlp.cli;
 
+import com.google.common.hash.Hashing;
+
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -53,5 +56,9 @@ public class GuiRunFileHelper {
     Path none = Path.of("none");
     data.hwcPath.removeEntry(none);
     data.importsPath.removeEntry(none);
+  }
+
+  public static String hash(String text) {
+    return Hashing.sha256().hashString(text, StandardCharsets.UTF_8).toString();
   }
 }
