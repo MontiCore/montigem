@@ -9,6 +9,7 @@ import org.gradle.api.file.Directory;
 import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.file.FileCollection;
 import org.gradle.api.file.FileSystemOperations;
+import org.gradle.api.file.FileTree;
 import org.gradle.api.provider.ListProperty;
 import org.gradle.api.provider.Property;
 import org.gradle.api.provider.Provider;
@@ -19,6 +20,7 @@ import org.gradle.api.tasks.IgnoreEmptyDirectories;
 import org.gradle.api.tasks.Input;
 import org.gradle.api.tasks.InputDirectory;
 import org.gradle.api.tasks.InputFiles;
+import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.Optional;
 import org.gradle.api.tasks.OutputDirectory;
 import org.gradle.api.tasks.PathSensitive;
@@ -141,9 +143,20 @@ public abstract class GUIJava2TSTask extends DefaultTask {
   @Input
   public abstract ListProperty<String> getExcludeTranspile();
 
+  /**
+   * The folders with sources that JSweet reads, but does not translate
+   */
+  @Internal
+  public abstract ConfigurableFileCollection getExcludeTranspileFiles();
+
+  /**
+   * JSweet reads only the .java files of these folders, so only they are an input, not the resources next to them
+   */
   @InputFiles
   @PathSensitive(PathSensitivity.RELATIVE)
-  public abstract ConfigurableFileCollection getExcludeTranspileFiles();
+  public FileTree getExcludedJavaFiles() {
+    return getExcludeTranspileFiles().getAsFileTree().matching(files -> files.include("**/*.java"));
+  }
 
   @Input
   @Optional

@@ -7,6 +7,7 @@ import org.gradle.api.DefaultTask;
 import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.file.FileCollection;
+import org.gradle.api.file.FileTree;
 import org.gradle.api.file.ProjectLayout;
 import org.gradle.api.provider.ListProperty;
 import org.gradle.api.provider.Property;
@@ -47,11 +48,22 @@ import java.util.stream.Stream;
 @CacheableTask
 public abstract class UMLPJava2TSTask extends DefaultTask {
 
+  /**
+   * The source folders. They may contain other files, too, see {@link #getInputSources()}
+   */
+  @Internal
+  public abstract ConfigurableFileCollection getInput();
+
+  /**
+   * JSweet translates the .java files and imports the .ts files next to them
+   */
   @SkipWhenEmpty    // Implies @Incremental. Do nothing if no input model exists
   @InputFiles
   @PathSensitive(PathSensitivity.RELATIVE)
   @IgnoreEmptyDirectories
-  public abstract ConfigurableFileCollection getInput();
+  public FileTree getInputSources() {
+    return getInput().getAsFileTree().matching(files -> files.include("**/*.java", "**/*.ts"));
+  }
 
   // JSweet's import adapters (RelativePaths) only check that these files exist, so their content is no input
   @Internal
