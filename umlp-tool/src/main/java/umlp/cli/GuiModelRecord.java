@@ -4,6 +4,7 @@ package umlp.cli;
 import de.se_rwth.commons.Names;
 
 import java.nio.file.Path;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -34,5 +35,9 @@ public class GuiModelRecord {
     for (String n = name.toLowerCase(Locale.ROOT); !n.isEmpty(); n = Names.getQualifier(n)) {
       usedSymbolNames.add(n);
     }
+  }
+
+  public boolean isUsingAny(Collection<String> names) {
+    return names.stream().anyMatch(n -> usedSymbolNames.contains(n.toLowerCase(Locale.ROOT)));
   }
 }
