@@ -66,7 +66,7 @@ export abstract class GemListBuilder<E extends GemIdentifiable & GemBuildable> e
     /* clear */
     (this.ids.length = 0);
     for (let element of this.builderElemStorage) {
-      (this.ids.push(await element.getIDAndMaybeBuild()) > 0);
+      this.ids.push(element.isPresentID() ? element.getID() : await element.getIDAndMaybeBuild());
     }
 
     this.buildFinished = true;
@@ -188,7 +188,7 @@ export abstract class GemListBuilder<E extends GemIdentifiable & GemBuildable> e
       await super._internal_add(idx, additions);
     } else {
       const newElems: Array<IDOrBuilder<E>> = <any>([]);
-      for await (let e of additions) {
+      for (const e of await additions.toArrayDeepSync()) {
         const eidOrBuilder: IDOrBuilder<E> = <any>(new IDOrBuilder<any>(e));
         /* add */
         (newElems.push(eidOrBuilder) > 0);
