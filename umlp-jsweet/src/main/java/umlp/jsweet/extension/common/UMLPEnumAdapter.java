@@ -36,10 +36,7 @@ public class UMLPEnumAdapter extends PrinterAdapter {
         case "toString":
           printMacroName("Enum." + targetMethodName);
           print("(" + relTarget + "[").print(invocationElement.getTargetExpression())
-              .print("] ? ")
-              .print(relTarget + "[").print(invocationElement.getTargetExpression())
-              .print("]")
-              .print(" : '')");
+              .print("] || '')");
           return true;
       }
     }
