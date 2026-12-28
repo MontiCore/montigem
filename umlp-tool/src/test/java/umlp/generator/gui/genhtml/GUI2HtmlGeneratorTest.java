@@ -13,7 +13,9 @@ import umlp.generator.gui.GUIGeneratorUtil;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class GUI2HtmlGeneratorTest extends DomainGUITest {
@@ -71,6 +73,28 @@ public class GUI2HtmlGeneratorTest extends DomainGUITest {
     String content = Files.readString(html);
 
     assertTrue(content.contains("[validity] = 'getAutoValidityForAngular__ChangeDetection("));
+  }
+
+  @Test
+  public void testBindingsOfParameterKinds() throws Exception {
+    ASTGUICompilationUnit ast = processGUIModel("gui/genhtml/ParamKindsPage.gui", "src/test/resources/gui");
+
+    GeneratorSetup genSetup = new GeneratorSetup();
+    File outDir = new File(BUILD_FOLDER + "/generated-test-sources");
+    genSetup.setOutputDirectory(outDir);
+    genSetup.setGlex(new GlobalExtensionManagement());
+    genSetup.getGlex().setGlobalValue("genHelper", GUIGeneratorUtil.getInstance());
+
+    new GUI2HtmlGenerator(genSetup).generate(ast);
+
+    String content = Files.readString(outDir.toPath().resolve("genhtml/ParamKindsPage.html"));
+    for (String param : List.of("element", "elements", "text", "entry")) {
+      assertTrue(content.contains("[" + param + "] = "), param);
+    }
+    // only a reference parameter reports its changes
+    assertTrue(content.contains("(entryChange) = "));
+    assertEquals(1, content.split("Change\\) = ", -1).length - 1);
+    assertNoErrors();
   }
 
 }

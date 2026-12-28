@@ -40,6 +40,22 @@ public class ObserverParamsHierarchyTest {
     assertEquals(0, count(ts, "toString\\(\\s*__regObs"));
   }
 
+  @Test
+  public void getterOfAnInheritedStateVariableIsObserved() throws Exception {
+    File input = Paths.get("src/test/resources/java/observer/InheritedStateVariables.java").toFile();
+    JSweetTranspiler transpiler = TranspilerSetupUtil.getGUITranspiler();
+    ErrorCountTranspilationHandler handler = new ErrorCountTranspilationHandler(new ConsoleTranspilationHandler());
+    SourceFile[] sourceFiles = getSourceFiles(input);
+    transpiler.transpile(handler, new HashSet<>(), sourceFiles);
+    assertEquals(0, handler.getErrorCount());
+
+    String ts = Files.readString(sourceFiles[0].getTsFile().toPath());
+    assertEquals(1, count(ts, "__regObsToStateVar\\(this\\.getName\\(\\), \"_name\"\\)"));
+    assertEquals(1, count(ts, "__regObsToStateVar\\(this\\.isOpen\\(\\), \"_open\"\\)"));
+    // there is no variable _size
+    assertEquals(0, count(ts, "__regObsToStateVar\\(this\\.getSize"));
+  }
+
   private static int count(String text, String regex) {
     Matcher m = Pattern.compile(regex).matcher(text);
     int n = 0;

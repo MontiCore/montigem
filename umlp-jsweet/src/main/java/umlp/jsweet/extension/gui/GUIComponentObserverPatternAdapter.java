@@ -228,7 +228,7 @@ public class GUIComponentObserverPatternAdapter extends PrinterAdapter {
   }
 
   private void addObserversToParameters(ExecutableElement executable, TypeElement classElement) {
-    MethodTree tree = trees().getTree(executable);
+    MethodTree tree = GUIAdapterUtils.getMethodTree(this, executable);
     JCTree.JCVariableDecl domainObserver = adapterUtils.getNewParameter(DOMAIN_OBSERVER_FUNCTION_NAME);
     JCTree.JCVariableDecl statevarObserver = adapterUtils.getNewParameter(STATEVAR_OBSERVER_FUNCTION_NAME);
     List<? extends VariableTree> parameters = tree.getParameters();
@@ -313,7 +313,7 @@ public class GUIComponentObserverPatternAdapter extends PrinterAdapter {
       methodName = adapterUtils.getJSweetExecutableName(executable);
     }
 
-    Tree returnType = trees().getTree(executable).getReturnType();
+    Tree returnType = GUIAdapterUtils.getMethodTree(this, executable).getReturnType();
 
     boolean serialized = context.hasAnnotationType(executable, GUIAdapterUtils.SERIALIZED_ANNOTATION);
 

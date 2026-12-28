@@ -7,6 +7,7 @@ import org.jsweet.transpiler.OverloadScanner;
 import org.jsweet.transpiler.extension.PrinterAdapter;
 import org.jsweet.transpiler.model.MethodInvocationElement;
 import org.jsweet.transpiler.util.Util;
+import standalone.com.sun.source.tree.MethodTree;
 import umlp.jsweet.extension.gui.GUIComponentObserverPatternAdapter;
 
 import javax.lang.model.element.Element;
@@ -16,7 +17,11 @@ import javax.lang.model.element.TypeElement;
 import javax.lang.model.type.ExecutableType;
 import javax.lang.model.util.Types;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 
 public class GUIAdapterUtils extends UMLPAdapterUtils {
   public static final String COMPONENT_ANNOTATION = "umlp.jsweet.extension.annotation.Component";
@@ -65,6 +70,8 @@ public class GUIAdapterUtils extends UMLPAdapterUtils {
   public static final String UMLP_COMMON_POINTER = "@umlp/commonj2ts";
 
   public static final String STATEVAR_PREFIX = "_";
+
+  private final Map<TypeElement, Set<String>> memberNamesByType = new HashMap<>();
 
   public GUIAdapterUtils(PrinterAdapter adapter, Types types, JSweetContext context, Util util) {
     super(adapter, types, context, util);
@@ -119,6 +126,16 @@ public class GUIAdapterUtils extends UMLPAdapterUtils {
   public boolean isMethodOfHWCComponent(Element element) {
     return element.getEnclosingElement() instanceof TypeElement &&
         isHWCComponent((TypeElement) element.getEnclosingElement());
+  }
+
+  /**
+   * The source tree of the method. The printer knows the one it prints now, others have to be searched in their file
+   */
+  public static MethodTree getMethodTree(PrinterAdapter adapter, ExecutableElement executable) {
+    if (adapter.getPrinter().getCurrent() instanceof MethodTree current && Util.getElement(current) == executable) {
+      return current;
+    }
+    return adapter.getContext().trees.getTree(executable);
   }
 
   public boolean elementOrRelatedHasAnnotation(ExecutableElement executable, String annotation) {
@@ -244,13 +261,14 @@ public class GUIAdapterUtils extends UMLPAdapterUtils {
   // TODO this should be removed, since we have Annotations for it
   public boolean isStateVarGetter(MethodInvocationElement invocation,
       Element parentElement, GUIComponentObserverPatternAdapter guiComponentObserverPatternAdapter) {
-    return invocation.getMethodName().startsWith("get") &&
-        guiComponentObserverPatternAdapter.util().getAllMembers((TypeElement) guiComponentObserverPatternAdapter.types().asElement(parentElement.asType())).stream()
-            .anyMatch(m -> m.getSimpleName().toString().equalsIgnoreCase(
-                STATEVAR_PREFIX + invocation.getMethodName().substring(3))) ||
-        invocation.getMethodName().startsWith("is") &&
-            guiComponentObserverPatternAdapter.util().getAllMembers((TypeElement) guiComponentObserverPatternAdapter.types().asElement(parentElement.asType())).stream()
-                .anyMatch(m -> m.getSimpleName().toString().equalsIgnoreCase(
-                    STATEVAR_PREFIX + invocation.getMethodName().substring(2)));
+    if (!invocation.getMethodName().startsWith("get") && !invocation.getMethodName().startsWith("is")) {
+      return false;
+    }
+    TypeElement parent = (TypeElement) guiComponentObserverPatternAdapter.types().asElement(parentElement.asType());
+    return memberNamesByType.computeIfAbsent(parent, type -> {
+      Set<String> names = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+      util.getAllMembers(type).forEach(member -> names.add(member.getSimpleName().toString()));
+      return names;
+    }).contains(STATEVAR_PREFIX + getMethodNameWithoutGetIs(invocation));
   }
 }

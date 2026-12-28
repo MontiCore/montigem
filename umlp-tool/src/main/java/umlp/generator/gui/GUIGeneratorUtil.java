@@ -533,16 +533,6 @@ public class GUIGeneratorUtil {
     return values;
   }
 
-  public Optional<GUIParamSymbol> resolveGUIParamSym(
-      IGUIDSLScope scope, String compName, String argName
-  ) {
-    Optional<GUIComponentDeclarationSymbol> declSym = scope.resolveGUIComponentDeclaration(compName);
-    if (declSym.isPresent()) {
-      return declSym.get().getSpannedScope().resolveGUIParam(argName);
-    }
-    return Optional.empty();
-  }
-
   public String gui2cdAttrName(String componentId, String argName) {
     return componentId + StringTransformations.capitalize(argName);
   }
@@ -758,9 +748,7 @@ public class GUIGeneratorUtil {
   }
 
   public boolean hasGetter(ASTGUIComponent comp, ASTGUINamedArg arg) {
-    Optional<GUIParamSymbol> paramSym = resolveGUIParamSym(
-        arg.getEnclosingScope(), comp.getNameSymbol().getFullName(), arg.getName());
-    return paramSym.isPresent() && hasGetter(paramSym.get().getType());
+    return arg.isPresentNameSymbol() && hasGetter(arg.getNameSymbol().getType());
   }
 
   public Optional<AutomaticDomainValidityBinding> getAutomaticDomainValidityBinding(ASTGUIComponent comp) {
@@ -840,9 +828,7 @@ public class GUIGeneratorUtil {
   }
 
   public boolean hasSetter(ASTGUIComponent comp, ASTGUINamedArg arg) {
-    Optional<GUIParamSymbol> paramSym = resolveGUIParamSym(
-        arg.getEnclosingScope(), comp.getNameSymbol().getFullName(), arg.getName());
-    return paramSym.isPresent() && hasGetter(paramSym.get().getType()) && paramSym.get().isIsReference();
+    return hasGetter(comp, arg) && arg.getNameSymbol().isIsReference();
   }
 
   public boolean isNameExpression(ASTExpression expression) {
@@ -854,15 +840,11 @@ public class GUIGeneratorUtil {
   }
 
   public boolean isViewElementsCollection(ASTGUIComponent comp, ASTGUINamedArg arg) {
-    Optional<GUIParamSymbol> paramSym = resolveGUIParamSym(
-        arg.getEnclosingScope(), comp.getNameSymbol().getFullName(), arg.getName());
-    return paramSym.isPresent() && isViewElementsCollection(paramSym.get().getType());
+    return arg.isPresentNameSymbol() && isViewElementsCollection(arg.getNameSymbol().getType());
   }
 
   public boolean isViewElement(ASTGUIComponent comp, ASTGUINamedArg arg) {
-    Optional<GUIParamSymbol> paramSym = resolveGUIParamSym(
-        arg.getEnclosingScope(), comp.getNameSymbol().getFullName(), arg.getName());
-    return paramSym.isPresent() && isViewElement(paramSym.get().getType());
+    return arg.isPresentNameSymbol() && isViewElement(arg.getNameSymbol().getType());
   }
 
   public boolean isViewElementsCollection(ASTExpression e) {

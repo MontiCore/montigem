@@ -466,6 +466,11 @@ public abstract class AbstractDecorator {
 
   protected ASTCDPackage getPackage(ASTCDCompilationUnit origCD, ASTCDCompilationUnit decoratedCD, String packageName) {
     String completeName = getPackageName(origCD, packageName);
+    for (ASTCDElement element : decoratedCD.getCDDefinition().getCDElementList()) {
+      if (element instanceof ASTCDPackage p && p.getName().equals(completeName)) {
+        return p;
+      }
+    }
     Optional<ASTCDPackage> astCDPackage = decoratedCD.getCDDefinition()
         .getCDPackagesList()
         .stream()

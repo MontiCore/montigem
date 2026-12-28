@@ -45,8 +45,8 @@ public class GUIObserverRegistrationParamsPropagationScanner extends AbstractTre
       util().collectMatchingMethodDeclarationsInType((TypeElement) method.getEnclosingElement(),
           method.getSimpleName().toString(), (ExecutableType) method.asType(), true, overridden);
       for (ExecutableElement candidate : overridden) {
-        if (candidate.getKind() != ElementKind.CONSTRUCTOR && isPrinted(candidate, trees)
-            && !hasAnnotation(candidate)) {
+        if (candidate.getKind() != ElementKind.CONSTRUCTOR && !hasAnnotation(candidate)
+            && isPrinted(candidate, trees)) {
           context.addExtraAnnotationType(candidate, GUIAdapterUtils.NEEDS_OBSERVER_REGISTRATION_PARAMS_ANNOTATION);
           annotated.push(candidate);
         }

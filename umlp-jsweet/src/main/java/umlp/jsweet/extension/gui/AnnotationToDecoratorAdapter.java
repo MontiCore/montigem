@@ -23,7 +23,7 @@ public class AnnotationToDecoratorAdapter extends PrinterAdapter {
     if (context.hasAnnotationType(executable, JSweetConfig.ANNOTATION_ERASED)) {
       return true;
     }
-    var anotationTree = trees().getTree(executable);
+    var anotationTree = GUIAdapterUtils.getMethodTree(this, executable);
     var annotations = anotationTree.getModifiers().getAnnotations();
     if (!annotations.isEmpty()) {
       for (var annotation : annotations) {
