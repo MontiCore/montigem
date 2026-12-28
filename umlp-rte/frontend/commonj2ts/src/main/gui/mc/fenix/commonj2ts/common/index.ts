@@ -16,6 +16,7 @@ export * from "./ValidationMessage";
 export * from "./FloatDeSer";
 export * from "./GemListAsyncIterator";
 export * from "./GemListDeserHelper";
+export * from "./JsonListHelper";
 export * from "./IDOrBuilder";
 export * from "./GemBuildable";
 export * from "./BooleanDeSer";

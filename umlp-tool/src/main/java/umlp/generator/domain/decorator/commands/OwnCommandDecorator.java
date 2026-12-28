@@ -368,10 +368,11 @@ public class OwnCommandDecorator extends AbstractDeSerDecorator implements OwnCo
 
       if (originalGemList) {
         getCD4C().addMethod(ast, getOwnCommand_FromJsonObjectParametersGemListTemplate(), paramName);
-        getCD4C().addImport(ast, "de.monticore.symboltable.serialization.json.JsonElement");
+        getCD4C().addImport(ast, PathUtil.getBackendRTECommonPath("JsonListHelper"));
       } else if (GenService.isList(type)) {
         getCD4C().addMethod(ast, getOwnCommand_FromJsonObjectParametersListTemplate(), p.getName());
         getCD4C().addImport(ast, "de.monticore.symboltable.serialization.json.JsonElement");
+        getCD4C().addImport(ast, PathUtil.getBackendRTECommonPath("JsonListHelper"));
       }
     }
 
