@@ -533,16 +533,6 @@ public class GUIGeneratorUtil {
     return values;
   }
 
-  public Optional<GUIParamSymbol> resolveGUIParamSym(
-      IGUIDSLScope scope, String compName, String argName
-  ) {
-    Optional<GUIComponentDeclarationSymbol> declSym = scope.resolveGUIComponentDeclaration(compName);
-    if (declSym.isPresent()) {
-      return declSym.get().getSpannedScope().resolveGUIParam(argName);
-    }
-    return Optional.empty();
-  }
-
   public String gui2cdAttrName(String componentId, String argName) {
     return componentId + StringTransformations.capitalize(argName);
   }
