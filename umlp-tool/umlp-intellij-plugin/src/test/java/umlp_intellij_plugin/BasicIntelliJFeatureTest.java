@@ -18,12 +18,14 @@ import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiFile;
 import com.intellij.testFramework.EdtTestUtil;
 import com.intellij.testFramework.PlatformTestUtil;
+import com.intellij.usageView.UsageInfo;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -236,6 +238,130 @@ public class BasicIntelliJFeatureTest extends AbstractIntelliJPluginTest {
     PsiElement definition = result[0];
     assertEquals("B", ReadAction.compute(definition::getText));
     assertNotEquals(elementAtCaret, definition);
+  }
+
+  @Test
+  public void testGUIAttributeAccessNavToDefinition() throws IOException {
+    String guiModelPath = "frontend/src/main/gui/gui/Start.gui";
+    copyExternalFileToProject("src/test/resources/member_access/Mydomain.umlp", "models/Mydomain.umlp");
+    copyExternalFileToProject("src/test/resources/member_access/AttributeAccess.gui", guiModelPath);
+    openFile(guiModelPath);
+
+    waitForLspIndexing();
+
+    PsiElement[] result = getDeclarations();
+    assertNotNull(result);
+    assertEquals(1, result.length);
+
+    PsiElement definition = result[0];
+    assertTrue(definition.getContainingFile().getName().endsWith("Mydomain.umlp"));
+    assertEquals("someAttribute", ReadAction.compute(definition::getText));
+  }
+
+  @Test
+  public void testGUIMethodCallNavToDefinition() throws IOException {
+    String guiModelPath = "frontend/src/main/gui/gui/Start.gui";
+    copyExternalFileToProject("src/test/resources/member_access/Mydomain.umlp", "models/Mydomain.umlp");
+    copyExternalFileToProject("src/test/resources/member_access/MethodCall.gui", guiModelPath);
+    openFile(guiModelPath);
+
+    waitForLspIndexing();
+
+    PsiElement[] result = getDeclarations();
+    assertNotNull(result);
+    assertEquals(1, result.length);
+
+    PsiElement definition = result[0];
+    assertTrue(definition.getContainingFile().getName().endsWith("Mydomain.umlp"));
+    assertEquals("someMethod", ReadAction.compute(definition::getText));
+  }
+
+  @Test
+  public void testGUIArgumentNameNavToDefinition() throws IOException {
+    String baseBath = "frontend/src/main/gui/gui/";
+    String guiModelPath = baseBath + "Start.gui";
+    copyExternalFileToProject("src/test/resources/named_args/Another.gui", baseBath + "Another.gui");
+    copyExternalFileToProject("src/test/resources/named_args/ArgumentName.gui", guiModelPath);
+    openFile(guiModelPath);
+
+    waitForLspIndexing();
+
+    PsiElement[] result = getDeclarations();
+    assertNotNull(result);
+    assertEquals(1, result.length);
+
+    // The page declares a parameter with the same name, the definition must be the parameter of Another
+    PsiElement definition = result[0];
+    assertTrue(definition.getContainingFile().getName().endsWith("Another.gui"));
+    assertEquals("value", ReadAction.compute(definition::getText));
+  }
+
+  @Test
+  public void testGUIArgumentValueNavToDefinition() throws IOException {
+    String baseBath = "frontend/src/main/gui/gui/";
+    String guiModelPath = baseBath + "Start.gui";
+    copyExternalFileToProject("src/test/resources/named_args/Another.gui", baseBath + "Another.gui");
+    copyExternalFileToProject("src/test/resources/named_args/ArgumentValue.gui", guiModelPath);
+    openFile(guiModelPath);
+
+    waitForLspIndexing();
+
+    PsiElement[] result = getDeclarations();
+    assertNotNull(result);
+    assertEquals(1, result.length);
+
+    PsiElement definition = result[0];
+    assertTrue(definition.getContainingFile().getName().endsWith("Start.gui"));
+    assertEquals("value", ReadAction.compute(definition::getText));
+  }
+
+  @Test
+  public void testGUIRoleAccessNavToDefinition() throws IOException {
+    String guiModelPath = "frontend/src/main/gui/gui/Start.gui";
+    copyExternalFileToProject("src/test/resources/associations/Mydomain.umlp", "models/Mydomain.umlp");
+    copyExternalFileToProject("src/test/resources/associations/RoleAccess.gui", guiModelPath);
+    openFile(guiModelPath);
+
+    waitForLspIndexing();
+
+    PsiElement[] result = getDeclarations();
+    assertNotNull(result);
+    assertEquals(1, result.length);
+
+    PsiElement definition = result[0];
+    assertTrue(definition.getContainingFile().getName().endsWith("Mydomain.umlp"));
+    assertEquals("someRole", ReadAction.compute(definition::getText));
+  }
+
+  @Test
+  public void testUMLPRoleReferencesInGUI() throws IOException {
+    String umlpModelPath = "models/Mydomain.umlp";
+    copyExternalFileToProject("src/test/resources/associations/Start.gui", "frontend/src/main/gui/gui/Start.gui");
+    copyExternalFileToProject("src/test/resources/associations/RoleReferences.umlp", umlpModelPath);
+    openFile(umlpModelPath);
+
+    waitForLspIndexing();
+
+    Collection<UsageInfo> references = getReferences();
+    List<String> files = ReadAction.compute(() -> references.stream()
+        .map(usage -> usage.getVirtualFile().getName())
+        .toList());
+    assertTrue(files.contains("Start.gui"), "Usage in the GUI model not found: " + files);
+  }
+
+  @Test
+  public void testGUIRoleAccessTypecheckIsCorrect() throws IOException {
+    String guiModelPath = "frontend/src/main/gui/gui/Start.gui";
+    copyExternalFileToProject("src/test/resources/associations/Mydomain.umlp", "models/Mydomain.umlp");
+    copyExternalFileToProject("src/test/resources/associations/Start.gui", guiModelPath);
+    openFile(guiModelPath);
+
+    waitForLspIndexing();
+
+    List<HighlightInfo> highlights = getHighlights();
+    assertFalse(highlights.isEmpty());
+    List<HighlightInfo> errors = highlights.stream().filter(it -> it.type.equals(HighlightInfoType.ERROR)).toList();
+    assertTrue(errors.isEmpty(), "Error(s) found for correct model:\n" + errors.stream().map(Objects::toString).collect(Collectors.joining("\n")));
   }
 
   @Test

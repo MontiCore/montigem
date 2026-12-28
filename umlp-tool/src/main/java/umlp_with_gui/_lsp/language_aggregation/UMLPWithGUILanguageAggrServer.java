@@ -1,6 +1,7 @@
 package umlp_with_gui._lsp.language_aggregation;
 
 import de.mclsg.lsp.FileExtensionAlreadyRegisteredException;
+import de.mclsg.lsp.ISymbolUsageResolutionProvider;
 import de.mclsg.lsp.LazySymbolUsageResolutionProvider;
 import de.mclsg.lsp.modelpath.multiproject.ProjectLayout;
 import de.mclsg.lsp.util.LazyLanguageServerContext;
@@ -10,8 +11,10 @@ import de.monticore.guidsl._lsp.language_access.GUIDSLLanguageAccess;
 import de.monticore.guidsl._lsp.language_access.GUIDSLLspCoCoRunner;
 import org.eclipse.lsp4j.ExecuteCommandOptions;
 import org.eclipse.lsp4j.ServerCapabilities;
+import umlp._lsp.UMLPSymbolUsageResolutionProvider;
 import umlp._lsp.features.code_lens.EmptyFileCodeLensSupport;
 import umlp_with_gui._lsp.features.code_lens.GUIDSLEmptyFileCodeLensProvider;
+import umlp_with_gui._lsp.language_aggregation.language_access.Role4GUIDSLWithinTypeBasicSymbolsResolver;
 import umlp_with_gui._lsp.language_aggregation.language_access.UMLPWithGUILanguageAggrScopeManager4GUIDSL;
 import de.mclsg.lsp.MultiLangWorkspaceService;
 
@@ -31,6 +34,16 @@ public class UMLPWithGUILanguageAggrServer extends UMLPWithGUILanguageAggrServer
     res.add(gUIDSLLanguageServer.getWorkspaceService());
 
     return res;
+  }
+
+  @Override
+  protected ISymbolUsageResolutionProvider initSymbolUsageResolutionProvider() {
+    return new UMLPWithGUILanguageAggrSymbolUsageResolutionProvider(
+        new UMLPSymbolUsageResolutionProvider(),
+        new GUIDSL4UMLPSymbolUsageResolutionProvider(),
+        uMLPLanguageServer.getContext(),
+        gUIDSLLanguageServer.getContext()
+    );
   }
 
   protected GUIDSLLanguageServer initGUIDSLLanguageServer(ProjectLayout layout){
@@ -69,6 +82,8 @@ public class UMLPWithGUILanguageAggrServer extends UMLPWithGUILanguageAggrServer
         };
       }
     };
+    // The context of the GUIDSL language server is still open after its creation and keeps the resolver
+    Role4GUIDSLWithinTypeBasicSymbolsResolver.init();
     return server;
   }
 

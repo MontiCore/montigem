@@ -1,0 +1,11 @@
+/* (c) https://github.com/MontiCore/monticore */
+
+package gui;
+
+import mc.fenix.basic.GemText;
+
+import Mydomain.SomeClass;
+
+page Start(SomeClass c) {
+  @GemText(value = c.some<caret>Attribute);
+}

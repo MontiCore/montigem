@@ -1,0 +1,13 @@
+/* (c) https://github.com/MontiCore/monticore */
+
+umlp Mydomain {
+  class SomeClass {
+    String someAttribute;
+  }
+
+  class OtherClass {
+  }
+
+  association SomeClass -> (some<caret>Role) OtherClass [1];
+  association SomeClass -> (manyRole) OtherClass [*];
+}
