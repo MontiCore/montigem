@@ -2,14 +2,19 @@
 package umlp.cli;
 
 import de.monticore.gradle.common.GradleLog;
+import de.monticore.guidsl._ast.ASTGUICompilationUnit;
+import de.se_rwth.commons.logging.Log;
 import org.apache.commons.io.FileUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.api.io.TempDir;
 import umlp.UMLPTool;
 
 import java.io.File;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.PrintStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
@@ -23,6 +28,7 @@ import java.util.TreeSet;
 import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -36,6 +42,8 @@ public abstract class AbstractPartialGuiTest {
   protected static final Set<String> ALL = Set.of("Leaf", "Box", "Home", "Other", "routes");
 
   protected Consumer<GuiPipeline> extension = pipeline -> { };
+  protected Consumer<ASTGUICompilationUnit> coCo = ast -> { };
+  protected boolean isFailQuick = true;
   protected boolean isWritingSymbols = true;
   protected String symbolDir = "sym";
 
@@ -102,11 +110,18 @@ public abstract class AbstractPartialGuiTest {
 
   protected void runTool(String... more) throws IOException {
     GradleLog.init();
+    Log.enableFailQuick(isFailQuick);
     new UMLPTool() {
       @Override
       public void invokeModuleSystemForToolConfig(UMLPPipelineData data,
                                                   UMLPToolPipeline pipeline) {
         extension.accept(pipeline.getGuiPipeline().orElseThrow());
+      }
+
+      @Override
+      public void runDefaultCoCos(ASTGUICompilationUnit ast) {
+        super.runDefaultCoCos(ast);
+        coCo.accept(ast);
       }
     }.run(createArguments(more));
   }
@@ -169,5 +184,28 @@ public abstract class AbstractPartialGuiTest {
       result.put(dir.relativize(file).toString(), Files.readString(file));
     }
     return result;
+  }
+
+  protected void assertRunFailsWithOneError() throws Throwable {
+    Map<String, String> before = readOutputs();
+    String printed = capturePrints(
+        () -> assertThrows(Throwable.class, this::runPartially));
+    assertEquals(1, printed.lines().filter(l -> l.contains("[ERROR]")).count(), printed);
+    assertEquals(before, readOutputs());
+  }
+
+  protected static String capturePrints(Executable action) throws Throwable {
+    PrintStream out = System.out;
+    PrintStream err = System.err;
+    ByteArrayOutputStream printed = new ByteArrayOutputStream();
+    System.setOut(new PrintStream(printed));
+    System.setErr(System.out);
+    try {
+      action.execute();
+    } finally {
+      System.setOut(out);
+      System.setErr(err);
+    }
+    return printed.toString();
   }
 }

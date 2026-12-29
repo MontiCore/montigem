@@ -1,15 +1,18 @@
 /* (c) https://github.com/MontiCore/monticore */
 package umlp.cli;
 
+import de.se_rwth.commons.logging.MCFatalError;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Changes of the GUI models. */
@@ -142,6 +145,39 @@ public class PartialGuiModelsTest extends AbstractPartialGuiTest {
     assertEquals(Set.of("Twig", "Other", "routes"), runAndCompareWithFullRun());
     delete("gui/ui/Twig.gui");
     assertEquals(Set.of("Other", "routes"), runAndCompareWithFullRun());
+  }
+
+  @Test
+  public void importWithAWrongCase() throws IOException {
+    edit("gui/app/Home.gui", "ui.Box;", "ui.Box;\nimport ui.LEAF;");
+    assertEquals(Set.of("Home"), runAndCompareWithFullRun());
+    edit("gui/ui/Leaf.gui", "text)", "text, int n = 1)");
+    assertEquals(Set.of("Leaf", "Box", "Other", "Home"), runAndCompareWithFullRun());
+  }
+
+  @Test
+  public void theSameModelInTwoFolders() throws Throwable {
+    write("gen/ui/Twig.gui", "package ui;\ncomponent Twig(int n) { }\n");
+    assertEquals(Set.of("Twig", "routes"), runAndCompareWithFullRun());
+    Map<String, String> before = readOutputs();
+    write("gui/ui/Twig.gui", "package ui;\ncomponent Twig(String text) { }\n");
+    String printed = capturePrints(
+        () -> assertThrows(MCFatalError.class, this::runPartially));
+    assertTrue(printed.contains("0x00037 ui.Twig"), printed);
+    assertEquals(before, readOutputs());
+    delete("gui/ui/Twig.gui");
+    assertEquals(Set.of(), runAndCompareWithFullRun());
+  }
+
+  /** Home uses ui.Twig, but there are two files for it. MontiCore reports 0xA1294. */
+  @Test
+  public void aModelUsesAComponentWithTwoFiles() throws IOException {
+    write("gui/ui/Twig.gui", "package ui;\ncomponent Twig() { }\n");
+    write("gen/ui/Twig.gui", "package ui;\ncomponent Twig() { }\n");
+    edit("gui/app/Home.gui", "ui.Box;", "ui.Box;\nimport ui.Twig;");
+    edit("gui/app/Home.gui", "{\n", "{\n  t@Twig();\n");
+    assertThrows(MCFatalError.class, this::runPartially);
+    assertThrows(MCFatalError.class, this::runTool);
   }
 
   @Test
