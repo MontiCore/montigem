@@ -65,10 +65,10 @@ public abstract class GUI2JavaTask extends MGAllFilesTask {
     getWebFiles().from(getModelDir().getAsFileTree().matching(s -> s.include(WEB_FILES)));
     getImportedFiles().from(getImportsDir().getAsFileTree());
     getPartial().convention(getProject().getProviders().gradleProperty(PARTIAL_PROPERTY)
-        .map(Boolean::valueOf).orElse(true));
+        .map(Boolean::valueOf).orElse(false));
   }
 
-  /** False if each run generates all models. */
+  /** True if a run only generates the models that a change affects. Default: false. */
   @Input
   public abstract Property<Boolean> getPartial();
 
@@ -144,7 +144,7 @@ public abstract class GUI2JavaTask extends MGAllFilesTask {
         || hasChangedModels(inputChanges)
         || hasChange(inputChanges, getSymbolPath())
         || hasChange(inputChanges, getIncrementalSymbolPath())
-        || hasNewOrRemovedFiles(inputChanges, getHandWrittenCodeDir())
+        || hasRelevantHandWrittenFiles(inputChanges)
         || hasNewOrRemovedFiles(inputChanges, getWebFiles())
         || hasNewOrRemovedFiles(inputChanges, getImportedFiles());
   }
@@ -161,6 +161,12 @@ public abstract class GUI2JavaTask extends MGAllFilesTask {
       }
     }
     return false;
+  }
+
+  /** In a full run, only the files that the last run looked for (see its reports) matter. */
+  protected boolean hasRelevantHandWrittenFiles(InputChanges inputChanges) {
+    return getPartial().get() ? hasNewOrRemovedFiles(inputChanges, getHandWrittenCodeDir())
+        : super.shouldRunAgain(inputChanges);
   }
 
   /** The tool only looks which hand-written files exist, so their content does not matter. */

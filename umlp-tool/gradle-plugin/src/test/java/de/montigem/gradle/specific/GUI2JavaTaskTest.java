@@ -54,6 +54,7 @@ class GUI2JavaTaskTest {
 
   @Test
   void changesThatRunTheTool() {
+    task.getPartial().set(true);
     assertEquals(Set.of(model), task.getModelFiles().getFiles());
     assertTrue(task.shouldRunAgain(new MockInputChanges().modified(model)));
     assertTrue(task.shouldRunAgain(new MockInputChanges().added(handWritten)));
@@ -72,6 +73,21 @@ class GUI2JavaTaskTest {
   }
 
   @Test
+  void onlySomeHandWrittenFilesNeedAFullRun() throws IOException {
+    task.getReportDir().set(dir.resolve("reports").toFile());
+    for (String model : List.of("home__gui", "item__gui")) {
+      File report = write("reports/" + model + "/IncGenGradleCheck.txt");
+      Files.writeString(report.toPath(), "gen:java/app/Home.java\n");
+    }
+    File unrelated = write("java/app/Unrelated.java");
+    task.getHandWrittenCodeDir().from(unrelated);
+    assertTrue(task.shouldRunAgain(new MockInputChanges().added(handWritten)));
+    assertFalse(task.shouldRunAgain(new MockInputChanges().added(unrelated)));
+    task.getPartial().set(true);
+    assertTrue(task.shouldRunAgain(new MockInputChanges().added(unrelated)));
+  }
+
+  @Test
   void aHandWrittenStyleReplacesAGeneratedOne() throws IOException {
     task.getModelDir().from(dir.resolve("dtgui"));
     List<String> before = task.getFilePathsInOtherFolders().get();
@@ -87,6 +103,7 @@ class GUI2JavaTaskTest {
     File output = write("out/Home.java");
     File symbols = write("sym/Home.guisym");
     task.getSymbolOutDir().set(dir.resolve("sym").toFile());
+    task.getPartial().set(true);
     task.cleanOutputs();
     assertTrue(output.exists());
     assertTrue(symbols.exists());
