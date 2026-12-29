@@ -105,6 +105,8 @@ To generate all models once, start ``gradle <frontend_subproject>:gui2java --rer
 
 Currently Known Limitations:
 * The list of input files in the report `18_InvolvedFiles.txt` is not complete
+* Gradle reports an error if a custom task generates sources of the backend, but `gui2java` does not depend on this task
+  * Workaround: Add `dependsOn` to `gui2java`, as described in the error message
 
 ## Notes for Developers of UMLP-Tool
 The gradle-``UMLPTask`` supports incremental builds.

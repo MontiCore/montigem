@@ -89,6 +89,7 @@ class GUI2JavaTaskTest {
 
   @Test
   void aHandWrittenStyleReplacesAGeneratedOne() throws IOException {
+    task.getPartial().set(true);
     task.getModelDir().from(dir.resolve("dtgui"));
     List<String> before = task.getFilePathsInOtherFolders().get();
     File generated = write("dtgui/app/Cockpit.scss");
@@ -96,6 +97,15 @@ class GUI2JavaTaskTest {
     Files.delete(generated.toPath());
     write("gui/app/Cockpit.scss");
     assertEquals(before, task.getFilePathsInOtherFolders().get());
+  }
+
+  @Test
+  void importedFilesAreOnlyFileInputsOfAPartialRun() {
+    assertEquals(Set.of(), task.getImportedFiles().getFiles());
+    assertTrue(task.getFilePathsInOtherFolders().get().contains("imports/app/Item.java"));
+    task.getPartial().set(true);
+    assertEquals(Set.of(imported), task.getImportedFiles().getFiles());
+    assertEquals(List.of(), task.getFilePathsInOtherFolders().get());
   }
 
   @Test

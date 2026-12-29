@@ -63,7 +63,9 @@ public abstract class GUI2JavaTask extends MGAllFilesTask {
     super("GUI2JavaTask");
     getModelFiles().from(getModelDir().getAsFileTree().matching(s -> s.include(MODEL_FILES)));
     getWebFiles().from(getModelDir().getAsFileTree().matching(s -> s.include(WEB_FILES)));
-    getImportedFiles().from(getImportsDir().getAsFileTree());
+    dependsOn(getImportsDir());
+    getImportedFiles().from(getPartial().map(
+        partial -> partial ? List.of(getImportsDir().getAsFileTree()) : List.of()));
     getPartial().convention(getProject().getProviders().gradleProperty(PARTIAL_PROPERTY)
         .map(Boolean::valueOf).orElse(false));
   }
@@ -97,12 +99,13 @@ public abstract class GUI2JavaTask extends MGAllFilesTask {
   // Gradle does not notice if a file moves from one folder of getModelDir() to another, e.g. if a
   // hand-written ui/Box.scss replaces a generated one. The same holds for getImportsDir().
   // So the paths of the files in all folders but the first are an input.
+  // Without partial generation, the paths in all folders are an input.
   @Input
   public Provider<List<String>> getFilePathsInOtherFolders() {
-    List<File> firstDirs = Stream.of(getModelDir(), getImportsDir())
-        .flatMap(dirs -> dirs.getFiles().stream().limit(1)).toList();
+    List<File> firstDirs = getPartial().get() ? Stream.of(getModelDir(), getImportsDir())
+        .flatMap(dirs -> dirs.getFiles().stream().limit(1)).toList() : List.of();
     File projectDir = getProjectLayout().getProjectDirectory().getAsFile();
-    return getWebFiles().plus(getImportedFiles())
+    return getWebFiles().plus(getImportsDir().getAsFileTree())
         .filter(file -> firstDirs.stream().noneMatch(dir -> file.toPath().startsWith(dir.toPath())))
         .getElements().map(files -> RelativePaths.of(projectDir, files));
   }
@@ -122,7 +125,9 @@ public abstract class GUI2JavaTask extends MGAllFilesTask {
   @Internal
   public abstract ConfigurableFileCollection getImportsDir();
 
-  // the generator only checks which files exist in the imports path, see TSImportHelper
+  // The generator only checks which files exist in the imports path, see TSImportHelper.
+  // Empty without partial generation, because Gradle reports an error if a task that generates some
+  // of these files is not declared.
   @InputFiles
   @PathSensitive(PathSensitivity.RELATIVE)
   @IgnoreEmptyDirectories
