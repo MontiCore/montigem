@@ -100,10 +100,16 @@ class GUI2JavaTaskTest {
   }
 
   @Test
-  void importedFilesAreOnlyFileInputsOfAPartialRun() {
+  void aFullRunOnlyHasThePathsOfWebAndImportedFiles() throws IOException {
+    File other = write("gui/app/notes.md");
+    assertEquals(Set.of(model, other), task.getModelFiles().getFiles());
+    assertEquals(Set.of(), task.getWebFiles().getFiles());
     assertEquals(Set.of(), task.getImportedFiles().getFiles());
-    assertTrue(task.getFilePathsInOtherFolders().get().contains("imports/app/Item.java"));
+    assertEquals(List.of("gui/app/Home.scss", "gui/app/Item.scss", "imports/app/Item.java"),
+        task.getFilePathsInOtherFolders().get().stream().sorted().toList());
     task.getPartial().set(true);
+    assertEquals(Set.of(model), task.getModelFiles().getFiles());
+    assertEquals(Set.of(style, modelStyle), task.getWebFiles().getFiles());
     assertEquals(Set.of(imported), task.getImportedFiles().getFiles());
     assertEquals(List.of(), task.getFilePathsInOtherFolders().get());
   }

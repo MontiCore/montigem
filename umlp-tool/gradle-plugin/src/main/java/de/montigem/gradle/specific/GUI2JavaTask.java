@@ -25,6 +25,7 @@ import org.gradle.api.tasks.OutputDirectory;
 import org.gradle.api.tasks.PathSensitive;
 import org.gradle.api.tasks.PathSensitivity;
 import org.gradle.api.tasks.TaskAction;
+import org.gradle.api.tasks.util.PatternSet;
 import org.gradle.work.ChangeType;
 import org.gradle.work.FileChange;
 import org.gradle.work.Incremental;
@@ -61,13 +62,18 @@ public abstract class GUI2JavaTask extends MGAllFilesTask {
 
   public GUI2JavaTask() {
     super("GUI2JavaTask");
-    getModelFiles().from(getModelDir().getAsFileTree().matching(s -> s.include(MODEL_FILES)));
-    getWebFiles().from(getModelDir().getAsFileTree().matching(s -> s.include(WEB_FILES)));
+    getModelFiles().from(getPartial().map(partial -> getModelDir().getAsFileTree().matching(
+        partial ? new PatternSet().include(MODEL_FILES) : new PatternSet().exclude(WEB_FILES))));
+    getWebFiles().from(getPartial().map(partial -> partial ? List.of(findWebFiles()) : List.of()));
     dependsOn(getImportsDir());
     getImportedFiles().from(getPartial().map(
         partial -> partial ? List.of(getImportsDir().getAsFileTree()) : List.of()));
     getPartial().convention(getProject().getProviders().gradleProperty(PARTIAL_PROPERTY)
         .map(Boolean::valueOf).orElse(false));
+  }
+
+  protected FileCollection findWebFiles() {
+    return getModelDir().getAsFileTree().matching(s -> s.include(WEB_FILES));
   }
 
   /** True if a run only generates the models that a change affects. Default: false. */
@@ -89,7 +95,8 @@ public abstract class GUI2JavaTask extends MGAllFilesTask {
   @Incremental
   public abstract ConfigurableFileCollection getModelFiles();
 
-  // hand-written web files next to the models
+  // Hand-written web files next to the models. Empty without partial generation, because only their
+  // paths matter, see getFilePathsInOtherFolders().
   @InputFiles
   @PathSensitive(PathSensitivity.RELATIVE)
   @IgnoreEmptyDirectories
@@ -105,7 +112,7 @@ public abstract class GUI2JavaTask extends MGAllFilesTask {
     List<File> firstDirs = getPartial().get() ? Stream.of(getModelDir(), getImportsDir())
         .flatMap(dirs -> dirs.getFiles().stream().limit(1)).toList() : List.of();
     File projectDir = getProjectLayout().getProjectDirectory().getAsFile();
-    return getWebFiles().plus(getImportsDir().getAsFileTree())
+    return findWebFiles().plus(getImportsDir().getAsFileTree())
         .filter(file -> firstDirs.stream().noneMatch(dir -> file.toPath().startsWith(dir.toPath())))
         .getElements().map(files -> RelativePaths.of(projectDir, files));
   }
