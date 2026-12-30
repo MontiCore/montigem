@@ -96,6 +96,7 @@ The tool can be called with the following options:
 | -mrg | --merge <arg>                    | Parses the files as additional CDs and merges them with the input CD (iff semantically sound). The result is stored in memory.
 | -o | --out <dir>                        | Path of the output files.
 | -ocl | --ocl <file>                     | Reads an ocl file (optional) and parses the contents
+| -partial | --partialRun <file>         | Generates only the GUI models that changed since the last run. The file stores what the last run has generated. Deletes the files in the folders of -o and -s that no model generates.
 | -path <arg> |                           | Sets the artifact path for imported symbols, space separated.
 | -pp | --prettyprint <file>              | Prints the AST to stdout or the specified file (optional)
 | -r | --report <dir>                     | Prints reports of the artifact to the specified directory.

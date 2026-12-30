@@ -7,9 +7,7 @@ import umlp.cli.common.Pipeline;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
-import java.nio.file.StandardOpenOption;
 import java.util.List;
-import java.util.UUID;
 
 /**
  * Prints a Pipeline as a mermaid state diagram.
@@ -19,6 +17,12 @@ import java.util.UUID;
  */
 public class PipelineReporter {
   IndentPrinter printer = new IndentPrinter();
+  protected int idCount = 0;
+
+  protected String nextId() {
+    return "s" + idCount++;
+  }
+
   public String report(Pipeline<?> pipeline, File file) {
 
     printer.indent();
@@ -33,7 +37,7 @@ public class PipelineReporter {
     if (!file.getParentFile().exists()) {
       file.getParentFile().mkdirs();
     } try {
-      Files.writeString(file.toPath(), ret, StandardOpenOption.CREATE);
+      Files.writeString(file.toPath(), ret);
     } catch (IOException e) {
       throw new RuntimeException(e);
     }
@@ -44,7 +48,7 @@ public class PipelineReporter {
   protected void do_report(Pipeline<?> pipeline) {
     String prev = "[*]";
     for (var step : pipeline.getSteps()) {
-      String id = UUID.randomUUID().toString().replaceAll("-", "");
+      String id = nextId();
       printer.println("state \"" + step.getName().replace('<', '(').replace('>', ')') + "\" as " + id + " ");
 
       if (step.getValue() instanceof Pipeline) {
@@ -73,11 +77,9 @@ public class PipelineReporter {
 
     }
     for (var finallyStep : pipeline.getFinallySteps()) {
-      String id = UUID.randomUUID().toString().replaceAll("-", "");
+      String id = nextId();
       printer.println("state \"finallyStep\" as " + id + " ");
       printer.println(prev + " --> " + id);
     }
   }
-
-
 }

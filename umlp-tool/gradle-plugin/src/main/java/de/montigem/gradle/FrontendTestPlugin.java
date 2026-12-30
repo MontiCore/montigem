@@ -29,6 +29,7 @@ public class FrontendTestPlugin implements Plugin<Project> {
       task.setGroup("verification");
       // the comparison needs a second run, not a result from the build cache
       task.getOutputs().doNotCacheIf("Compared with gui2java", t -> true);
+      task.getPartial().set(false);
       task.getImportsDir().from(firstGenerator.map(GUI2JavaTask::getImportsDir));
       task.getInput().from(firstGenerator.map(CommonMCTask::getInput));
       task.getHandWrittenCodeDir().from(firstGenerator.map(CommonMCTask::getHandWrittenCodeDir));

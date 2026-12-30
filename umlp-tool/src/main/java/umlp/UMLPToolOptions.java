@@ -27,6 +27,10 @@ public enum UMLPToolOptions {
   REPORT_BASE("rb", "report_base", "Base Directory used for relative paths in Reports.", "dir", true),
   REPORT_LEVEL("rl", "reportLevel", "all (default) writes all reports, incgen only the report that the incremental"
       + " Gradle build reads.", "level"),
+  PARTIAL("partial", "partialRun", "GUI models: generates only the models that changed since the"
+      + " last run. This file stores what the last run has generated. Deletes the files in the"
+      + " folders of -o and -s that no model generates. Delete this file after an update of the"
+      + " tool.", "file"),
 
   CFGTMPL("ct", "configTemplate", "Executes this template at the beginning of code generation to customize it. (template path may have to be set)", "file"),
   PRETTYPRINT("pp", "prettyprint", "Prints the AST to stdout or the specified file (optional)", "file", true),

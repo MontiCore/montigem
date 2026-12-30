@@ -26,7 +26,6 @@ import de.monticore.guidsl._parser.GUIDSLParser;
 import de.monticore.guidsl._symboltable.GUIDSLGlobalScope;
 import de.monticore.guidsl._symboltable.GUIDSLSymbols2Json;
 import de.monticore.guidsl._symboltable.IGUIDSLArtifactScope;
-import de.monticore.guidsl._symboltable.IGUIDSLScope;
 import de.monticore.guidsl._symboltable.RoleSymbolDeSer;
 import de.monticore.io.FileReaderWriter;
 import de.monticore.io.paths.MCPath;
@@ -70,11 +69,13 @@ import umlp.generator.gui.gentypescript.printer.TSImportMap;
 import umlp.generator.util.TagLookUp;
 
 import java.io.File;
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import static umlp.UMLPToolOptions.DEBUG;
 import static umlp.UMLPToolOptions.HWC_PATH;
@@ -428,6 +429,7 @@ public class UMLPTool extends UMLPToolTOP {
       );
     } else {
       ASTGUICompilationUnit ast = parseGUI(modelFilePath.toString());
+      checkNameIsUnique(modelFilePath, ast);
       GUINodeIdTrafo nodeIdTrafo = new GUINodeIdTrafo();
       nodeIdTrafo.transform(ast);
 
@@ -441,25 +443,34 @@ public class UMLPTool extends UMLPToolTOP {
   }
 
   protected Optional<IGUIDSLArtifactScope> findGUIArtifactScope(Path modelFilePath) {
-    for (IGUIDSLScope subScope : GUIDSLMill.globalScope().getSubScopes()) {
-      if(subScope instanceof IGUIDSLArtifactScope){
-        IGUIDSLArtifactScope as = (IGUIDSLArtifactScope) subScope;
+    Path file = toRealPath(modelFilePath);
+    String modelName = modelFilePath.getFileName().toString().replaceAll("[.]gui$", "");
+    return streamGUIArtifactScopes().filter(as -> as.getName().equals(modelName))
+        .filter(as -> as.getAstNode().get_SourcePositionStart().getFileName()
+            .map(name -> toRealPath(Path.of(name)).equals(file)).orElse(false))
+        .findFirst();
+  }
 
-        String pack = "";
-        for (int i = 0; i < modelFilePath.getNameCount() - 1; i++) {
-          if(i > 0){
-            pack += ".";
-          }
-          pack += modelFilePath.getName(i);
-        }
-
-        String modelName = modelFilePath.getFileName().toString().replaceAll("[.]gui$", "");
-        if(as.getName().equals(modelName) && pack.endsWith(as.getPackageName())){
-          return Optional.of(as);
-        }
-      }
+  protected Path toRealPath(Path file) {
+    try {
+      return file.toRealPath();
+    } catch (IOException e) {
+      return file.toAbsolutePath().normalize();
     }
-    return Optional.empty();
+  }
+
+  protected void checkNameIsUnique(Path modelFilePath, ASTGUICompilationUnit ast) {
+    String name = ast.getComponentQName();
+    streamGUIArtifactScopes().map(as -> (ASTGUICompilationUnit) as.getAstNode())
+        .filter(other -> other.getComponentQName().equals(name)).findFirst()
+        .ifPresent(other -> Log.error("0x00037 " + name + " is declared in " + modelFilePath
+            + " and " + other.get_SourcePositionStart().getFileName().orElse("another file")));
+  }
+
+  protected Stream<IGUIDSLArtifactScope> streamGUIArtifactScopes() {
+    return GUIDSLMill.globalScope().getSubScopes().stream()
+        .filter(IGUIDSLArtifactScope.class::isInstance).map(IGUIDSLArtifactScope.class::cast)
+        .filter(IGUIDSLArtifactScope::isPresentAstNode);
   }
 
   public static IGUIDSLArtifactScope createSymbolTable(GUIDSLTool tool, ASTGUICompilationUnit node) {
@@ -485,7 +496,6 @@ public class UMLPTool extends UMLPToolTOP {
     gs.addAfterParseAction(ast -> {
       GUINodeIdTrafo nodeIdTrafo = new GUINodeIdTrafo();
       nodeIdTrafo.transform(ast);
-      new GUIDSLTool().defaultImportTrafo(ast);
     });
   }
 

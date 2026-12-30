@@ -31,6 +31,8 @@ import umlp.generator.gui.gentypescript.config.PackageRoute;
 import umlp.generator.gui.gentypescript.printer.TSImportMap;
 
 import java.io.File;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
@@ -46,6 +48,7 @@ import java.util.stream.Collectors;
 import static umlp.UMLPToolOptions.DOMAIN;
 import static umlp.UMLPToolOptions.GUI_CREATE;
 import static umlp.UMLPToolOptions.INPUT;
+import static umlp.UMLPToolOptions.PARTIAL;
 import static umlp.UMLPToolOptions.SYMTAB;
 
 public class GuiPipeline extends Pipeline<UMLPPipelineData> {
@@ -54,12 +57,15 @@ public class GuiPipeline extends Pipeline<UMLPPipelineData> {
   public final IOperation<UMLPPipelineData> loadModelPath;
   public final Pipeline<DataWithGenSetupAndModel> modelPipeline;
   public final Pipeline<DataWithGenSetupAndRouting> configurationPipeline;
+  protected PartialGuiGenerator partialGenerator;
 
   public GuiPipeline(IOperation<UMLPPipelineData> setupUMLPReports) {
     register("setupUMLPReports", setupUMLPReports);
     register("init", init = data -> {
       // Prepare the SingletonLookup
-      MillConf.switchTo(MillConf.TAGS, MillConf.UMLP, MillConf.GUIDSL);
+      MillConf guiDslMill = PARTIAL.isSelected(data.cmd)
+          ? MillConf.GUIDSL_PARTIAL : MillConf.GUIDSL;
+      MillConf.switchTo(MillConf.TAGS, MillConf.UMLP, guiDslMill);
       TagRelated.initLookup(data.importedSymbolPath);
       UMLPTool.initGUIGlobalScope(data.importedSymbolPath);
       TSImportMap.INSTANCE.init(data.importedSymbolPath);
@@ -74,26 +80,15 @@ public class GuiPipeline extends Pipeline<UMLPPipelineData> {
           String[] modelPathStrings = data.cmd.getOptionValues(INPUT.getCMD());
           List<Path> modelPaths =
               Arrays.stream(modelPathStrings).map(Paths::get).collect(Collectors.toList());
-          Map<String, PackageRoute> routeMap = new HashMap<>();
-
-          List<ASTGUICompilationUnit> asts = new ArrayList<>();
-          for (Path modelPath : modelPaths) {
-            DataWithGenSetupAndModel modelData = new Data(data, modelPath);
-            boolean modelPipeResult = modelPipeline.doWork(modelData);
-
-            if (modelPipeResult && modelData.getAst() != null) {
-              ASTGUICompilationUnit ast = modelData.getAst();
-              asts.add(ast);
-              if (ast.getGUIComponentDeclaration().isPage()) {
-                if (!routeMap.containsKey(ast.getPackage())) {
-                  routeMap.put(ast.getPackage(), new PackageRoute(
-                      ast.getMCPackageDeclaration().getMCQualifiedName().getPartsList()));
-                }
-                routeMap.get(ast.getPackage()).add(ast);
-              }
+          if (PARTIAL.isSelected(data.cmd)) {
+            try {
+              partialGenerator.generate(data, modelPaths);
+            } catch (IOException e) {
+              throw new UncheckedIOException(e);
             }
+          } else {
+            generateAll(data, modelPaths);
           }
-          configurationPipeline.doWork(new GenConfigData(data, routeMap, asts));
           return true;
         }, List.of(modelPipeline, configurationPipeline)));
 
@@ -101,6 +96,33 @@ public class GuiPipeline extends Pipeline<UMLPPipelineData> {
       TagRelated.postInfo();
       Reporting.flush(new ASTGUICompilationUnit());
     });
+    partialGenerator = new PartialGuiGenerator(this); // last, it remembers the steps above
+  }
+
+  protected void generateAll(UMLPPipelineData data, List<Path> modelPaths) {
+    List<ASTGUICompilationUnit> asts = new ArrayList<>();
+    for (Path modelPath : modelPaths) {
+      DataWithGenSetupAndModel modelData = new Data(data, modelPath);
+      if (modelPipeline.doWork(modelData) && modelData.getAst() != null) {
+        asts.add(modelData.getAst());
+      }
+    }
+    generateConfiguration(data, asts);
+  }
+
+  /** Generates the files that exist once for all models, e.g. the routes to the pages. */
+  protected void generateConfiguration(UMLPPipelineData data, List<ASTGUICompilationUnit> asts) {
+    Map<String, PackageRoute> routeMap = new HashMap<>();
+    for (ASTGUICompilationUnit ast : asts) {
+      if (ast.getGUIComponentDeclaration().isPage()) {
+        if (!routeMap.containsKey(ast.getPackage())) {
+          routeMap.put(ast.getPackage(), new PackageRoute(
+              ast.getMCPackageDeclaration().getMCQualifiedName().getPartsList()));
+        }
+        routeMap.get(ast.getPackage()).add(ast);
+      }
+    }
+    configurationPipeline.doWork(new GenConfigData(data, routeMap, asts));
   }
 
   protected final String getReportingOnModelName(Path modelPath) {
@@ -155,7 +177,9 @@ public class GuiPipeline extends Pipeline<UMLPPipelineData> {
 
   public final IOperation.ISimpleOperation<DataWithGenSetupAndModel>
       model_pipe_create_run_def_coco = data -> {
-    data.getTool().runDefaultCoCos(data.getAst());
+    if (!data.isChecked()) { // PartialGuiGenerator checks the models before it writes anything
+      data.getTool().runDefaultCoCos(data.getAst());
+    }
   };
 
   public final IOperation.ISimpleOperation<DataWithGenSetupAndModel> model_pipe_setup_generator =
@@ -449,6 +473,10 @@ public class GuiPipeline extends Pipeline<UMLPPipelineData> {
 
     Path getPath();
 
+    default boolean isChecked() {
+      return false;
+    }
+
     ASTGUICompilationUnit getAst();
 
     void setAst(ASTGUICompilationUnit ast);
@@ -477,5 +505,4 @@ public class GuiPipeline extends Pipeline<UMLPPipelineData> {
 
     void setGenSetup(GeneratorSetup genSetup);
   }
-
 }

@@ -39,6 +39,8 @@ For MontiGem users:
 
 ## 2026-12-27: 7.10.2-SNAPSHOT
 * Newly generated frontends need `@umlp/commonj2ts` 9.2.0 (`JsonListHelper`): run `npm update`.
+* `gui2java` can generate only the GUI models that a change affects: set `umlp.partial=true` in `gradle.properties`.
+* Two `.gui` files that declare the same model are an error now (`0x00037`). To change a page of CD2GUI, use `adapts`.
 
 ## 2026-12-21: 7.10.1-SNAPSHOT
 * CD2GUI tool options can be set in the frontend build, e.g.

@@ -85,11 +85,35 @@ umlp.reports=incgen
 ```
 The setting is an input of the generator tasks, so a change runs the generators again.
 
+### Partial Generation of GUI Models
+By default, `gui2java` generates all GUI models after each change.
+It can also generate only the GUI models that are affected by the change.
+For example, when a parameter of a component changes, the component and all models that use it are generated.
+The generated files are the same as after a full run.
+
+To enable partial generation, set this in `gradle.properties`:
+```properties
+umlp.partial=true
+```
+
+All models are still generated in the following cases:
+* The project uses module configurations, own templates or additional pipeline steps
+* A type of the domain changes, e.g. its superclass, or gets a new attribute
+* The tags, an option of the generator or its version changes
+
+To generate all models once, start ``gradle <frontend_subproject>:gui2java --rerun``.
+
+Currently Known Limitations:
+* The list of input files in the report `18_InvolvedFiles.txt` is not complete
+* Gradle reports an error if a custom task generates sources of the backend, but `gui2java` does not depend on this task
+  * Workaround: Add `dependsOn` to `gui2java`, as described in the error message
+
 ## Notes for Developers of UMLP-Tool
 The gradle-``UMLPTask`` supports incremental builds.
 It only runs when a _relevant_ input has changed.
 For example, when a new file ``hwc/A.java`` is added and it corresponds to a generated `A.java` in the output, the generator runs again.
 But when a new file ``hwc/B.java`` is added which does *not* correspond to a generated `B.java`, the generator does not run again.
+With partial generation, `gui2java` starts for every new or removed hand-written file, and the tool finds the affected models.
 
 To ensure the correctness of this check, ``UMLPTask`` needs information of the input/outputs.
 
